@@ -111,12 +111,21 @@ adb shell am start -n com.htcsense.blackgold/.MainActivity
   не отдаёт окно лаунчера, поэтому виджеты читаются по текстовым узлам
   при запущенном приложении либо по цветовой сигнатуре на скриншоте.
 
-Проверка release-изоляции (имя файла — `app-release-unsigned.apk`):
+Проверка release-изоляции. `aapt2` не в `PATH`, нужен полный путь, и имя
+артефакта — `app-release-unsigned.apk` (не `app-release.apk`):
 
 ```bash
-aapt2 dump xmltree --file AndroidManifest.xml \
-  app/build/outputs/apk/release/app-release-unsigned.apk | grep -c SampleWeatherReceiver
+AAPT2=~/Android/Sdk/build-tools/37.0.0/aapt2
+R=app/build/outputs/apk/release/app-release-unsigned.apk
+
+# сперва убедиться, что файл открылся: вывод должен быть непустым
+$AAPT2 dump xmltree --file AndroidManifest.xml "$R" 2>/dev/null | wc -l
+
+# и только потом считать: ожидается 0
+$AAPT2 dump xmltree --file AndroidManifest.xml "$R" 2>/dev/null | grep -c SampleWeatherReceiver
 ```
 
-Ожидается `0`. Если вывести `0` при пустом выводе aapt2 — файл не открылся,
-проверка фиктивная: убедитесь, что дамп манифеста непустой.
+Первый прогон обязателен. Если он даёт `0`, файл не открылся, и второй тоже
+даст `0` — то есть «успешная» проверка, которая ничего не проверяет.
+Ненулевой вывод первого прогона (на текущей сборке 224 строки) означает,
+что нули во втором — настоящие.
