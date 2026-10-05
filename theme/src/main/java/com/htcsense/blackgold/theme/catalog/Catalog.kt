@@ -33,10 +33,22 @@ object LauncherSupport {
      * Resolving the intent is the reliable test: enumerating launcher packages
      * would mean maintaining a list, and any new launcher that adopts the
      * standard would be missed.
+     *
+     * Our own package MUST be excluded. This app declares
+     * `org.adw.launcher.THEMES` on [IconPackActivity] so launchers can find the
+     * pack, which means it also matches its own query - and since an icon pack
+     * app is very often the only thing declaring that action, the naive version
+     * of this check answered "supported" on a device with nothing that could
+     * apply it. Verified on the POCO X6 Pro: after installing the Theme Pack,
+     * the only handler for the action was our own activity, and the preview
+     * screen claimed the icon pack was available.
      */
     fun iconPackSupported(context: Context): Boolean {
         val intent = Intent(ACTION_ICON_PACK).addCategory(CATEGORY_DEFAULT)
-        return context.packageManager.queryIntentActivities(intent, 0).isNotEmpty()
+        val self = context.packageName
+        return context.packageManager
+            .queryIntentActivities(intent, 0)
+            .any { it.activityInfo?.packageName != self }
     }
 
     /** The launcher's own class name, or null when only the stock one is present. */
