@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Black & Gold search widget.
+
+  Same RemoteViews constraint as the frozen clock widget: only FrameLayout /
+  LinearLayout / ImageView / TextView. A bare <View> makes HyperOS refuse to
+  inflate the whole widget, so nothing here uses one.
+
+  Tapping opens the system search rather than a search implemented here: a real
+  query UI would need a search engine choice, history and privacy decisions that
+  are a separate piece of work. This is an entry point, and it is honest about
+  that.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/search_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/search_pill"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp">
+
+    <ImageView
+        android:id="@+id/search_icon"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:contentDescription="@string/cd_search_icon"
+        android:src="@drawable/ic_search_glyph" />
+
+    <TextView
+        android:id="@+id/search_hint"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/search_hint"
+        android:textColor="@color/text_muted"
+        android:textSize="14sp" />
+
+</LinearLayout>

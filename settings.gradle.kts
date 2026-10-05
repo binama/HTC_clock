@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "HTCSenseBlackGold"
 include(":app")
+include(":theme")

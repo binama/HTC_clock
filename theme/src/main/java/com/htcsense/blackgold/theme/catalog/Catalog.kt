@@ -1,0 +1,118 @@
+package com.htcsense.blackgold.theme.catalog
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.annotation.DrawableRes
+import com.htcsense.blackgold.theme.R
+
+/**
+ * What the Theme Pack is, and what it can honestly promise.
+ *
+ * The product is deliberately split into two tiers because the icon pack has a
+ * hard platform dependency the wallpapers do not:
+ *
+ *  - **Stock HyperOS / MIUI launcher** - wallpapers, the search widget, presets
+ *    and this preview screen. Nothing extra to install.
+ *  - **Nova / Lawnchair / Smart Launcher / Niagara** - everything above plus the
+ *    Black & Gold icon pack.
+ *
+ * The split is discovered at runtime rather than hard-coded, so the app never
+ * tells the user an icon pack applied when it did not.
+ */
+object LauncherSupport {
+
+    /** The action every compatible launcher listens for. Not a platform API. */
+    const val ACTION_ICON_PACK = "org.adw.launcher.THEMES"
+
+    private val CATEGORY_DEFAULT = "android.intent.category.DEFAULT"
+
+    /**
+     * True when some installed launcher can actually apply the icon pack.
+     *
+     * Resolving the intent is the reliable test: enumerating launcher packages
+     * would mean maintaining a list, and any new launcher that adopts the
+     * standard would be missed.
+     */
+    fun iconPackSupported(context: Context): Boolean {
+        val intent = Intent(ACTION_ICON_PACK).addCategory(CATEGORY_DEFAULT)
+        return context.packageManager.queryIntentActivities(intent, 0).isNotEmpty()
+    }
+
+    /** The launcher's own class name, or null when only the stock one is present. */
+    fun activeLauncherPackage(context: Context): String? {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val resolved = context.packageManager.resolveActivity(intent, 0) ?: return null
+        return resolved.activityInfo?.packageName
+    }
+
+    fun isStockLauncher(context: Context): Boolean {
+        val pkg = activeLauncherPackage(context) ?: return true
+        return pkg == "com.mi.android.globallauncher"
+    }
+}
+
+/**
+ * One wallpaper in the generated set.
+ *
+ * [drawableRes] names a file produced by `tools/gen_wallpapers.py`; the ids
+ * follow the same order the generator writes them, so a wallpaper added there
+ * needs one entry here and nothing else.
+ */
+data class Wallpaper(
+    val key: String,
+    @param:DrawableRes val drawableRes: Int,
+    val descriptionKey: Int,
+)
+
+/** The eight pieces, ordered from quietest to richest for the first-run screen. */
+val WALLPAPERS: List<Wallpaper> = listOf(
+    Wallpaper("minimal", R.drawable.wallpaper_minimal, R.string.wallpaper_minimal),
+    Wallpaper("rings", R.drawable.wallpaper_rings, R.string.wallpaper_rings),
+    Wallpaper("marble", R.drawable.wallpaper_marble, R.string.wallpaper_marble),
+    Wallpaper("carbon", R.drawable.wallpaper_carbon, R.string.wallpaper_carbon),
+    Wallpaper("tech", R.drawable.wallpaper_tech, R.string.wallpaper_tech),
+    Wallpaper("rock", R.drawable.wallpaper_rock, R.string.wallpaper_rock),
+    Wallpaper("flow", R.drawable.wallpaper_flow, R.string.wallpaper_flow),
+    Wallpaper("luxury", R.drawable.wallpaper_luxury, R.string.wallpaper_luxury),
+)
+
+/**
+ * Dock and folder layout guidance.
+ *
+ * This is advice, not automation: changing the launcher's dock or creating
+ * folders needs launcher-specific privileged APIs that no ordinary app is
+ * granted, and the stock MIUI launcher exposes none. Presenting it as a
+ * numbered list the user follows is honest; pretending to do it automatically
+ * would be a promise the platform will not keep.
+ */
+data class SetupStep(val titleKey: Int, val bodyKey: Int)
+
+val DOCK_AND_FOLDER_STEPS: List<SetupStep> = listOf(
+    SetupStep(R.string.step_dock_title, R.string.step_dock_body),
+    SetupStep(R.string.step_folder_title, R.string.step_folder_body),
+    SetupStep(R.string.step_widget_title, R.string.step_widget_body),
+    SetupStep(R.string.step_search_title, R.string.step_search_body),
+)
+
+/**
+ * MIUI Themes is described, never driven.
+ *
+ * Applying an MIUI theme means writing into a closed scheme that
+ * `com.android.thememanager` only accepts through its own UI; verified on the
+ * device, it declares no intent a third-party app can use. So the app links the
+ * user to the Themes app and explains the path, and does not attempt to
+ * integrate with it.
+ */
+object MiuiThemes {
+    const val PACKAGE = "com.android.thememanager"
+
+    fun isInstalled(context: Context): Boolean = try {
+        context.packageManager.getPackageInfo(PACKAGE, 0)
+        true
+    } catch (e: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    fun launchIntent(): Intent = Intent().setPackage(PACKAGE)
+}

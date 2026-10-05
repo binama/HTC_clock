@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Theme Pack reuses the widget's Black & Gold palette verbatim, so the two
+  halves of the product stay one design language. Colours are duplicated here
+  rather than shared through a library: the modules ship as separate APKs with
+  separate applicationIds, so a shared resource module would couple their
+  release cycles - exactly what the split is meant to avoid.
+-->
+<resources>
+    <style name="Theme.BlackGold" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@color/amoled_black</item>
+        <item name="android:navigationBarColor">@color/amoled_black</item>
+        <item name="android:windowBackground">@color/amoled_black</item>
+    </style>
+</resources>

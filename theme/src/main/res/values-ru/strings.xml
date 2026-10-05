@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Black &amp; Gold</string>
+    <string name="icon_pack_label">Black &amp; Gold Icons</string>
+    <string name="search_widget_label">Black &amp; Gold Поиск</string>
+
+    <!-- Уровни -->
+    <string name="tier_stock_title">На штатном лаунчере</string>
+    <string name="tier_stock_body">Обои, поисковый виджет и пресеты ниже работают как есть. Ничего дополнительно ставить не нужно.</string>
+    <string name="tier_icon_title">Icon pack</string>
+    <string name="tier_icon_ready">Поддерживается. Выберите совместимый лаунчер в его настройках и укажите Black &amp; Gold.</string>
+    <string name="tier_icon_absent">Нужен совместимый лаунчер. Штатный MIUI не умеет применять icon pack, поэтому пункт останется недоступен, пока вы не перейдёте на Nova, Lawnchair, Smart Launcher или Niagara. Обои работают в любом случае.</string>
+    <string name="tier_miui_title">MIUI Themes</string>
+    <string name="tier_miui_body">Тему MIUI можно применить только из самого приложения Themes. Мы можем его открыть; устанавливать в него ничего не пытаемся.</string>
+    <string name="tier_miui_open">Открыть Themes</string>
+
+    <!-- Обои -->
+    <string name="section_wallpapers">Обои</string>
+    <string name="action_apply">Применить</string>
+    <string name="action_applied">Применено</string>
+    <string name="wallpaper_minimal">Black Gold Minimal — почти чистый AMOLED с одной тонкой золотой линией.</string>
+    <string name="wallpaper_rings">Black Gold Rings — концентрические золотые кольца, расходящиеся снизу.</string>
+    <string name="wallpaper_marble">Black Gold Marble — чёрный мрамор с тонкими золотыми прожилками.</string>
+    <string name="wallpaper_carbon">Black Gold Carbon — тёмное переплетение с золотым отливом.</string>
+    <string name="wallpaper_tech">Black Gold Tech — прямоугольные золотые линии и узлы.</string>
+    <string name="wallpaper_rock">Black Gold Rock — тёмный камень, рассечённый золотыми прожилками.</string>
+    <string name="wallpaper_flow">Black Gold Flow — плавные золотые ленты.</string>
+    <string name="wallpaper_luxury">Black Gold Luxury — самый насыщенный вариант, настроенный под виджет.</string>
+
+    <!-- Рекомендации -->
+    <string name="section_setup">Док и папки</string>
+    <string name="section_setup_body">Эти шаги делаются вручную: обычному приложению не дано переставлять док лаунчера и создавать папки, поэтому приложение показывает раскладку, а не берёт её на себя.</string>
+    <string name="step_dock_title">Док</string>
+    <string name="step_dock_body">Оставьте в доке четыре приложения, которыми пользуетесь чаще всего. Телефон, Сообщения, Камера и виджет часов лучше всего читаются на почти чёрном фоне.</string>
+    <string name="step_folder_title">Папки</string>
+    <string name="step_folder_body">Одна папка для инструментов, одна для медиа. Остальную сетку оставьте пустой — золото читается как акцент, только когда вокруг чёрное.</string>
+    <string name="step_widget_title">Виджет часов</string>
+    <string name="step_widget_body">Установите Black &amp; Gold Clock отдельно и поставьте его сверху. Во всех обоях эта область оставлена спокойной, чтобы золотые цифры оставались читаемыми.</string>
+    <string name="step_search_title">Поисковый виджет</string>
+    <string name="step_search_body">Долгое нажатие на рабочий стол, Виджеты, затем добавьте Black &amp; Gold Search над сеткой приложений.</string>
+
+    <string name="search_hint">Поиск</string>
+    <string name="cd_search_icon">Поиск</string>
+</resources>

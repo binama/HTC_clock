@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Black &amp; Gold</string>
+    <string name="icon_pack_label">Black &amp; Gold Icons</string>
+    <string name="search_widget_label">Black &amp; Gold Search</string>
+
+    <!-- Tiers -->
+    <string name="tier_stock_title">On your stock launcher</string>
+    <string name="tier_stock_body">Wallpapers, the search widget and the presets below work as they are. No extra install needed.</string>
+    <string name="tier_icon_title">Icon pack</string>
+    <string name="tier_icon_ready">Supported. Pick a compatible launcher from its icon settings and choose Black &amp; Gold.</string>
+    <string name="tier_icon_absent">Needs a compatible launcher. The stock MIUI launcher cannot apply icon packs, so this stays unavailable unless you switch to one such as Nova, Lawnchair, Smart Launcher or Niagara. Wallpapers work either way.</string>
+    <string name="tier_miui_title">MIUI Themes</string>
+    <string name="tier_miui_body">An MIUI theme can only be applied from the Themes app itself. We can open it for you; the pack does not try to install anything into it.</string>
+    <string name="tier_miui_open">Open Themes</string>
+
+    <!-- Wallpapers -->
+    <string name="section_wallpapers">Wallpapers</string>
+    <string name="action_apply">Apply</string>
+    <string name="action_applied">Applied</string>
+    <string name="wallpaper_minimal">Black Gold Minimal — near-pure AMOLED with one thin gold line.</string>
+    <string name="wallpaper_rings">Black Gold Rings — concentric gold rings rising from below.</string>
+    <string name="wallpaper_marble">Black Gold Marble — black marble with fine gold veining.</string>
+    <string name="wallpaper_carbon">Black Gold Carbon — dark twill weave with a gold sheen.</string>
+    <string name="wallpaper_tech">Black Gold Tech — orthogonal gold traces and nodes.</string>
+    <string name="wallpaper_rock">Black Gold Rock — dark stone split by gold veins.</string>
+    <string name="wallpaper_flow">Black Gold Flow — smooth warped gold ribbons.</string>
+    <string name="wallpaper_luxury">Black Gold Luxury — the richest piece, tuned to sit under the widget.</string>
+
+    <!-- Setup guidance -->
+    <string name="section_setup">Dock and folders</string>
+    <string name="section_setup_body">These steps are done by hand: no ordinary app is allowed to rearrange a launcher\'s dock or create its folders, so the app shows the layout rather than claiming to apply it.</string>
+    <string name="step_dock_title">Dock</string>
+    <string name="step_dock_body">Keep the dock to the four apps you actually open. Phone, Messages, Camera and the clock widget read best on a near-black wallpaper.</string>
+    <string name="step_folder_title">Folders</string>
+    <string name="step_folder_body">One folder for tools, one for media. Leave the rest of the grid empty — the gold reads as an accent only when there is black around it.</string>
+    <string name="step_widget_title">Clock widget</string>
+    <string name="step_widget_body">Install Black &amp; Gold Clock separately, then place it at the top. Every wallpaper keeps that area quiet so the gold digits stay legible.</string>
+    <string name="step_search_title">Search widget</string>
+    <string name="step_search_body">Long-press the home screen, choose Widgets and add Black &amp; Gold Search above the app grid.</string>
+    <string name="search_hint">Search</string>
+    <string name="cd_search_icon">Search</string>
+</resources>

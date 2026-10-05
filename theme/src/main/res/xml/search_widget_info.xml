@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Search widget sizing.
+
+  minResize follows the frozen clock widget's reasoning: the widget reflows
+  rather than clipping, so it stays usable when the launcher lets the user drag
+  it narrow. initialLayout points at the same RemoteViews subset the clock uses.
+
+  No updatePeriodMillis: the widget shows a static prompt, so a periodic
+  repaint would only wake the process to redraw identical pixels.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/widget_search"
+    android:minHeight="40dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:minWidth="110dp"
+    android:previewImage="@mipmap/ic_launcher"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

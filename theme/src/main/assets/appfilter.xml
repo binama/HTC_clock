@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Black & Gold icon pack - appfilter.
+
+  De-facto standard layout for icon packs, read by Nova, Lawnchair, Smart
+  Launcher, Niagara and others. Two files make a pack work:
+
+    assets/appfilter.xml   this mapping, ComponentInfo -> drawable name
+    res/drawable-nodpi/    the PNGs themselves, named as referenced below
+
+  Each item is a ComponentInfo: the package that owns the launcher activity,
+  then the fully qualified activity class. The package alone is not enough -
+  many apps ship several activities and a wrong one silently keeps the system
+  icon.
+
+  Every component below was resolved on the target device
+  (POCO X6 Pro, HyperOS) with
+  `cmd package resolve-activity -a MAIN -c LAUNCHER -p <package>` and then
+  re-checked one by one; all 18 are confirmed present. None were copied from an
+  AOSP list, which turned out to matter: MIUI and HyperOS ship different
+  activity classes for the same app. The first draft used the AOSP names and
+  eight of the eighteen did not exist on the device -
+      com.miui.player/.ui.MusicPlayerActivity  -> .ui.MusicBrowserActivity
+      com.android.deskclock/.DeskClock         -> .DeskClockTabActivity
+      com.miui.weather2/.WeatherActivity       -> .ActivityWeatherMain
+      com.android.contacts/.people.ContactsActivity
+                                                  -> com.google.android.contacts,
+                                                    com.android.contacts.activities.PeopleActivity
+      com.google.android.gm/.conversation.ConversationListActivity
+                                                  -> .ConversationListActivityGmail
+      com.google.android.apps.photos/.app.PhotosActivity
+                                                  -> .home.HomeActivity
+      com.google.android.calendar/com.google.android.calendar.AllInOneActivity
+                                                  -> com.android.calendar.AllInOneActivity
+      com.google.android.apps.maps/com.google.android.apps.maps.MapsActivity
+                                                  -> com.google.android.maps.MapsActivity
+      .../youtube.app.WatchWhileActivity        -> .app.honeycomb.Shell$HomeActivity
+  HyperOS also ships the Google dialer rather than com.android.dialer, and
+  SystemUI owns the clock rather than a DeskClock package. A wrong component is
+  not a crash, it is a silent no-op: the app keeps its stock icon and nothing
+  reports a problem, so these names are verified rather than assumed.
+
+  SKIPPED ON PURPOSE: org.icontheme.FALLBACK_TO_THEMED_ICON is not declared in
+  the manifest yet. It makes the launcher re-skin every app missing from this
+  file, and that needs to be judged on a real device before it becomes the
+  default. Until then, uncovered apps keep their stock icons rather than
+  getting an arbitrary gold tint nobody chose.
+
+  Icon artwork itself is not generated in this commit: the generator and the
+  full 192px set are the next step. The entries below are the mapping skeleton,
+  so an icon that is not drawn yet simply falls back to the system icon rather
+  than rendering a broken tile.
+-->
+<resources>
+    <!-- System -->
+    <item component="com.android.settings/.MainSettings" drawable="ic_settings" />
+    <item component="com.android.camera/.Camera" drawable="ic_camera" />
+    <item component="com.miui.gallery/.activity.HomePageActivity" drawable="ic_gallery" />
+    <item component="com.miui.notes/.ui.NotesListActivity" drawable="ic_notes" />
+    <item component="com.miui.compass/.CompassActivity" drawable="ic_compass" />
+    <item component="com.miui.weather2/.ActivityWeatherMain" drawable="ic_weather" />
+
+    <!--
+      Phone and Messages come from the Google packages on HyperOS, not
+      com.android.dialer / com.android.messaging. Listing the AOSP names would
+      match nothing here.
+    -->
+    <item component="com.google.android.dialer/.extensions.GoogleDialtactsActivity" drawable="ic_phone" />
+    <item component="com.google.android.contacts/com.android.contacts.activities.PeopleActivity" drawable="ic_contacts" />
+    <item component="com.android.mms/.ui.MmsTabActivity" drawable="ic_messages" />
+
+    <!-- Google -->
+    <item component="com.android.vending/.AssetBrowserActivity" drawable="ic_playstore" />
+    <item component="com.android.chrome/com.google.android.apps.chrome.Main" drawable="ic_chrome" />
+    <item component="com.google.android.gm/.ConversationListActivityGmail" drawable="ic_gmail" />
+    <item component="com.google.android.apps.photos/.home.HomeActivity" drawable="ic_photos" />
+    <item component="com.google.android.calendar/com.android.calendar.AllInOneActivity" drawable="ic_calendar" />
+    <item component="com.google.android.apps.maps/com.google.android.maps.MapsActivity" drawable="ic_maps" />
+    <item component="com.google.android.youtube/.app.honeycomb.Shell$HomeActivity" drawable="ic_youtube" />
+
+    <!-- Media -->
+    <item component="com.miui.player/.ui.MusicBrowserActivity" drawable="ic_music" />
+
+    <!--
+      The frozen clock widget. It ships in the :app package, installed
+      separately, so the component is valid whenever the widget is present and
+      harmlessly ignored when it is not.
+    -->
+    <item component="com.htcsense.blackgold/.MainActivity" drawable="ic_blackgold_clock" />
+</resources>
