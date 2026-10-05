@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HTC Sense Black & Gold - home screen widget.
+
+  Layout notes:
+  - RemoteViews only supports FrameLayout / LinearLayout / ImageView / TextView /
+    View, so the split-flap seam is composed from views rather than drawn.
+  - Each card ends with a weighted LinearLayout that paints the seam across the
+    FULL card width at exactly the vertical centre. Two weight-1 transparent
+    spacers above and below a 3dp seam band put it at 50%, matching the 49.8%
+    measured from the reference mockup. It is declared after the digits so it
+    draws on top of them, as the physical hinge does.
+  - "Less important" rows are hidden by WidgetRenderer when the launcher
+    resizes the widget down.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:contentDescription="@null"
+        android:src="@drawable/widget_bg_p100" />
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="8dp">
+
+        <!-- ============ flip cards ============ -->
+        <LinearLayout
+            android:id="@+id/cards_row"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:baselineAligned="false">
+
+            <!-- hours card -->
+            <FrameLayout
+                android:id="@+id/card_hours"
+                android:layout_marginEnd="5dp"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/flip_card"
+                android:paddingLeft="3dp"
+                android:paddingRight="3dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal"
+                    android:gravity="center">
+
+                    <ImageView
+                        android:id="@+id/digit_h_tens"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+
+                    <ImageView
+                        android:id="@+id/digit_h_ones"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+                </LinearLayout>
+
+                <!-- hinge barrels at both edges, on the seam -->
+                <ImageView
+                    android:layout_width="5dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="left|center_vertical"
+                    android:layout_marginLeft="2dp"
+                    android:src="@drawable/flip_pivot"
+                    android:contentDescription="@null" />
+
+                <ImageView
+                    android:layout_width="5dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="right|center_vertical"
+                    android:layout_marginRight="2dp"
+                    android:src="@drawable/flip_pivot"
+                    android:contentDescription="@null" />
+            </FrameLayout>
+
+            <!-- minutes card -->
+            <FrameLayout
+                android:id="@+id/card_minutes"
+                android:layout_marginStart="5dp"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/flip_card"
+                android:paddingLeft="3dp"
+                android:paddingRight="3dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal"
+                    android:gravity="center">
+
+                    <ImageView
+                        android:id="@+id/digit_m_tens"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+
+                    <ImageView
+                        android:id="@+id/digit_m_ones"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="5dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="left|center_vertical"
+                    android:layout_marginLeft="2dp"
+                    android:src="@drawable/flip_pivot"
+                    android:contentDescription="@null" />
+
+                <ImageView
+                    android:layout_width="5dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="right|center_vertical"
+                    android:layout_marginRight="2dp"
+                    android:src="@drawable/flip_pivot"
+                    android:contentDescription="@null" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- ============ weather strip ============ -->
+        <LinearLayout
+            android:id="@+id/weather_strip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingTop="6dp"
+            android:paddingBottom="2dp">
+
+            <LinearLayout
+                android:id="@+id/date_group"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/date_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="TUE, 16 APR"
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.08"
+                    android:maxLines="1" />
+
+                <TextView
+                    android:id="@+id/city_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="BISHKEK"
+                    android:textColor="@color/gold_dim"
+                    android:textSize="11sp"
+                    android:letterSpacing="0.12"
+                    android:maxLines="1" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/weather_icon"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginLeft="6dp"
+                android:layout_marginRight="10dp"
+                android:scaleType="fitCenter"
+                android:contentDescription="@string/cd_weather_icon"
+                android:src="@drawable/ic_partly" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="end">
+
+                <TextView
+                    android:id="@+id/temp_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="--°"
+                    android:textColor="@color/gold_light"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    android:maxLines="1" />
+
+                <TextView
+                    android:id="@+id/highlow_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="H: --°   L: --°"
+                    android:textColor="@color/text_muted"
+                    android:textSize="10sp"
+                    android:maxLines="1" />
+
+                <TextView
+                    android:id="@+id/desc_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Weather"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10sp"
+                    android:maxLines="1" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/updated_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_muted"
+            android:textSize="9sp"
+            android:gravity="center"
+            android:maxLines="1" />
+    </LinearLayout>
+</FrameLayout>

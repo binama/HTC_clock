@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The mechanical split-flap seam.
+
+  In the reference mockup the cut runs the full width of the card, not just
+  across the digits, so it is drawn here as an overlay on top of the digit
+  images. A 2dp near-black gap with a thin warm edge below it reads as the
+  physical hinge line of a real flip clock.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <size android:height="2dp" />
+            <solid android:color="@color/card_seam" />
+        </shape>
+    </item>
+    <item android:top="2dp" android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/card_seam_highlight" />
+        </shape>
+    </item>
+    <item android:top="3dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#33000000" />
+        </shape>
+    </item>
+</layer-list>

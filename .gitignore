@@ -1,0 +1,36 @@
+# Gradle
+.gradle/
+**/build/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+
+# Local Android SDK path
+local.properties
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.bak
+
+# Generated APK output
+apk/*.apk
+
+# Signing / secrets
+*.jks
+*.keystore
+keystore.properties
+
+# Environment / secrets
+.env
+*.env
+
+checkpoints/*.apkproba.jpg
+*ChatGPT*.png

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Flip-card face with the mechanical seam baked in.
+
+  The seam used to be a separate overlay strip laid over the digits and centred
+  by weighted spacer <View>s. A bare <View> is not a view class RemoteViews
+  guarantees the host can inflate, and on HyperOS/MIUI its presence made the
+  whole widget fail to load with "unable to load widget" (verified by bisect:
+  every stage that carried a bare <View> failed, all 13 results matched).
+
+  So the seam now lives in the card background itself as a centred layer, and
+  the layout needs no decorative views at all:
+
+    layer 0  matte near-black vertical gradient, thin gold edge
+    layer 1  the seam, centred vertically, full card width
+
+  Seam position is 50% because a layer-list item with android:gravity centres it
+  in the bounds of the card, which is exactly the split-flap look.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="10dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#FF1D1B16"
+                android:centerColor="#FF171611"
+                android:endColor="#FF100F0D"
+                android:type="linear" />
+            <stroke android:width="1dp" android:color="@color/gold_border" />
+        </shape>
+    </item>
+
+    <!--
+      The seam: a 2dp near-black gap with a warm edge below it.
+
+      Only height is set. A layer-list item with no explicit width spans the full
+      width of the drawable bounds, and android:gravity then centres it
+      vertically, which is exactly where a split-flap seam belongs. Passing
+      android:width="match_parent" here fails resource linking, because width on
+      a layer-list item is a dimension attribute.
+    -->
+    <item
+        android:gravity="center_vertical"
+        android:height="3dp">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/card_seam" />
+                </shape>
+            </item>
+            <item android:top="2dp" android:bottom="1dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/card_seam_highlight" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</layer-list>

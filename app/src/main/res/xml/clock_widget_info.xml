@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Widget host options.
+
+  updatePeriodMillis is intentionally 0: per spec section 6 the clock must not rely
+  on it. Minute ticks are driven by AlarmManager (WidgetUpdater) plus the
+  TIME_SET / TIMEZONE_CHANGED / DATE_CHANGED / BOOT_COMPLETED receivers, which
+  survive Doze far better than a periodic update.
+
+  widgetCategory is "home_screen" only. Third-party lock screen widgets arrived
+  in AOSP with Android 16 QPR1 and every widget is lock-screen eligible by
+  default there; opting out would require "not_keyguard" in an xml-36 folder.
+  Declaring the legacy "keyguard" flag would not make it appear on the POCO
+  keyguard, so we do not pretend to support it.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="90dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_clock"
+    android:previewImage="@drawable/widget_preview"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_desc" />

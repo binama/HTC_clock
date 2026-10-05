@@ -1,0 +1,71 @@
+package com.htcsense.blackgold
+
+import android.app.Application
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import com.htcsense.blackgold.data.SettingsRepository
+import com.htcsense.blackgold.data.WeatherRepository
+import com.htcsense.blackgold.util.NetworkModule
+import java.util.concurrent.TimeUnit
+
+/**
+ * Tiny manual dependency graph.
+ *
+ * Deliberately not Hilt: the app has three long-lived collaborators, and adding
+ * a DI framework here would cost more than it returns.
+ */
+class HTCApp : Application() {
+
+    lateinit var settingsRepository: SettingsRepository
+        private set
+
+    lateinit var weatherRepository: WeatherRepository
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        NetworkModule.init(this)
+        settingsRepository = SettingsRepository(this)
+        weatherRepository = WeatherRepository(this)
+        scheduleWeatherWorker()
+    }
+
+    /**
+     * WorkManager handles only the 30-minute weather refresh - the one job that
+     * is genuinely periodic and tolerant of being delayed. Minute ticks stay on
+     * AlarmManager, which is exact; WorkManager's minimum period is 15 minutes
+     * and it explicitly is not meant for precise timing.
+     */
+    private fun scheduleWeatherWorker() {
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
+        val request = PeriodicWorkRequestBuilder<WeatherRefreshWorker>(
+            WeatherRepository.DEFAULT_INTERVAL_MS, TimeUnit.MILLISECONDS,
+        )
+            .setConstraints(constraints)
+            .build()
+
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            WORK_NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            request,
+        )
+    }
+
+    companion object {
+        private const val WORK_NAME = "weather_refresh"
+
+        @Volatile
+        private var graph: HTCApp? = null
+
+        /** Receivers get the Application instance through this accessor. */
+        fun graph(context: Context): HTCApp =
+            graph ?: (context.applicationContext as HTCApp).also { graph = it }
+    }
+}

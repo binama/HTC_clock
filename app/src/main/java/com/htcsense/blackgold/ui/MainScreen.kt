@@ -1,0 +1,186 @@
+package com.htcsense.blackgold.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.htcsense.blackgold.data.Settings
+import com.htcsense.blackgold.data.Weather
+import com.htcsense.blackgold.design.GoldPalette
+import com.htcsense.blackgold.weather.WeatherCodeMapper
+import java.util.Calendar
+
+/**
+ * Home screen of the app (spec section 13): a live preview of the widget, the
+ * active theme, the current city and weather, and the way to add the widget.
+ */
+@Composable
+fun MainScreen(
+    settings: Settings,
+    weather: Weather?,
+    onOpenSettings: () -> Unit,
+    onAddWidget: () -> Unit,
+    onRequestLocation: () -> Unit,
+    onRequestExactAlarm: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    // Only for the preview: the real widget redraws once a minute from AlarmManager.
+    var now by remember { mutableStateOf(Calendar.getInstance()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = Calendar.getInstance()
+            kotlinx.coroutines.delay(1_000)
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(GoldPalette.AMOLED_BLACK))
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+    ) {
+        Text("HTC SENSE", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Black & Gold Edition",
+            color = Color(GoldPalette.GOLD),
+            fontSize = 13.sp,
+            letterSpacing = 2.sp,
+        )
+
+        Spacer(Modifier.height(24.dp))
+
+        // ---------- live widget preview ----------
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(2.1f),
+        ) {
+            WidgetPreview(
+                settings = settings,
+                weather = weather,
+                calendar = now,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        Spacer(Modifier.height(20.dp))
+
+        InfoRow("THEME", settings.theme.label)
+        InfoRow("CITY", settings.city?.displayName ?: if (settings.useAutoLocation) "Automatic" else "Not set")
+        InfoRow(
+            "WEATHER",
+            weather?.let {
+                val style = WeatherCodeMapper.style(it.weatherCode, it.isDay)
+                "${settings.temperature(it.temperatureC)}° · ${style.description}"
+            } ?: "No data yet",
+        )
+        InfoRow(
+            "LAST UPDATE",
+            weather?.let { android.text.format.DateFormat.getTimeFormat(androidx.compose.ui.platform.LocalContext.current).format(it.fetchedAt) } ?: "—",
+        )
+
+        Spacer(Modifier.height(24.dp))
+
+        Button(
+            onClick = onAddWidget,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(GoldPalette.GOLD),
+                contentColor = Color(GoldPalette.AMOLED_BLACK),
+            ),
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Text("Add widget", fontWeight = FontWeight.Bold)
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = onOpenSettings,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp),
+            ) { Text("Settings") }
+
+            OutlinedButton(
+                onClick = onRefresh,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp),
+            ) { Text("Refresh") }
+        }
+
+        if (settings.useAutoLocation && settings.city == null) {
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onRequestLocation,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+            ) { Text("Grant location access") }
+        }
+
+        Spacer(Modifier.height(28.dp))
+        Text(
+            "Tap the clock to open the system clock, the date to open the calendar, " +
+                "and the weather for details.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(GoldPalette.TEXT_MUTED),
+        )
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(GoldPalette.BG_LEVEL_2))
+            .border(1.dp, Color(GoldPalette.GOLD_BORDER).copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color(GoldPalette.GOLD_DIM),
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(GoldPalette.TEXT_PRIMARY),
+        )
+    }
+}

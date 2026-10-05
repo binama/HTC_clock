@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base background / surfaces -->
+    <color name="amoled_black">#FF000000</color>
+    <color name="bg_base">#FF080808</color>
+    <color name="bg_level_2">#FF181714</color>
+    <color name="surface_dark">#FF24221E</color>
+
+    <!-- Flip cards -->
+    <color name="card_face">#FF10100F</color>
+    <color name="card_face_high">#FF191814</color>
+    <color name="card_seam">#FF060504</color>
+    <color name="card_seam_highlight">#FF8A6A34</color>
+    <color name="pivot_body">#FF24221E</color>
+
+    <!-- Gold -->
+    <color name="gold">#FFD6A84B</color>
+    <color name="gold_light">#FFF2D58A</color>
+    <color name="gold_highlight">#FFFFD978</color>
+    <color name="gold_border">#FFA87838</color>
+    <color name="gold_deep">#FFA07030</color>
+    <color name="gold_dim">#FFB78A38</color>
+
+    <!-- Text -->
+    <color name="text_primary">#FFF1ECE1</color>
+    <color name="text_secondary">#FFB9B2A5</color>
+    <color name="text_muted">#FF8A8278</color>
+
+    <color name="scrim">#CC000000</color>
+</resources>
