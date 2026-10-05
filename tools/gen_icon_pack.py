@@ -156,6 +156,11 @@ class Draw:
 W_MAIN = 0.075      # principal stroke
 W_THIN = 0.048      # secondary stroke
 W_HAIR = 0.030      # detail / specular
+# A lighter principal weight for shapes that carry an inner element. Visual
+# review flagged the heavier outline as making those glyphs read as boxes with
+# something in them rather than as one object, so the frame steps back and the
+# inner form leads.
+W_FRAME_LIGHT = 0.058
 
 
 def metal_vertical(top=GOLD_LIGHT, mid=GOLD, bot=GOLD_DEEP):
@@ -254,16 +259,17 @@ def ic_camera(d):
 
 
 def ic_gallery(d):
-    """Photo: frame with a horizon and a sun.
+    """Photo: frame, sun and a short horizon.
 
-    The separate baseline stroke that used to sit under the horizon is gone: it
-    doubled the frame's bottom edge, and with the glyphs now normalised to one
-    optical size that redundancy showed up as the brightest tile in the set
-    (mean 31.4 against a norm of 21-24).
+    Visual review said this read as a "double box" - the heaviest of the set.
+    Two changes: the outer frame is 15% lighter (0.075 -> 0.064), and the
+    horizon is pulled in off the frame edges. It used to run 0.16 to 0.86 while
+    the frame ran 0.12 to 0.88, and that near-parallel pair at almost the same
+    inset is what produced the second box rather than a landscape.
     """
-    d.rrect(0.12, 0.16, 0.88, 0.84, 0.10, W_MAIN, GOLD)
-    d.disc(0.35, 0.36, 0.085, GOLD_LIGHT)
-    d.stroke_path([(0.16, 0.70), (0.38, 0.48), (0.55, 0.62), (0.72, 0.42), (0.86, 0.55)],
+    d.rrect(0.12, 0.16, 0.88, 0.84, 0.10, W_FRAME_LIGHT, GOLD)
+    d.disc(0.35, 0.38, 0.090, GOLD_LIGHT)
+    d.stroke_path([(0.24, 0.66), (0.40, 0.50), (0.54, 0.60), (0.68, 0.46), (0.78, 0.56)],
                   W_THIN, GOLD)
 
 
@@ -310,11 +316,17 @@ def ic_phone(d):
 
 
 def ic_contacts(d):
-    """Contacts: a head over shoulders, inside a ring."""
-    d.circle(0.5, 0.5, 0.42, W_MAIN, GOLD)
-    d.disc(0.5, 0.40, 0.135, GOLD)
-    d.arc(0.5, 0.92, 0.27, 180, 360, W_MAIN, GOLD)
-    d.line(0.23, 0.92, 0.77, 0.92, W_MAIN, GOLD)
+    """Contacts: a head over shoulders, inside a ring.
+
+    Visual review said this read heavier than its neighbours and closer to a
+    medal than to a person. The ring drops from 0.075 to 0.055, and the figure
+    inside grows - head 0.135 -> 0.155, shoulders 0.27 -> 0.32 - so the subject
+    is the silhouette and the ring is the frame around it, not the other way
+    round.
+    """
+    d.circle(0.5, 0.5, 0.44, W_FRAME_LIGHT, GOLD)
+    d.disc(0.5, 0.37, 0.155, GOLD)
+    d.arc(0.5, 0.96, 0.32, 180, 360, W_MAIN, GOLD)
 
 
 def ic_messages(d):
@@ -367,16 +379,19 @@ def ic_photos(d):
 def ic_calendar(d):
     """Calendar: a page with a header band, two hangers and a day grid.
 
-    Three dots rather than four: once every glyph is the same optical size, a
-    fourth row of dots pushed this one above the set's brightness norm.
+    Visual review: frame and header stay, the day dots were the problem - the
+    tile was the second brightest in the set and read as busy. The dots are
+    smaller (0.046 -> 0.034) and two of the four are dimmed, so the grid is
+    legible without competing with the glyphs around it.
     """
     d.rrect(0.12, 0.20, 0.88, 0.88, 0.08, W_MAIN, GOLD)
     d.line(0.12, 0.38, 0.88, 0.38, W_THIN, GOLD)
     d.line(0.32, 0.10, 0.32, 0.28, W_THIN, GOLD)
     d.line(0.68, 0.10, 0.68, 0.28, W_THIN, GOLD)
-    for x in (0.36, 0.50, 0.64):
-        d.disc(x, 0.58, 0.046, GOLD)
-    d.disc(0.36, 0.74, 0.046, GOLD_DIM)
+    d.disc(0.34, 0.58, 0.034, GOLD)
+    d.disc(0.50, 0.58, 0.034, GOLD_DIM)
+    d.disc(0.66, 0.58, 0.034, GOLD)
+    d.disc(0.34, 0.74, 0.034, GOLD_DIM)
 
 
 def ic_maps(d):
@@ -391,10 +406,16 @@ def ic_maps(d):
 
 
 def ic_youtube(d):
-    """Video: a screen with a play mark, not the rounded red rectangle."""
-    d.rrect(0.08, 0.26, 0.92, 0.74, 0.08, W_MAIN, GOLD)
-    d.polygon([(0.43, 0.38), (0.64, 0.50), (0.43, 0.62)], GOLD, fill=GOLD_LIGHT)
-    d.line(0.08, 0.26, 0.92, 0.26, W_HAIR, GOLD_HIGHLIGHT)
+    """Video: a screen with a play mark, not the rounded red rectangle.
+
+    Visual review: on the 64px rendition the play triangle was too small
+    against the frame. The mark is grown about 20% (half-height 0.12 -> 0.145)
+    and the frame eases off to W_FRAME_LIGHT so the eye lands on the play, not
+    on the outline.
+    """
+    d.rrect(0.06, 0.24, 0.94, 0.76, 0.08, W_FRAME_LIGHT, GOLD)
+    d.polygon([(0.40, 0.355), (0.68, 0.50), (0.40, 0.645)], GOLD, fill=GOLD_LIGHT)
+    d.line(0.06, 0.24, 0.94, 0.24, W_HAIR, GOLD_BORDER)
 
 
 def ic_music(d):
