@@ -4,6 +4,9 @@ import android.content.Context
 import android.util.Log
 import com.htcsense.blackgold.util.LocationUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -27,9 +30,26 @@ class WeatherRepository(context: Context) {
     private val geocoding = WeatherApiFactory.geocoding
     private val mutex = Mutex()
 
+    /**
+     * The current reading as observable state.
+     *
+     * Reading the cache on every recomposition left the screen showing a stale
+     * value: pressing Refresh downloaded and persisted a new reading, the
+     * widget repainted, and the UI only caught up after a process restart.
+     * Emitting here instead means every writer - the manual Refresh button, the
+     * WorkManager job, the minute tick - updates the app for free.
+     */
+    private val _state = MutableStateFlow<Weather?>(null)
+    val state: StateFlow<Weather?> = _state.asStateFlow()
+
+    init {
+        _state.value = readCache()
+    }
+
     /** The cached reading, or null if nothing was ever fetched. */
-    @Synchronized
-    fun cached(): Weather? {
+    fun cached(): Weather? = readCache()
+
+    private fun readCache(): Weather? {
         val raw = prefs.getString(KEY_PAYLOAD, null) ?: return null
         return runCatching { parse(JSONObject(raw)) }.getOrNull()
     }
@@ -128,7 +148,10 @@ class WeatherRepository(context: Context) {
             put("at", weather.fetchedAt)
         }
         prefs.edit().putString(KEY_PAYLOAD, json.toString()).apply()
-    }private fun parse(json: JSONObject): Weather? {
+        _state.value = weather
+    }
+
+    private fun parse(json: JSONObject): Weather? {
         val temp = json.optDouble("t", Double.NaN)
         if (temp.isNaN()) return null
         return Weather(

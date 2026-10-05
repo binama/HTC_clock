@@ -65,13 +65,15 @@ class MainActivity : AppCompatActivity() {
             BlackGoldTheme {
                 val settings by settingsRepository.settings
                     .collectAsStateWithLifecycle(initialValue = Settings())
+                val weather by app.weatherRepository.state
+                    .collectAsStateWithLifecycle()
 
                 var screen by remember { mutableStateOf(Screen.Main) }
 
                 when (screen) {
                     Screen.Main -> MainScreen(
                         settings = settings,
-                        weather = app.weatherRepository.cached(),
+                        weather = weather,
                         onOpenSettings = { screen = Screen.Settings },
                         onAddWidget = ::showAddWidgetDialog,
                         onRequestLocation = ::enableAutoLocation,
