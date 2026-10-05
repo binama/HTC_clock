@@ -254,12 +254,17 @@ def ic_camera(d):
 
 
 def ic_gallery(d):
-    """Photo: frame with a horizon and a sun."""
+    """Photo: frame with a horizon and a sun.
+
+    The separate baseline stroke that used to sit under the horizon is gone: it
+    doubled the frame's bottom edge, and with the glyphs now normalised to one
+    optical size that redundancy showed up as the brightest tile in the set
+    (mean 31.4 against a norm of 21-24).
+    """
     d.rrect(0.12, 0.16, 0.88, 0.84, 0.10, W_MAIN, GOLD)
     d.disc(0.35, 0.36, 0.085, GOLD_LIGHT)
     d.stroke_path([(0.16, 0.70), (0.38, 0.48), (0.55, 0.62), (0.72, 0.42), (0.86, 0.55)],
                   W_THIN, GOLD)
-    d.line(0.12, 0.84, 0.88, 0.84, W_MAIN, GOLD)
 
 
 def ic_notes(d):
@@ -360,14 +365,18 @@ def ic_photos(d):
 
 
 def ic_calendar(d):
-    """Calendar: a page with a header band and two hangers."""
+    """Calendar: a page with a header band, two hangers and a day grid.
+
+    Three dots rather than four: once every glyph is the same optical size, a
+    fourth row of dots pushed this one above the set's brightness norm.
+    """
     d.rrect(0.12, 0.20, 0.88, 0.88, 0.08, W_MAIN, GOLD)
     d.line(0.12, 0.38, 0.88, 0.38, W_THIN, GOLD)
     d.line(0.32, 0.10, 0.32, 0.28, W_THIN, GOLD)
     d.line(0.68, 0.10, 0.68, 0.28, W_THIN, GOLD)
-    for x in (0.34, 0.50, 0.66):
-        d.disc(x, 0.58, 0.048, GOLD)
-    d.disc(0.34, 0.74, 0.048, GOLD_DIM)
+    for x in (0.36, 0.50, 0.64):
+        d.disc(x, 0.58, 0.046, GOLD)
+    d.disc(0.36, 0.74, 0.046, GOLD_DIM)
 
 
 def ic_maps(d):
@@ -444,10 +453,48 @@ ICONS = {
 }
 
 
+def normalise(glyph, target=0.56):
+    """Fit a glyph to one optical size across the whole set.
+
+    Each glyph was drawn in its own natural coordinate extents - the gear fills
+    0.87 of the box, the video screen only 0.48 - which left bounding boxes
+    between 60 and 105 px on a 192 px canvas. That is a 1.75x difference in
+    optical weight, and a launcher grid makes it obvious: some icons read as
+    large and some as small for no reason the viewer can name.
+
+    Fixed by measuring the alpha bounding box and rescaling so every glyph fits
+    the same target box, uniformly (never stretched - a wide symbol keeps its
+    proportions and is sized by its long axis), then centring it. The generator
+    measures this after rendering, so the set cannot drift apart again.
+
+    target is 0.56, not 0.76: normalising to a larger box also multiplies the
+    ink, and at 0.76 the glyph coverage went from 6-12% to 15-28% and the plate
+    mean luminance from ~21 to as much as 51 - a launcher full of icons that
+    light. Uniformity is worth having without spending the AMOLED black on it.
+    """
+    a = np.asarray(glyph, dtype=np.float32)[..., 3]
+    ys, xs = np.nonzero(a > 8)
+    if len(xs) == 0:
+        return glyph
+
+    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    crop = Image.fromarray(np.asarray(glyph, dtype=np.uint8), "RGBA").crop(
+        (int(x0), int(y0), int(x1), int(y1))
+    )
+    side = int(S * target)
+    scale = side / max(crop.width, crop.height)
+    nw, nh = max(1, int(round(crop.width * scale))), max(1, int(round(crop.height * scale)))
+    crop = crop.resize((nw, nh), Image.LANCZOS)
+
+    out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    out.paste(crop, ((S - nw) // 2, (S - nh) // 2))
+    return out
+
+
 def render(name):
     d = Draw()
     ICONS[name](d)
-    return compose(canvas(), d.output())
+    return compose(canvas(), normalise(d.output()))
 
 
 def check_readability(path, sizes=(48, 64, 96)):
@@ -497,15 +544,29 @@ def main():
 
     if args.sheet:
         os.makedirs(os.path.dirname(SHEET), exist_ok=True)
-        cols, cell, pad = 6, 192, 14
-        rows = (len(ICONS) + cols - 1) // cols
-        sheet = Image.new("RGB", (cols * (cell + pad) + pad,
-                                  rows * (cell + pad) + pad), (10, 10, 10))
-        for i, n in enumerate(ICONS):
+        names = list(ICONS)
+        cols, pad = 6, 14
+        big = SIZE
+        small = 64
+        # Two rows per icon: full size for stroke and colour judgement, and a
+        # 64px rendition for the size a launcher actually shows. Judging a
+        # 48-96dp set from 192px artwork alone is how thin strokes survive
+        # review and then fall apart on a home screen.
+        cell_h = big + small + pad
+        rows = (len(names) + cols - 1) // cols
+        sheet = Image.new(
+            "RGB",
+            (cols * (big + pad) + pad, rows * (cell_h + pad) + pad),
+            (26, 26, 26),
+        )
+        for i, n in enumerate(names):
             im = Image.open(os.path.join(OUT, f"{n}.png"))
-            sheet.paste(im, (pad + (i % cols) * (cell + pad),
-                             pad + (i // cols) * (cell + pad)))
-        sheet.save(SHEET, "JPEG", quality=92)
+            x = pad + (i % cols) * (big + pad)
+            y = pad + (i // cols) * (cell_h + pad)
+            sheet.paste(im, (x, y))
+            sheet.paste(im.resize((small, small), Image.LANCZOS),
+                        (x + (big - small) // 2, y + big + pad // 2))
+        sheet.save(SHEET, "JPEG", quality=94)
         print(f"  contact sheet -> {SHEET}")
 
     print(f"done: {len(names)} icon(s)")
