@@ -17,6 +17,8 @@
 
 - `design-iteration-2` — замороженный Home Screen Widget
 - `theme-pack` — Theme Pack, отдельный Gradle-модуль и отдельный `applicationId`
+- `lockscreen-prototype` — архив закрытого lock screen эксперимента, не вливать
+  в основную линию
 
 `main` = `dab7076` не менялся ни разу.
 
@@ -149,6 +151,52 @@ p95 до 255, 26.8 % тёплых пикселей.
   прохода с высокой alpha;
 - дугам нужен envelope: без медленной радиальной маски они замостивают панель
   (`tech` в первой версии: mean 62.5, золото 64 %).
+
+## Lock Screen — этап закрыт (2026-10-06)
+
+### Research
+
+Отчёт: `docs/research/lockscreen_research.md` (b80dd54). На HyperOS
+3.0.9.0.WNLMIXM / Android 16 сторонние lock-screen widgets отсутствуют, AOD-шаблоны
+закрыты signature-пермиссией `miui.keyguard.editor.WRITE_EDITOR_FILE`, dream-слот
+занят `MiuiDozeService`. Единственная официальная поверхность — ongoing
+notification с RemoteViews.
+
+### Notification-прототип — подтверждён на устройстве, отклонён
+
+Прототип (ветка `lockscreen-prototype`, модуль `:lockscreen`, applicationId
+`com.htcsense.blackgold.lockscreen`) проверен на устройстве 2026-10-05:
+
+- custom RemoteViews реально отображается на lock screen; flip-карточки,
+  webp-цифры и размер — работают хорошо;
+- канал `lockscreen_proto_v2` обязан быть `IMPORTANCE_DEFAULT`: при
+  `IMPORTANCE_LOW` HyperOS скрывает уведомление с lock screen (надёжно
+  проверено);
+- **вердикт: все три оболочки (V1 plain custom view, V2
+  DecoratedCustomViewStyle, V3 MediaStyle + colorized + setColor(0xFFD6A84B))
+  остаются внутри светлой/белой системной карточки SystemUI HyperOS.
+  MediaStyle + colorized белую оболочку не убрал — ограничение находится
+  снаружи приложения, в SystemUI. Black & Gold визуально ломается SystemUI.**
+
+Решение: notification-based lock screen clock закрыт как технически рабочий,
+но визуально неприемлемый путь. Код дальше не развивать: без foreground
+service, Open-Meteo, real-time updates, настроек, кнопок, анимации. Код
+сохранён только на ветке `lockscreen-prototype` (d55d510, включён в
+`settings.gradle.kts` только там), в `theme-pack` не вливается — основная
+линия собирается без модуля.
+
+Скрин-доказательство системного ограничения:
+`docs/review/lockscreen/iter2_lock_screen.png` — три карточки V1/V2/V3 на
+lock screen внутри светлых системных оболочек.
+
+### Итоговая стратегия lock screen
+
+- наш Luxury flip clock → Home Screen (замороженный виджет
+  `v2-widget-functional-stable`);
+- lock screen → штатные часы HyperOS, вручную настроенные в золоте;
+- AOD → штатный AOD HyperOS в золотых тонах;
+- ждать официальной поддержки lock-screen widgets (ожидалась в HyperOS 4;
+  в Android 16 QPR2 виджеты вернулись на Pixel).
 
 ## Известные ограничения
 
