@@ -31,7 +31,11 @@ object WidgetRenderer {
     const val ACTION_OPEN_APP = "com.htcsense.blackgold.action.OPEN_APP"
 
     fun render(context: Context, state: WidgetState): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_clock)
+        // Two layouts share the same ids on purpose: the host inflates whatever
+        // we hand it, so switching the resource is all it takes to swap the
+        // whole composition when the user resizes the widget.
+        val layout = if (state.isLuxury) R.layout.widget_clock_luxury else R.layout.widget_clock
+        val views = RemoteViews(context.packageName, layout)
         try {
             populate(context, views, state)
         } catch (t: Throwable) {
@@ -40,7 +44,7 @@ object WidgetRenderer {
             // report "unable to load widget".
             android.util.Log.e(TAG, "render failed, keeping default content", t)
             runCatching {
-                views.setTextViewText(R.id.temp_text, context.getString(R.string.widget_no_weather))
+                views.setTextViewText(R.id.temp_text, context.getString(R.string.widget_placeholder_temp))
                 views.setTextViewText(R.id.updated_text, "")
             }
         }
@@ -66,51 +70,91 @@ object WidgetRenderer {
         views.setImageViewResource(R.id.digit_m_tens, ClockAssets.digit(s.theme, digits.minuteTens))
         views.setImageViewResource(R.id.digit_m_ones, ClockAssets.digit(s.theme, digits.minuteOnes))
 
-        views.setTextViewText(R.id.date_text, DateTimeUtils.dateLine(state.calendar))
+        // Locale.getDefault() is not affected by createConfigurationContext, so read
+        // the locale the resources were resolved with; otherwise a widget left in
+        // Russian after a language change would still print "TUE, 16 APR".
+        val locale = context.resources.configuration.locales[0]
+        views.setTextViewText(R.id.date_text, DateTimeUtils.dateLine(state.calendar, locale))
         views.setViewVisibility(R.id.date_text, if (state.showDate) View.VISIBLE else View.GONE)
 
         val city = state.weather?.cityName?.takeIf { it.isNotBlank() }
             ?: s.city?.shortName.orEmpty()
-        views.setTextViewText(R.id.city_text, city)
+        views.setTextViewText(
+            R.id.city_text,
+            city.ifBlank { context.getString(R.string.widget_city_unknown) },
+        )
+        // The city line stays visible whenever there is room for it. On the Compact
+        // container it was measured at a 1042x528 body and the row was clipped
+        // at the bottom edge, so a cut-off city is worse than no city: Luxury
+        // shows it, Compact drops it.
         views.setViewVisibility(
             R.id.city_text,
-            if (state.showCity && city.isNotBlank()) View.VISIBLE else View.GONE,
+            if (state.showCity && state.isLuxury) View.VISIBLE else View.GONE,
         )
 
         renderWeather(context, views, state)
-        views.setTextViewText(R.id.updated_text, updatedLabel(context, state.weather))
+        // The updated row collapsed to an empty string whenever there is no
+        // weather, yet it still reserved a full 33px line inside the strip and
+        // squeezed the high/low values down to a 2px sliver. It is only given
+        // back its height when it has something to say.
+        val stamp = updatedLabel(context, state.weather)
+        views.setTextViewText(R.id.updated_text, stamp)
+        views.setViewVisibility(R.id.updated_text, if (stamp.isBlank()) View.GONE else View.VISIBLE)
 
         attachClicks(context, views)
+    }
+
+    /**
+     * Temperature text with the unit the user chose.
+     *
+     * Unit is a separate setting from language: switching to Russian must not
+     * change °C to °F, so the value carries its own degree mark.
+     */
+    private fun temperature(context: Context, s: Settings, celsius: Double): String {
+        val v = s.temperature(celsius)
+        return if (s.useFahrenheit) {
+            context.getString(R.string.temp_value_f, v)
+        } else {
+            context.getString(R.string.temp_value, v)
+        }
     }
 
     private fun renderWeather(context: Context, views: RemoteViews, state: WidgetState) {
         val s = state.settings
         val w = state.weather
         if (w == null) {
+            // No data yet. Showing a large "Weather unavailable" made a healthy
+            // widget look broken, so the fallback keeps the row's shape: the city
+            // stays visible, the values are neutral placeholders and the reason
+            // is a small secondary line.
             views.setImageViewResource(R.id.weather_icon, R.drawable.ic_partly)
-            views.setTextViewText(R.id.temp_text, context.getString(R.string.widget_no_weather))
-            views.setTextViewText(R.id.highlow_text, "")
+            views.setTextViewText(R.id.temp_text, context.getString(R.string.widget_placeholder_temp))
+            views.setTextViewText(
+                R.id.highlow_text,
+                context.getString(R.string.widget_placeholder_high) + "   " +
+                    context.getString(R.string.widget_placeholder_low),
+            )
+            views.setViewVisibility(R.id.highlow_text, if (state.showHighLow) View.VISIBLE else View.GONE)
+            // The "no data" line is the technical fallback the user asked to drop
+            // from the home screen: city plus neutral placeholders already say
+            // everything, and the extra line only made the widget look broken.
             views.setTextViewText(R.id.desc_text, "")
-            views.setViewVisibility(R.id.highlow_text, View.GONE)
             views.setViewVisibility(R.id.desc_text, View.GONE)
             return
         }
 
         val style = WeatherCodeMapper.style(w.weatherCode, w.isDay)
         views.setImageViewResource(R.id.weather_icon, style.iconRes)
-        views.setTextViewText(
-            R.id.temp_text,
-            context.getString(R.string.temp_value, s.temperature(w.temperatureC)),
-        )
+        views.setTextViewText(R.id.temp_text, temperature(context, s, w.temperatureC))
 
         val highLow = buildList {
-            w.highC?.let { add(context.getString(R.string.high_value, s.temperature(it))) }
-            w.lowC?.let { add(context.getString(R.string.low_value, s.temperature(it))) }
+            w.highC?.let { add(context.getString(R.string.high_value, temperature(context, s, it))) }
+            w.lowC?.let { add(context.getString(R.string.low_value, temperature(context, s, it))) }
         }.joinToString("   ")
         views.setTextViewText(R.id.highlow_text, highLow)
         views.setViewVisibility(R.id.highlow_text, if (state.showHighLow) View.VISIBLE else View.GONE)
 
-        views.setTextViewText(R.id.desc_text, style.description)
+        views.setTextViewText(R.id.desc_text, context.getString(style.descriptionRes))
         views.setViewVisibility(R.id.desc_text, if (state.showDescription) View.VISIBLE else View.GONE)
     }
 
@@ -145,7 +189,13 @@ object WidgetRenderer {
         )
     }
 
-    /** "Updated 14:32", an offline note, or "" which collapses the row. */
+    /**
+     * "Updated 14:32", an offline note, or "" which collapses the row.
+     *
+     * The home screen widget deliberately returns "" while there is no weather:
+     * a technical "no data" line competed with the clock for attention and made
+     * a perfectly healthy widget look broken.
+     */
     private fun updatedLabel(context: Context, weather: Weather?): String {
         if (weather == null) return ""
         if (weather.isStale) return context.getString(R.string.widget_stale)

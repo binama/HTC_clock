@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import com.htcsense.blackgold.R
 import com.htcsense.blackgold.data.City
 import com.htcsense.blackgold.data.Settings
@@ -130,21 +131,21 @@ fun WidgetPreview(
                 Column(horizontalAlignment = Alignment.End) {
                     if (weather != null) {
                         TextGold(
-                            text = "${settings.temperature(weather.temperatureC)}°",
+                            text = stringResource(R.string.temp_value, settings.temperature(weather.temperatureC)),
                             size = 22.sp,
                             color = gold,
                             fontWeight = FontWeight.Bold,
                         )
                         val highLow = buildList {
-                            weather.highC?.let { add("H: ${settings.temperature(it)}°") }
-                            weather.lowC?.let { add("L: ${settings.temperature(it)}°") }
+                            weather.highC?.let { add(stringResource(R.string.high_value, "${settings.temperature(it)}°")) }
+                            weather.lowC?.let { add(stringResource(R.string.low_value, "${settings.temperature(it)}°")) }
                         }.joinToString("   ")
                         if (settings.showHighLow && !isShort && !isNarrow && highLow.isNotEmpty()) {
                             TextGold(highLow, 10.sp, Color(GoldPalette.TEXT_MUTED))
                         }
                         if (settings.showWeatherDesc && !isShort) {
                             TextGold(
-                                WeatherCodeMapper.style(weather.weatherCode, weather.isDay).description,
+                                stringResource(WeatherCodeMapper.style(weather.weatherCode, weather.isDay).descriptionRes),
                                 10.sp,
                                 Color(GoldPalette.TEXT_SECONDARY),
                             )
@@ -255,7 +256,7 @@ private fun WidgetPreviewSample() {
     WidgetPreview(
         settings = Settings(
             theme = WidgetTheme.LUXURY,
-            city = City("Bishkek", country = "Kyrgyzstan", latitude = 42.8746, longitude = 74.5698),
+            city = City("BISHKEK", country = "Kyrgyzstan", latitude = 42.8746, longitude = 74.5698),
         ),
         weather = Weather(24.0, 2, true, 29.0, 17.0, "BISHKEK", System.currentTimeMillis()),
         calendar = Calendar.getInstance(),

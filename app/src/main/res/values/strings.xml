@@ -5,48 +5,121 @@
     <!-- Widget -->
     <string name="widget_label">HTC Flip Clock</string>
     <string name="widget_desc">Black &amp; Gold split-flap clock with weather. Black is far more prevalent than gold, tuned for AMOLED.</string>
-    <string name="widget_no_weather">Weather unavailable</string>
+    <string name="widget_placeholder_date">TUE, 16 APR</string>
+    <string name="widget_placeholder_city">BISHKEK</string>
+    <string name="widget_placeholder_desc">Weather</string>
+    <string name="widget_placeholder_temp">--°</string>
     <string name="widget_placeholder_high">H: --°</string>
     <string name="widget_placeholder_low">L: --°</string>
+    <string name="widget_no_weather">No data</string>
+    <string name="widget_weather_pending">Weather pending</string>
     <string name="widget_refresh">Refresh weather</string>
     <string name="widget_updated_never">Never updated</string>
     <string name="widget_updated_at">Updated %1$s</string>
-    <string name="widget_stale">Offline - showing last known data</string>
+    <string name="widget_stale">Offline · last known</string>
+    <string name="widget_city_unknown">CITY</string>
+    <string name="widget_date_format">%1$s, %2$d %3$s</string>
+    <string name="widget_date_format_long">%1$s, %2$d %3$s</string>
 
     <!-- Main screen -->
     <string name="main_title">HTC Sense</string>
     <string name="main_subtitle">Black &amp; Gold Edition</string>
-    <string name="add_widget">Add widget</string>
-    <string name="add_widget_instructions">To place the clock on your home screen:\n\n1. Go back to the home screen.\n2. Long-press an empty spot on the wallpaper.\n3. Tap Widgets.\n4. Find \"HTC Flip Clock\" and drag it onto the screen.\n\nAndroid\'s own widget picker screen currently crashes on this HyperOS build, so the app sends you straight to the launcher instead.</string>
+    <string name="main_label_preview">PREVIEW</string>
+    <string name="main_label_city">CITY</string>
+    <string name="main_label_last_update">LAST UPDATE</string>
+    <string name="main_city_automatic">Automatic</string>
+    <string name="main_city_not_set">Not set</string>
+    <string name="main_no_data_yet">No data yet</string>
+    <string name="main_label_weather">WEATHER</string>
+    <string name="main_hint_taps">Tap the clock to open the system clock, the date to open the calendar.</string>
+    <string name="main_footer">Open the app for settings and the weather for details.</string>
+    <string name="action_add_widget">Add widget</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_grant_location">Grant location access</string>
+    <string name="add_widget_title">Add widget to home screen</string>
+    <string name="add_widget_instructions">To place the clock on your home screen:\n\n1. Go back to the home screen.\n2. Long-press an empty spot on the wallpaper.\n3. Tap Widgets.\n4. Find “HTC Flip Clock” and drag it onto the screen.\n\nAndroid\'s own widget picker crashes on this HyperOS build, so the app sends you straight to the launcher instead.</string>
     <string name="add_widget_open_launcher">Open launcher settings</string>
-    <string name="open_settings">Settings</string>
-    <string name="current_theme">Current theme</string>
-    <string name="city_label">City</string>
-    <string name="no_data_yet">No weather data yet</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
+    <string name="settings_section_display">DISPLAY</string>
+    <string name="settings_section_style">STYLE</string>
+    <string name="settings_section_what_to_show">WHAT TO SHOW</string>
+    <string name="settings_section_lock_screen">LOCK SCREEN</string>
+    <string name="settings_section_language">LANGUAGE</string>
     <string name="pref_time_format">Time format</string>
     <string name="pref_time_24">24-hour</string>
     <string name="pref_time_12">12-hour</string>
-    <string name="pref_units">Temperature units</string>
-    <string name="pref_theme">Theme</string>
+    <string name="pref_units">Units</string>
+    <string name="pref_units_celsius">Celsius</string>
+    <string name="pref_units_fahrenheit">Fahrenheit</string>
+    <string name="pref_theme">Style</string>
     <string name="pref_gold_intensity">Gold intensity</string>
     <string name="pref_brightness">Brightness</string>
     <string name="pref_background_alpha">Background opacity</string>
+    <string name="pref_percent">%1$d%%</string>
     <string name="pref_show_date">Show date</string>
     <string name="pref_show_city">Show city</string>
     <string name="pref_show_high_low">Show daily high / low</string>
     <string name="pref_show_weather_desc">Show weather description</string>
     <string name="pref_auto_location">Use current location</string>
-    <string name="pref_auto_location_desc">Resolve the city from the device location. Falls back to the manually chosen city.</string>
-    <string name="pref_use_24h_desc">Switch between the 24-hour and 12-hour clock.</string>
+    <string name="pref_auto_location_desc">Falls back to the city below when permission is missing.</string>
+    <string name="pref_city_search">Search a city</string>
+    <string name="pref_city_search_action">Search</string>
+    <string name="pref_city_clear">Clear</string>
+    <string name="pref_city_searching">Searching…</string>
+    <string name="pref_city_none">No match</string>
+    <string name="pref_language">Language</string>
+    <string name="pref_language_system">System default</string>
+    <string name="pref_language_summary">Applies immediately to the app and to placed widgets.</string>
+
+    <!-- Themes -->
+    <string name="theme_classic">Black Gold Classic</string>
+    <string name="theme_amoled">Black Gold AMOLED</string>
+    <string name="theme_luxury">Black Gold Luxury</string>
+
+    <!-- Weather descriptions -->
+    <!-- Weather captions are width-constrained: the Luxury right-hand
+         column is 288 px wide on the POCO X6 Pro (1042 px widget - 30 px
+         padding - 340 px date - 336 px icon block), and desc_text is
+         12sp with maxLines=1 + ellipsize=end. Captions above that
+         budget were shortened so nothing is truncated on screen. Keep
+         any new caption under roughly 280 px at 12sp. -->
+    <string name="weather_clear">Clear</string>
+    <string name="weather_clear_night">Clear night</string>
+    <string name="weather_mostly_clear">Mostly clear</string>
+    <string name="weather_mostly_clear_night">Clear night</string>
+    <string name="weather_partly_cloudy">Partly cloudy</string>
+    <string name="weather_cloudy_night">Cloudy night</string>
+    <string name="weather_overcast">Overcast</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_drizzle">Drizzle</string>
+    <string name="weather_freezing_drizzle">Freezing drizzle</string>
+    <string name="weather_light_rain">Light rain</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_heavy_rain">Heavy rain</string>
+    <string name="weather_freezing_rain">Freezing rain</string>
+    <string name="weather_light_snow">Light snow</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_heavy_snow">Heavy snow</string>
+    <string name="weather_snow_grains">Snow grains</string>
+    <string name="weather_light_showers">Light showers</string>
+    <string name="weather_showers">Showers</string>
+    <string name="weather_violent_showers">Violent showers</string>
+    <string name="weather_snow_showers">Snow showers</string>
+    <string name="weather_heavy_snow_showers">Snow showers</string>
+    <string name="weather_thunderstorm">Thunderstorm</string>
+    <string name="weather_thunderstorm_hail">Thunder, hail</string>
+    <string name="weather_unknown">Unknown</string>
 
     <!-- Lock screen -->
-    <string name="lock_title">Lock screen</string>
     <string name="lock_not_supported">On this version of Android/HyperOS, installing a third-party widget directly on the system lock screen is not supported.\n\nThe home screen widget works fully. This app never replaces or bypasses the system lock screen.</string>
+    <string name="lock_detected_full">This device exposes a keyguard widget host. The home screen widget works fully regardless.</string>
     <string name="lock_research_pending">Lock screen support has not been verified on this device yet.</string>
     <string name="lock_check">Check this device</string>
+    <string name="lock_detected">Detected on this device</string>
+    <string name="lock_not_available">Not available on this device</string>
 
     <!-- A11y -->
     <string name="cd_widget_preview">Widget preview</string>
@@ -54,9 +127,7 @@
 
     <!-- Formatted values -->
     <string name="temp_value">%1$d°</string>
-    <string name="high_value">H: %1$d°</string>
-    <string name="low_value">L: %1$d°</string>
-
-    <!-- Diagnostic widget -->
-    
+    <string name="temp_value_f">%1$d°F</string>
+    <string name="high_value">H: %1$s</string>
+    <string name="low_value">L: %1$s</string>
 </resources>

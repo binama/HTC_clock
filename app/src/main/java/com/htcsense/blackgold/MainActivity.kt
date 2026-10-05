@@ -8,7 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings as AndroidSettings
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
@@ -23,12 +23,13 @@ import com.htcsense.blackgold.ui.BlackGoldTheme
 import com.htcsense.blackgold.ui.MainScreen
 import com.htcsense.blackgold.ui.SettingsScreen
 import com.htcsense.blackgold.util.LocationUtils
+import com.htcsense.blackgold.util.LocaleUtils
 import com.htcsense.blackgold.widget.WidgetPusher
 import com.htcsense.blackgold.widget.WidgetUpdater
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     private lateinit var settingsRepository: SettingsRepository
 
@@ -49,6 +50,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = application as HTCApp
         settingsRepository = app.settingsRepository
+
+        // Re-apply the stored language before the first composition so the UI is
+        // never rendered once in the wrong locale.
+        lifecycleScope.launch {
+            val tag = settingsRepository.settings.first().languageTag
+            LocaleUtils.applyToApp(tag)
+        }
 
         // Make sure the minute alarm exists even if the widget was never resized.
         WidgetUpdater.scheduleNextTick(this)
@@ -77,6 +85,7 @@ class MainActivity : ComponentActivity() {
                         weatherRepository = app.weatherRepository,
                         onAutoLocationChanged = ::onAutoLocationChanged,
                         onSettingsApplied = { refreshWeather(force = true) },
+                        onLanguageChanged = ::onLanguageChanged,
                         onBack = { screen = Screen.Main },
                     )
                 }
@@ -104,7 +113,7 @@ class MainActivity : ComponentActivity() {
     private fun showAddWidgetDialog() {
         val message = getString(R.string.add_widget_instructions)
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle(R.string.add_widget)
+            .setTitle(R.string.add_widget_title)
             .setMessage(message)
             .setPositiveButton(android.R.string.ok, null)
             .setNeutralButton(R.string.add_widget_open_launcher) { _, _ ->
@@ -127,6 +136,22 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             settingsRepository.setAutoLocation(enabled)
             if (enabled) enableAutoLocation() else refreshWeather(force = true)
+        }
+    }
+
+    /**
+     * A language change has to reach both halves of the app.
+     *
+     * The activity is recreated by the App Languages API; placed widgets are
+     * rendered outside any activity, so they are repushed explicitly with the
+     * new tag. No reinstall is needed.
+     */
+    private fun onLanguageChanged(tag: String) {
+        lifecycleScope.launch {
+            settingsRepository.setLanguage(tag)
+            LocaleUtils.applyToApp(tag)
+            val settings = settingsRepository.settings.first()
+            WidgetPusher.pushAll(this@MainActivity, settings)
         }
     }
 

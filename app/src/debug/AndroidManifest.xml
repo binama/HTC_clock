@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DEBUG ONLY. This manifest is merged into debug builds alone; nothing here
+  reaches the release APK. It exists so the filled state of the weather block
+  (city, temperature, high/low and description all present at once) can be
+  checked on a real launcher without waiting for a live weather response.
+
+  The production widget keeps its offline fallback untouched.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <receiver
+            android:name=".debug.SampleWeatherReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.htcsense.blackgold.debug.SAMPLE_WEATHER" />
+                <action android:name="com.htcsense.blackgold.debug.CLEAR_SAMPLE" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

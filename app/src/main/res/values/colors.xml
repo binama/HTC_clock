@@ -27,4 +27,8 @@
     <color name="text_muted">#FF8A8278</color>
 
     <color name="scrim">#CC000000</color>
+    <!-- Inner edge of a flip card. Deliberately much dimmer than the outer
+         housing frame: on the POCO screenshot the two full-strength gold
+         rectangles read as a double frame. -->
+    <color name="card_inner_edge">#FF4A3A1E</color>
 </resources>

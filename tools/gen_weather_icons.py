@@ -10,6 +10,7 @@ Style rules from the spec:
   - soft gold glow, never a flat emoji look
   - readable on AMOLED black
 """
+import gc
 import os
 
 import numpy as np
@@ -20,22 +21,49 @@ SIZE = 256
 SS = 4                      # supersample
 S = SIZE * SS
 
-GOLD_HI = (255, 226, 150)
-GOLD = (214, 168, 75)
-GOLD_DEEP = (160, 112, 48)
+GOLD_HI = (255, 238, 186)
+GOLD = (222, 176, 82)
+GOLD_DEEP = (138, 92, 34)
 MOON = (232, 216, 178)
 MOON_DARK = (150, 132, 98)
-CLOUD_TOP = (245, 241, 232)
-CLOUD_MID = (196, 192, 184)
-CLOUD_BOT = (108, 105, 99)
-RAIN = (168, 186, 205)
-SNOW = (226, 232, 240)
+# Cloud bodies are silver, but a *warm* silver: measured on the POCO screenshot
+# the cool-grey palette produced icons that read as stock Android artwork (only
+# 0-4% of pixels warm). Warming the greys and adding a gold underlight below is
+# what pulls the set into the same Black & Gold language as the digits.
+# Iteration 8: the body itself was re-silvered. Measuring the rendered 104dp
+# tile, iteration 7 came out at 53.4% strong gold / 33.7% neutral silver - the
+# warm mid-tones pushed the whole cloud onto the gold side of the scale. The
+# warmth is now carried by the rim and the underlight only, so the mass of the
+# body reads as metal again while it still sits inside the Black & Gold palette.
+CLOUD_TOP = (252, 250, 246)
+CLOUD_MID = (202, 202, 205)
+CLOUD_BOT = (94, 90, 84)
+RAIN = (214, 176, 104)
+SNOW = (234, 228, 214)
 LIGHTNING = (255, 226, 150)
-FOG = (150, 146, 138)
+FOG = (176, 160, 132)
 
 
 def blank():
     return Image.new("RGBA", (S, S), (0, 0, 0, 0))
+
+
+_GRID = {}
+
+
+def grid():
+    """The SxS coordinate grid, built once.
+
+    Every radial()/cloud() call used to re-run np.mgrid, which allocates two
+    int64 planes (8 MB each at SS=4) plus float copies. That is harmless until
+    the box is also running Gradle daemons, at which point the generator gets
+    OOM-killed halfway through the set.
+    """
+    if not _GRID:
+        yy, xx = np.mgrid[0:S, 0:S]
+        _GRID["yy"] = yy.astype(np.float32)
+        _GRID["xx"] = xx.astype(np.float32)
+    return _GRID["yy"], _GRID["xx"]
 
 
 def radial(r_in, r_out, c_in, c_out, a_in=255, a_out=0, cx=None, cy=None, hard=False):
@@ -46,7 +74,7 @@ def radial(r_in, r_out, c_in, c_out, a_in=255, a_out=0, cx=None, cy=None, hard=F
     """
     cx = S / 2 if cx is None else cx
     cy = S / 2 if cy is None else cy
-    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
+    yy, xx = grid()
     d = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
     t = np.clip((d - r_in) / max(1e-6, r_out - r_in), 0, 1)
     rgb = np.array(c_in, np.float32) * (1 - t[..., None]) + np.array(c_out, np.float32) * t[..., None]
@@ -61,9 +89,10 @@ def over(base, layer):
     return Image.alpha_composite(base, Image.fromarray(layer, "RGBA"))
 
 
-def sun(base, cx, cy, r, glow=True, rays=True):
+def sun(base, cx, cy, r, glow=True, rays=True, glow_scale=3.4):
     if glow:
-        base = over(base, radial(0, r * 2.9, GOLD, (255, 217, 120), a_in=115, a_out=0, cx=cx, cy=cy))
+        base = over(base, radial(0, r * glow_scale, GOLD, (255, 217, 120), a_in=205, a_out=0, cx=cx, cy=cy))
+        base = over(base, radial(0, r * 1.9, GOLD_HI, GOLD, a_in=140, a_out=0, cx=cx, cy=cy))
     if rays:
         lay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
         d = ImageDraw.Draw(lay)
@@ -76,17 +105,24 @@ def sun(base, cx, cy, r, glow=True, rays=True):
             d.line([p0, p1], fill=GOLD + (215,), width=int(w))
         lay = lay.filter(ImageFilter.GaussianBlur(S * 0.006))
         base = Image.alpha_composite(base, lay)
-    # body: bright hot centre falling to deep gold at the rim
-    base = over(base, radial(0, r * 1.07, GOLD_HI, GOLD_DEEP, a_in=255, cx=cx, cy=cy, hard=True))
-    base = over(base, radial(0, r * 0.55, (255, 244, 214), GOLD_HI, a_in=210, a_out=0, cx=cx, cy=cy))
+    # Body. On the real screen the disc read as a small brownish dot: the old
+    # gradient fell all the way to GOLD_DEEP across the whole radius, so almost
+    # every pixel of the sun was in shadow. Keep the disc bright gold and put
+    # the deep tone only in the outer rim, where it still reads as an edge.
+    base = over(base, radial(0, r * 1.07, GOLD_HI, GOLD, a_in=255, cx=cx, cy=cy, hard=True))
+    base = over(base, radial(r * 0.78, r * 1.07, GOLD, GOLD_DEEP, a_in=255,
+                             a_out=255, cx=cx, cy=cy, hard=True))
+    # Hot core, wide enough to survive being scaled down to 104dp on AMOLED.
+    base = over(base, radial(0, r * 0.80, (255, 253, 240), GOLD_HI, a_in=255, a_out=0, cx=cx, cy=cy))
+    base = over(base, radial(0, r * 0.42, (255, 255, 250), (255, 250, 226), a_in=225, a_out=0, cx=cx, cy=cy))
     return base
 
 
 def moon(base, cx, cy, r):
-    base = over(base, radial(0, r * 2.6, GOLD, (255, 217, 120), a_in=95, a_out=0, cx=cx, cy=cy))
+    base = over(base, radial(0, r * 2.6, GOLD, (255, 217, 120), a_in=130, a_out=0, cx=cx, cy=cy))
     base = over(base, radial(0, r * 1.07, MOON, MOON_DARK, a_in=255, cx=cx, cy=cy, hard=True))
     # crescent bite
-    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
+    yy, xx = grid()
     bite = ((xx - (cx + r * 0.62)) ** 2 + (yy - (cy - r * 0.30)) ** 2) < (r * 0.92) ** 2
     a = np.asarray(base).copy()
     a[bite, 3] = 0
@@ -107,12 +143,14 @@ def cloud(base, cx, cy, scale, tint=None, dim=0.0):
         y = cy + by * scale * 2
         rr = br * scale * 2
         d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=255)
-    # flatten the base into a straight bottom edge, like real cloud art
-    d.rectangle([cx - scale * 2, cy + scale * 0.28, cx + scale * 2, cy + scale * 0.95], fill=255)
-    m = m.filter(ImageFilter.GaussianBlur(S * 0.004))
+    # Flatten the base, but only as wide as the body: the previous full-width
+    # rectangle is what produced the trapezoid slab seen on the device.
+    d.rectangle([cx - scale * 1.45, cy + scale * 0.26, cx + scale * 1.45, cy + scale * 0.62], fill=255)
+    d.ellipse([cx - scale * 1.55, cy + scale * 0.10, cx + scale * 1.55, cy + scale * 0.90], fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(S * 0.012))
 
-    yy = np.mgrid[0:S, 0:S][0].astype(np.float32)
-    top, bot = cy - scale * 0.95, cy + scale * 0.95
+    yy, xx = grid()
+    top, bot = cy - scale * 0.90, cy + scale * 0.90
     t = np.clip((yy - top) / max(1e-6, bot - top), 0, 1)[..., None]
     c_top = np.array(tint or CLOUD_TOP, np.float32)
     c_mid = np.array(tint or CLOUD_MID, np.float32)
@@ -122,6 +160,36 @@ def cloud(base, cx, cy, scale, tint=None, dim=0.0):
                    c_mid * (1 - (t - 0.55) / 0.45) + c_bot * ((t - 0.55) / 0.45))
     if dim:
         rgb = rgb * (1.0 - dim)
+    # Warm gold underlight along the bottom edge: the cloud is lit from below by
+    # the same gold as the digits, which is what ties the two together.
+    under = np.clip((t - 0.40) / 0.60, 0, 1) ** 1.4
+    rgb = rgb * (1.0 - 0.85 * under) + np.array(GOLD_DEEP, np.float32) * (0.85 * under)
+    # Specular dome: a bright core high on the body, the "volume" cue.
+    dome = np.clip(1.0 - ((t - 0.30) / 0.34) ** 2, 0, 1) ** 1.2
+    rgb = rgb * (1.0 - 0.52 * dome) + np.array((250, 252, 255), np.float32) * (0.52 * dome)
+    # Second, cooler lobe on the left flank. One symmetric dome reads as a flat
+    # gradient ramp; the offset lobe is what gives the body a lit side and a
+    # shaded side, i.e. actual volume, at 104dp on AMOLED.
+    side = np.clip(1.0 - np.abs((xx - cx) / (scale * 2.0) + 0.40) / 0.60, 0, 1)
+    # NB: t already carries a trailing axis; broadcasting side against it as-is
+    # would build an (S, S, S) cube and OOM the generator.
+    lobe = (np.clip(1.0 - ((t - 0.34) / 0.26) ** 2, 0, 1) ** 1.3) * side[..., None]
+    rgb = rgb * (1.0 - 0.32 * lobe) + np.array((236, 238, 245), np.float32) * (0.32 * lobe)
+    # Gold rim light along the top edge. On the real screen the cloud read as a
+    # plain white silhouette because nothing separated it from the black body;
+    # this warm contour is what gives it the Black & Gold edge the mockup has.
+    # Widened so it stays a *soft* band rather than a hard 1px contour once the
+    # 256px master is scaled down to 104dp.
+    rim = np.clip(1.0 - np.abs(t - 0.075) / 0.145, 0, 1)
+    rgb = rgb * (1.0 - 0.78 * rim) + np.array(GOLD_HI, np.float32) * (0.78 * rim)
+    # A second, weaker warm band just under the rim: two soft gold contours read
+    # as reflected light off the body, one alone reads as an outline.
+    rim2 = np.clip(1.0 - np.abs(t - 0.190) / 0.080, 0, 1) * 0.28
+    rgb = rgb * (1.0 - rim2) + np.array(GOLD, np.float32) * rim2
+    # And a cooler silver flank below the rim, so the top reads as lit rather
+    # than as a flat gradient ramp.
+    flank = np.clip(1.0 - np.abs(t - 0.28) / 0.185, 0, 1)
+    rgb = rgb * (1.0 - 0.40 * flank) + np.array((224, 228, 238), np.float32) * (0.40 * flank)
     mask = np.asarray(m).astype(np.float32)[..., None] / 255.0
     layer = np.dstack([rgb.clip(0, 255), mask[..., 0] * 255]).astype(np.uint8)
 
@@ -171,12 +239,42 @@ def bolt(base, cx, cy, s):
 
 # ---------------------------------------------------------------- icons ----
 def icon_clear_day():
-    return sun(blank(), S * 0.5, S * 0.5, S * 0.20)
+    # A standalone sun fills the tile on its own, so its halo has to stay well
+    # inside the canvas: at the default glow_scale the disc bled to the corners
+    # and the icon read as a flat gold square rather than a light source.
+    return sun(blank(), S * 0.5, S * 0.5, S * 0.205, glow_scale=2.15)
+
+
+def _drop_shadow(base, cx, cy, scale):
+    """Soft contact shadow so the cloud sits above the surface, not on it."""
+    yy, xx = grid()
+    d = ((xx - cx) / (scale * 2.5)) ** 2 + ((yy - (cy + scale * 1.15)) / (scale * 0.55)) ** 2
+    a = np.clip(1.0 - d, 0, 1) ** 1.6 * 150
+    # Warm, not neutral: a pure black shadow cooled the icon down and pulled it
+    # back toward stock Android artwork.
+    rgb = np.array(GOLD_DEEP, np.float32) * 0.55
+    layer = np.dstack([
+        np.full_like(a, rgb[0]), np.full_like(a, rgb[1]), np.full_like(a, rgb[2]), a
+    ]).astype(np.uint8)
+    return over(base, layer)
 
 
 def icon_partly_cloudy():
-    b = sun(blank(), S * 0.36, S * 0.34, S * 0.155, rays=True)
-    return cloud(b, S * 0.54, S * 0.60, S * 0.235)
+    """The reference icon: a volumetric gold sun behind a silver cloud.
+
+    This is also the fallback the home screen widget shows before any weather
+    arrives, so it carries the Black & Gold look on its own.
+    """
+    b = blank()
+    # The sun is the hero of this icon. Measured on a real screenshot the
+    # previous version was only 24% gold against 76% white cloud: the body was
+    # so large and so high that it buried the disc. So the sun now sits high and
+    # left with a generous exposed area, and the cloud is small, low and right.
+    b = over(b, radial(0, S * 0.50, GOLD, (255, 214, 118), a_in=170, a_out=0,
+                       cx=S * 0.335, cy=S * 0.315))
+    b = sun(b, S * 0.335, S * 0.315, S * 0.225, glow=False, rays=True)
+    b = _drop_shadow(b, S * 0.615, S * 0.705, S * 0.175)
+    return cloud(b, S * 0.615, S * 0.705, S * 0.175)
 
 
 def icon_overcast():
@@ -248,6 +346,8 @@ def main():
         im = fn().resize((SIZE, SIZE), Image.LANCZOS)
         im.save(os.path.join(OUT, f"{name}.webp"), "WEBP", lossless=True, quality=100, method=6)
         print(f"  {name}.webp  coverage={100*(np.asarray(im)[:,:,3]>8).mean():.1f}%")
+        del im
+        gc.collect()
     print("icons ->", OUT)
 
 

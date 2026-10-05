@@ -11,12 +11,13 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.util.Locale
 
 /** The three shipped themes (spec section 10). */
-enum class WidgetTheme(val key: String, val label: String) {
-    CLASSIC("classic", "Black Gold Classic"),
-    AMOLED("amoled", "Black Gold AMOLED"),
-    LUXURY("luxury", "Black Gold Luxury");
+enum class WidgetTheme(val key: String, @androidx.annotation.StringRes val labelRes: Int) {
+    CLASSIC("classic", com.htcsense.blackgold.R.string.theme_classic),
+    AMOLED("amoled", com.htcsense.blackgold.R.string.theme_amoled),
+    LUXURY("luxury", com.htcsense.blackgold.R.string.theme_luxury);
 
     companion object {
         fun fromKey(key: String?): WidgetTheme =
@@ -38,7 +39,15 @@ data class Settings(
     val showCity: Boolean = true,
     val showHighLow: Boolean = true,
     val showWeatherDesc: Boolean = true,
+    /** Empty string means "follow the system locale". */
+    val languageTag: String = "",
 ) {
+    /** BCP-47 tags offered in Settings, in menu order. */
+    val languageLocale: Locale?
+        get() = if (languageTag.isBlank()) null else Locale.forLanguageTag(languageTag)
+
+    /** True when the widget should render in a language other than the system one. */
+    val hasExplicitLanguage: Boolean get() = languageTag.isNotBlank()
     /** Background drawable variant; RemoteViews has no setAlpha, so we swap. */
     val backgroundVariant: Int
         get() = when (backgroundAlphaPct) {
@@ -76,6 +85,7 @@ class SettingsRepository(private val context: Context) {
         val SHOW_CITY = booleanPreferencesKey("show_city")
         val SHOW_HIGH_LOW = booleanPreferencesKey("show_high_low")
         val SHOW_DESC = booleanPreferencesKey("show_desc")
+        val LANGUAGE = stringPreferencesKey("language_tag")
     }
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
@@ -99,6 +109,7 @@ class SettingsRepository(private val context: Context) {
             showCity = p[Keys.SHOW_CITY] ?: true,
             showHighLow = p[Keys.SHOW_HIGH_LOW] ?: true,
             showWeatherDesc = p[Keys.SHOW_DESC] ?: true,
+            languageTag = p[Keys.LANGUAGE].orEmpty(),
         )
     }
 
@@ -113,6 +124,9 @@ class SettingsRepository(private val context: Context) {
     suspend fun setShowCity(v: Boolean) = put { it[Keys.SHOW_CITY] = v }
     suspend fun setShowHighLow(v: Boolean) = put { it[Keys.SHOW_HIGH_LOW] = v }
     suspend fun setShowWeatherDesc(v: Boolean) = put { it[Keys.SHOW_DESC] = v }
+
+    /** Pass an empty tag to follow the system locale again. */
+    suspend fun setLanguage(tag: String) = put { it[Keys.LANGUAGE] = tag }
 
     suspend fun setCity(city: City) = put {
         it[Keys.CITY_NAME] = city.name

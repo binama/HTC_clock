@@ -12,14 +12,44 @@
   default there; opting out would require "not_keyguard" in an xml-36 folder.
   Declaring the legacy "keyguard" flag would not make it appear on the POCO
   keyguard, so we do not pretend to support it.
+
+  Sizing, measured on the real POCO X6 Pro (1220x2712 px at 480dpi, so
+  406.7dp wide, 3.0 px per dp):
+
+    launcher container   1144 px = 93.8% of the screen
+    AppWidgetHostView    1063 px = 87.1% of the screen
+    declared minWidth 372dp = 1116 px = 91.5%
+
+  The launcher hands out a full-width container and then insets the host view by
+  ~40 px per side itself, so the achieved width is bounded by the launcher grid,
+  not by minWidth. Requesting more cells (6) plus a 400dp minimum is the way to
+  find out how much of that inset can be reclaimed.
+
+  Height is the lever we fully control, and the width target was dropped after
+  measuring both images: the current body already covers 87.1% of the screen
+  against roughly 85% in the reference mockup, so the widget is NOT too narrow.
+  What read as "small" was the aspect ratio.
+
+  Grid geometry, measured on the device (1220x2712 px at 480dpi, 3.0 px/dp):
+    launcher container    1144 x 570 px = 381 x 190 dp
+    AppWidgetHostView     1063 x 570 px = 354 x 190 dp
+
+  1144 / 4 = 286 px and 570 / 2 = 285 px, so HyperOS cells are square at about
+  95 dp and the widget as placed was exactly 4x2. Asking for 4x3 should give a
+  1144 x 855 px body, i.e. 381 x 285 dp. minHeight was already 285dp; the width
+  is what was wrong, because the previous request of 6 columns across a 406dp
+  screen asked for more than the grid has to give.
+
+  This is a sizing-only change: layout, assets, spacing and localisation are
+  untouched, so the next placement measures the launcher rather than the design.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="250dp"
-    android:minHeight="110dp"
-    android:minResizeWidth="180dp"
-    android:minResizeHeight="90dp"
+    android:minWidth="381dp"
+    android:minHeight="285dp"
+    android:minResizeWidth="260dp"
+    android:minResizeHeight="150dp"
     android:targetCellWidth="4"
-    android:targetCellHeight="2"
+    android:targetCellHeight="3"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_clock"

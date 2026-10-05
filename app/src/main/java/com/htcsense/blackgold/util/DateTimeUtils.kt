@@ -1,33 +1,38 @@
 package com.htcsense.blackgold.util
 
+import java.text.DateFormatSymbols
 import java.util.Calendar
 import java.util.Locale
 
 /**
  * Single place where the clock's text is produced, shared by the widget and the
  * app preview so both always agree.
+ *
+ * Weekday and month names come from [DateFormatSymbols] for the active locale,
+ * not from a hardcoded list. That is what makes the widget read "TUE, 16 APR"
+ * in English and "ВТ, 16 АПР" in Russian without any per-language code path.
  */
 object DateTimeUtils {
 
-    private val MONTHS = listOf(
-        "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-        "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
-    )
-    private val DAYS = listOf("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT")
-
-    /** "TUE, 16 APR" - the weekday sits next to the date, as in the reference. */
+    /**
+     * "TUE, 16 APR" / "ВТ, 16 АПР".
+     *
+     * The clock face is all caps, so the localised names are upper-cased using
+     * the same locale (Turkish and Azeri lower-case "i" to a dotless form, and
+     * Locale#toUpperCase handles that correctly).
+     */
     fun dateLine(calendar: Calendar, locale: Locale = Locale.getDefault()): String {
-        val dow = DAYS[calendar.get(Calendar.DAY_OF_WEEK) - 1]
-        val month = MONTHS[calendar.get(Calendar.MONTH)]
-        return String.format(locale, "%s, %d %s", dow, calendar.get(Calendar.DAY_OF_MONTH), month)
+        val symbols = DateFormatSymbols.getInstance(locale)
+        val dow = symbols.shortWeekdays[calendar.get(Calendar.DAY_OF_WEEK)].uppercase(locale)
+        val month = symbols.shortMonths[calendar.get(Calendar.MONTH)].uppercase(locale)
+        return String.format(
+            locale, "%s, %d %s", dow, calendar.get(Calendar.DAY_OF_MONTH), month
+        )
     }
 
+    /** Same text as [dateLine]; kept as an alias for call sites that read better. */
     fun dayLine(calendar: Calendar, locale: Locale = Locale.getDefault()): String =
-        String.format(locale, "%s, %d %s",
-            DAYS[calendar.get(Calendar.DAY_OF_WEEK) - 1],
-            calendar.get(Calendar.DAY_OF_MONTH),
-            MONTHS[calendar.get(Calendar.MONTH)],
-        )
+        dateLine(calendar, locale)
 
     fun now(): Calendar = Calendar.getInstance()
 

@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HTC Sense Black & Gold - home screen widget, LUXURY variant.
+
+  Selected by WidgetRenderer when the launcher reports a tall container
+  (measured on the POCO X6 Pro: the automatic placement is 1063x570 px = 190dp,
+  a manually stretched one reaches 1042x817 px = 272dp). HyperOS ignores
+  minHeight/targetCellHeight, so the only way to get this layout is for the user
+  to drag the widget taller; WidgetState.isLuxury decides.
+
+  Relative to widget_clock.xml (Compact) this variant only reclaims space for
+  the weather block. The flip cards keep their size, the seam stays painted at
+  the card centre by flip_card's layer-list, and the digits, frame and spacing
+  are untouched on purpose - they were approved as-is.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:contentDescription="@null"
+        android:src="@drawable/widget_bg_p100" />
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="10dp">
+
+        <!-- ============ flip cards ============ -->
+        <LinearLayout
+            android:id="@+id/cards_row"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="62"
+            android:orientation="horizontal"
+            android:baselineAligned="false">
+
+            <!-- hours card -->
+            <FrameLayout
+                android:id="@+id/card_hours"
+                android:layout_marginEnd="10dp"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/flip_card"
+                android:paddingLeft="1dp"
+                android:paddingRight="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal"
+                    android:gravity="center">
+
+                    <ImageView
+                        android:id="@+id/digit_h_tens"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+
+                    <ImageView
+                        android:id="@+id/digit_h_ones"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+                </LinearLayout>
+
+                <!-- hinge barrels at both edges, on the seam -->
+                <ImageView
+                    android:layout_width="5dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="left|center_vertical"
+                    android:layout_marginLeft="2dp"
+                    android:src="@drawable/flip_pivot"
+                    android:contentDescription="@null" />
+
+                <ImageView
+                    android:layout_width="5dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="right|center_vertical"
+                    android:layout_marginRight="2dp"
+                    android:src="@drawable/flip_pivot"
+                    android:contentDescription="@null" />
+            </FrameLayout>
+
+            <!-- minutes card -->
+            <FrameLayout
+                android:id="@+id/card_minutes"
+                android:layout_marginStart="10dp"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/flip_card"
+                android:paddingLeft="1dp"
+                android:paddingRight="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal"
+                    android:gravity="center">
+
+                    <ImageView
+                        android:id="@+id/digit_m_tens"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+
+                    <ImageView
+                        android:id="@+id/digit_m_ones"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="5dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="left|center_vertical"
+                    android:layout_marginLeft="2dp"
+                    android:src="@drawable/flip_pivot"
+                    android:contentDescription="@null" />
+
+                <ImageView
+                    android:layout_width="5dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="right|center_vertical"
+                    android:layout_marginRight="2dp"
+                    android:src="@drawable/flip_pivot"
+                    android:contentDescription="@null" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- ============ weather strip ============ -->
+        <LinearLayout
+            android:id="@+id/weather_strip"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="38"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:paddingRight="6dp">
+
+            <LinearLayout
+                android:id="@+id/date_group"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/date_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_placeholder_date"
+                    android:textColor="@color/text_primary"
+                    android:textSize="21sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.04"
+                    android:ellipsize="end"
+                    android:maxLines="1" />
+
+                <TextView
+                    android:id="@+id/city_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/widget_placeholder_city"
+                    android:textColor="@color/gold_dim"
+                    android:textSize="17sp"
+                    android:letterSpacing="0.10"
+                    android:ellipsize="end"
+                    android:maxLines="1" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/weather_icon"
+                android:layout_width="104dp"
+                android:layout_height="104dp"
+                android:layout_marginLeft="4dp"
+                android:layout_marginRight="4dp"
+                android:scaleType="fitCenter"
+                android:contentDescription="@string/cd_weather_icon"
+                android:src="@drawable/ic_partly" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="end">
+
+                <TextView
+                    android:id="@+id/temp_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_placeholder_temp"
+                    android:textColor="@color/gold_light"
+                    android:textSize="32sp"
+                    android:textStyle="bold"
+                    android:ellipsize="end"
+                    android:maxLines="1" />
+
+                <TextView
+                    android:id="@+id/highlow_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/widget_placeholder_high"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="15sp"
+                    android:ellipsize="end"
+                    android:maxLines="1" />
+
+                <TextView
+                    android:id="@+id/desc_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_placeholder_desc"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:ellipsize="end"
+                    android:maxLines="1" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/updated_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_muted"
+            android:textSize="9sp"
+            android:gravity="center"
+            android:maxLines="1" />
+    </LinearLayout>
+</FrameLayout>

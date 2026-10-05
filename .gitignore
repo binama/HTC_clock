@@ -36,3 +36,4 @@ checkpoints/*.apk
 proba.jpg
 scrin.jpg
 *ChatGPT*.png
+__pycache__/

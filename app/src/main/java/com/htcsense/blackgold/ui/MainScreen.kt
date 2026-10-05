@@ -20,6 +20,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import com.htcsense.blackgold.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,9 +71,9 @@ fun MainScreen(
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
     ) {
-        Text("HTC SENSE", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.main_title), style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Black & Gold Edition",
+            stringResource(R.string.main_subtitle),
             color = Color(GoldPalette.GOLD),
             fontSize = 13.sp,
             letterSpacing = 2.sp,
@@ -95,17 +97,20 @@ fun MainScreen(
 
         Spacer(Modifier.height(20.dp))
 
-        InfoRow("THEME", settings.theme.label)
-        InfoRow("CITY", settings.city?.displayName ?: if (settings.useAutoLocation) "Automatic" else "Not set")
+        InfoRow(stringResource(R.string.pref_theme), stringResource(settings.theme.labelRes))
+        InfoRow(stringResource(R.string.main_label_city),
+                    settings.city?.displayName
+                        ?: if (settings.useAutoLocation) stringResource(R.string.main_city_automatic)
+                        else stringResource(R.string.main_city_not_set))
         InfoRow(
-            "WEATHER",
+            stringResource(R.string.main_label_weather),
             weather?.let {
                 val style = WeatherCodeMapper.style(it.weatherCode, it.isDay)
-                "${settings.temperature(it.temperatureC)}° · ${style.description}"
-            } ?: "No data yet",
+                "${settings.temperature(it.temperatureC)}° · ${stringResource(style.descriptionRes)}"
+            } ?: stringResource(R.string.main_no_data_yet),
         )
         InfoRow(
-            "LAST UPDATE",
+            stringResource(R.string.main_label_last_update),
             weather?.let { android.text.format.DateFormat.getTimeFormat(androidx.compose.ui.platform.LocalContext.current).format(it.fetchedAt) } ?: "—",
         )
 
@@ -120,7 +125,7 @@ fun MainScreen(
             ),
             shape = RoundedCornerShape(12.dp),
         ) {
-            Text("Add widget", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.action_add_widget), fontWeight = FontWeight.Bold)
         }
 
         Spacer(Modifier.height(10.dp))
@@ -130,13 +135,13 @@ fun MainScreen(
                 onClick = onOpenSettings,
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(12.dp),
-            ) { Text("Settings") }
+            ) { Text(stringResource(R.string.action_settings)) }
 
             OutlinedButton(
                 onClick = onRefresh,
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(12.dp),
-            ) { Text("Refresh") }
+            ) { Text(stringResource(R.string.action_refresh)) }
         }
 
         if (settings.useAutoLocation && settings.city == null) {
@@ -145,13 +150,12 @@ fun MainScreen(
                 onClick = onRequestLocation,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-            ) { Text("Grant location access") }
+            ) { Text(stringResource(R.string.action_grant_location)) }
         }
 
         Spacer(Modifier.height(28.dp))
         Text(
-            "Tap the clock to open the system clock, the date to open the calendar, " +
-                "and the weather for details.",
+            stringResource(R.string.main_hint_taps),
             style = MaterialTheme.typography.bodyMedium,
             color = Color(GoldPalette.TEXT_MUTED),
         )

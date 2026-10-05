@@ -29,18 +29,28 @@ SEAM = (0x06, 0x05, 0x04)
 SEAM_HI = (0x8A, 0x6A, 0x34)
 SPECULAR = (0xFF, 0xE6, 0xA8)
 
-# theme -> (brightness multiplier, shadow strength, glow strength)
+# theme -> (brightness multiplier, shadow strength, glow strength, tint)
+#
+# Luxury must read as visibly richer than Classic, so it gets a stronger
+# specular, a deeper seam shadow and a warmer halo. AMOLED is the opposite: a
+# muted #B78A38 gold over true black with almost no glow, so it stays the most
+# economical of the three on a real AMOLED panel.
 THEMES = {
-    "classic": (1.00, 1.00, 0.40),
-    "amoled": (0.78, 0.55, 0.14),
-    "luxury": (1.12, 1.30, 0.75),
+    "classic": (1.00, 1.00, 0.40, (0xFF, 0xFF, 0xFF)),
+    "luxury": (1.10, 1.45, 0.80, (0xFF, 0xF6, 0xE4)),
+    "amoled": (0.62, 0.50, 0.10, (0xB7, 0x8A, 0x38)),
 }
 
 H = 256           # final digit height in px
 SCALE = 4         # supersampling factor for the glyph mask
 W = int(H * 0.66) # final digit width in px
 PAD = 14          # room for the drop shadow
-SEAM_AT = 0.498   # measured split-flap position
+SEAM_AT = 0.498# measured split-flap position
+# How much of the cell the glyph ink may occupy, horizontally. This is the
+# single knob for the gap between two digits inside one card: measured on the
+# POCO at GLYPH_FILL=0.80 the gap came out at 47px against a 63px digit, i.e.
+# 75% of a digit width. 0.85 brings it to roughly 28px, matching the reference.
+GLYPH_FILL = 0.92
 FONT_PATH = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
 
 
@@ -72,7 +82,7 @@ def glyph_mask(ch):
     font = ImageFont.truetype(FONT_PATH, int(H * SCALE * 0.98))
     bbox = font.getbbox(ch)
     glyph_w = max(1, bbox[2] - bbox[0])
-    size = int(H * SCALE * 0.98 * (W * SCALE * 0.80) / glyph_w)
+    size = int(H * SCALE * 0.98 * (W * SCALE * GLYPH_FILL) / glyph_w)
     font = ImageFont.truetype(FONT_PATH, size)
     bb = font.getbbox(ch)
 
@@ -90,7 +100,7 @@ def _masked(layer, alpha_mask):
     return layer
 
 
-def render_digit(ch, mult, shadow_k, glow_k):
+def render_digit(ch, mult, shadow_k, glow_k, tint=(0xFF, 0xFF, 0xFF)):
     """Compose the digit entirely in float RGBA so shading never eats the alpha."""
     mask = np.asarray(glyph_mask(ch), dtype=np.float32) / 255.0
 
@@ -99,6 +109,10 @@ def render_digit(ch, mult, shadow_k, glow_k):
         [grad_at(i / max(1, H - 1)) for i in range(H)], dtype=np.float32
     )
     rgb = np.repeat(stops[:, None, :], W, axis=1)
+    # Theme tint multiplies towards the theme's own gold, so AMOLED can sit at
+    # a muted #B78A38 instead of just "the same gold, darker".
+    t = np.array(tint, np.float32) / 255.0
+    rgb = rgb * (t + (1.0 - t) * 0.25)
     rgb *= mult
 
     # Bevel: darken the outer contour using an inward-shifted copy of the mask.
@@ -111,11 +125,14 @@ def render_digit(ch, mult, shadow_k, glow_k):
     ring = np.clip(mask - soft, 0.0, 1.0) * (0.95 * shadow_k)
     rgb = rgb * (1.0 - ring[..., None]) + np.array(EDGE_SHADOW, np.float32) * ring[..., None]
 
-    # Specular highlight along the upper edge of the stroke.
+    # Specular highlight along the upper edge of the stroke. Luxury pushes this
+    # hardest: the bright band just above the seam is what reads as "metal".
     shifted = np.zeros_like(mask)
     shifted[2:, :] = mask[:-2, :]
-    spec = np.clip((mask - shifted) * 2.0, 0.0, 1.0) * (0.45 * shadow_k)
-    rgb = rgb * (1.0 - spec[..., None]) + np.array(SPECULAR, np.float32) * spec[..., None]
+    spec_k = 0.45 * shadow_k * (1.35 if glow_k > 0.6 else 1.0)
+    spec = np.clip((mask - shifted) * 2.0, 0.0, 1.0) * spec_k
+    spec_col = np.array(SPECULAR, np.float32) * (0.75 + 0.25 * t)
+    rgb = rgb * (1.0 - spec[..., None]) + spec_col * spec[..., None]
 
     # Split-flap seam across the horizontal centre.
     ym = int(H * SEAM_AT)
@@ -123,6 +140,12 @@ def render_digit(ch, mult, shadow_k, glow_k):
     seam[max(0, ym - 1):ym + 2, :] = 1.0
     seam[max(0, ym - 2), :] = 0.45
     seam = np.repeat(seam, W, axis=1)
+    # A deeper, slightly wider shadow band under the seam gives Luxury its lift.
+    depth = 2.0 if glow_k > 0.6 else 1.0
+    soft_seam = np.zeros((H, W), np.float32)
+    ym_d = int(H * SEAM_AT)
+    soft_seam[ym_d + 1:ym_d + 1 + int(depth), :] = 0.55
+    rgb = rgb * (1.0 - soft_seam[..., None]) + np.array(SEAM, np.float32) * soft_seam[..., None]
     rgb = rgb * (1.0 - seam[..., None]) + np.array(SEAM, np.float32) * seam[..., None]
 
     digit = np.dstack([
@@ -159,9 +182,9 @@ def render_digit(ch, mult, shadow_k, glow_k):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for theme, (mult, shadow_k, glow_k) in THEMES.items():
+    for theme, (mult, shadow_k, glow_k, tint) in THEMES.items():
         for ch in "0123456789":
-            render_digit(ch, mult, shadow_k, glow_k).save(
+            render_digit(ch, mult, shadow_k, glow_k, tint).save(
                 os.path.join(OUT, f"digit_{ch}_{theme}.webp"),
                 "WEBP", lossless=True, quality=100, method=6,
             )

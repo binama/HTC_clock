@@ -22,6 +22,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import com.htcsense.blackgold.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +56,7 @@ fun SettingsScreen(
     weatherRepository: WeatherRepository,
     onAutoLocationChanged: (Boolean) -> Unit,
     onSettingsApplied: () -> Unit,
+    onLanguageChanged: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -71,53 +74,75 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item {
-            Text("Settings", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(16.dp))
         }
 
-        // ---------------- time & units ----------------
-        item { SectionLabel("TIME") }
+        // ---------------- language ----------------
+        // Kept first: changing it recreates the activity and repaints the widget.
+        item { SectionLabel(stringResource(R.string.settings_section_language)) }
         item {
             ChoiceRow(
-                title = "24-hour clock",
-                options = listOf("24h" to true, "12h" to false),
+                title = stringResource(R.string.pref_language),
+                options = listOf(
+                    stringResource(R.string.pref_language_system) to "",
+                    "English" to "en",
+                    "Русский" to "ru",
+                ),
+                selected = settings.languageTag,
+            ) { onLanguageChanged(it) }
+        }
+        item {
+            Text(
+                stringResource(R.string.pref_language_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        // ---------------- time & units ----------------
+        item { SectionLabel(stringResource(R.string.settings_section_display)) }
+        item {
+            ChoiceRow(
+                title = stringResource(R.string.pref_time_format),
+                options = listOf(stringResource(R.string.pref_time_24) to true, stringResource(R.string.pref_time_12) to false),
                 selected = settings.use24Hour,
             ) { scope.launch { repository.set24Hour(it); repaint() } }
         }
         item {
             ChoiceRow(
-                title = "Units",
+                title = stringResource(R.string.pref_units),
                 options = listOf("°C" to false, "°F" to true),
                 selected = settings.useFahrenheit,
             ) { scope.launch { repository.setFahrenheit(it); repaint() } }
         }
 
         // ---------------- theme ----------------
-        item { SectionLabel("THEME") }
+        item { SectionLabel(stringResource(R.string.settings_section_style)) }
         item {
             ChoiceRow(
-                title = "Style",
-                options = WidgetTheme.entries.map { it.label.substringAfter("Black Gold ") to it },
+                title = stringResource(R.string.pref_theme),
+                options = WidgetTheme.entries.map { stringResource(it.labelRes) to it },
                 selected = settings.theme,
             ) { scope.launch { repository.setTheme(it); repaint() } }
         }
         item {
             SliderRow(
-                title = "Gold intensity",
+                title = stringResource(R.string.pref_gold_intensity),
                 value = settings.goldIntensity,
                 range = 0.5f..1.5f,
             ) { scope.launch { repository.setGoldIntensity(it) } }
         }
         item {
             SliderRow(
-                title = "Brightness",
+                title = stringResource(R.string.pref_brightness),
                 value = settings.brightness,
                 range = 0.4f..1.4f,
             ) { scope.launch { repository.setBrightness(it) } }
         }
         item {
             SliderRow(
-                title = "Background opacity",
+                title = stringResource(R.string.pref_background_alpha),
                 value = settings.backgroundAlphaPct.toFloat(),
                 range = 0f..100f,
                 steps = 3,
@@ -126,11 +151,11 @@ fun SettingsScreen(
         }
 
         // ---------------- city ----------------
-        item { SectionLabel("CITY") }
+        item { SectionLabel(stringResource(R.string.main_label_city)) }
         item {
             ToggleRow(
-                title = "Use current location",
-                subtitle = "Falls back to the city below when permission is missing.",
+                title = stringResource(R.string.pref_auto_location),
+                subtitle = stringResource(R.string.pref_auto_location_desc),
                 checked = settings.useAutoLocation,
             ) { onAutoLocationChanged(it) }
         }
@@ -139,7 +164,7 @@ fun SettingsScreen(
                 value = cityQuery,
                 onValueChange = { cityQuery = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Search a city") },
+                label = { Text(stringResource(R.string.pref_city_search)) },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
             )
@@ -149,7 +174,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                TextChip("Search") {
+                TextChip(stringResource(R.string.pref_city_search_action)) {
                     scope.launch {
                         searching = true
                         results = if (cityQuery.isBlank()) emptyList()
@@ -158,7 +183,7 @@ fun SettingsScreen(
                     }
                 }
                 settings.city?.let { city ->
-                    TextChip("Clear") {
+                    TextChip(stringResource(R.string.pref_city_clear)) {
                         results = emptyList()
                         scope.launch { repaint() }
                     }
@@ -166,7 +191,7 @@ fun SettingsScreen(
             }
         }
         if (searching) {
-            item { Text("Searching…", color = Color(GoldPalette.TEXT_MUTED)) }
+            item { Text(stringResource(R.string.pref_city_searching), color = Color(GoldPalette.TEXT_MUTED)) }
         }
         items(results) { city ->
             CityRow(city, selected = city.name == settings.city?.name) {
@@ -180,34 +205,34 @@ fun SettingsScreen(
         }
 
         // ---------------- visibility ----------------
-        item { SectionLabel("WHAT TO SHOW") }
+        item { SectionLabel(stringResource(R.string.settings_section_what_to_show)) }
         item {
-            ToggleRow("Show date", null, settings.showDate) {
+            ToggleRow(stringResource(R.string.pref_show_date), null, settings.showDate) {
                 scope.launch { repository.setShowDate(it); repaint() }
             }
         }
         item {
-            ToggleRow("Show city", null, settings.showCity) {
+            ToggleRow(stringResource(R.string.pref_show_city), null, settings.showCity) {
                 scope.launch { repository.setShowCity(it); repaint() }
             }
         }
         item {
-            ToggleRow("Show daily high / low", null, settings.showHighLow) {
+            ToggleRow(stringResource(R.string.pref_show_high_low), null, settings.showHighLow) {
                 scope.launch { repository.setShowHighLow(it); repaint() }
             }
         }
         item {
-            ToggleRow("Show weather description", null, settings.showWeatherDesc) {
+            ToggleRow(stringResource(R.string.pref_show_weather_desc), null, settings.showWeatherDesc) {
                 scope.launch { repository.setShowWeatherDesc(it); repaint() }
             }
         }
 
         // ---------------- lock screen ----------------
-        item { SectionLabel("LOCK SCREEN") }
+        item { SectionLabel(stringResource(R.string.settings_section_lock_screen)) }
         item { LockScreenNotice() }
 
         item { Spacer(Modifier.height(24.dp)) }
-        item { TextChip("Done") { onBack() } }
+        item { TextChip(stringResource(R.string.lock_check)) { onBack() } }
     }
 }
 
@@ -237,19 +262,14 @@ private fun LockScreenNotice() {
             .padding(14.dp),
     ) {
         Text(
-            if (supported) "Detected on this device" else "Not available on this device",
+            if (supported) stringResource(R.string.lock_detected) else stringResource(R.string.lock_not_available),
             color = Color(GoldPalette.GOLD_LIGHT),
             fontWeight = FontWeight.SemiBold,
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            if (supported) {
-                "This device exposes a keyguard widget host. The home screen widget works fully regardless."
-            } else {
-                "On this version of Android/HyperOS, installing a third-party widget directly on the " +
-                    "system lock screen is not supported. The home screen widget works fully. This app " +
-                    "never replaces or bypasses the system lock screen."
-            },
+            if (supported) stringResource(R.string.lock_detected_full)
+            else stringResource(R.string.lock_not_supported),
             color = Color(GoldPalette.TEXT_SECONDARY),
             fontSize = 13.sp,
         )
