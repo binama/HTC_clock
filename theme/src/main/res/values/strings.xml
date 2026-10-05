@@ -40,4 +40,108 @@
     <string name="step_search_body">Long-press the home screen, choose Widgets and add Black &amp; Gold Search above the app grid.</string>
     <string name="search_hint">Search</string>
     <string name="cd_search_icon">Search</string>
+    <!-- Navigation -->
+    <string name="tab_wallpapers">Wallpapers</string>
+    <string name="tab_presets">Presets</string>
+    <string name="tab_icon_pack">Icons</string>
+    <string name="tab_about">About</string>
+    <string name="action_back">Back</string>
+    <string name="badge_applied">Applied</string>
+
+    <!-- Roles -->
+    <string name="role_hero">Hero</string>
+    <string name="role_accent">Accent</string>
+    <string name="role_amoled">AMOLED</string>
+    <string name="role_extra">Extra</string>
+
+    <!-- Catalogue -->
+    <string name="catalog_title">Wallpapers</string>
+    <string name="catalog_subtitle">Eight pieces, all native 1220x2712 and all quiet at the top where the clock widget sits.</string>
+    <string name="catalog_current">On the phone now</string>
+    <string name="catalog_current_body">Applied from this app. Opening a wallpaper below never changes it on its own.</string>
+    <string name="catalog_rollout">The three that carry a role</string>
+    <string name="catalog_all">All eight</string>
+
+    <!-- Detail -->
+    <string name="detail_widget_preview">With the clock widget</string>
+    <string name="detail_widget_preview_body">A drawing of the widget at its real proportions, in the widget\'s own palette. The widget itself is a separate frozen app and is not rendered here.</string>
+    <string name="detail_widget_on">Widget shown over the wallpaper</string>
+    <string name="detail_widget_off">Widget hidden</string>
+    <string name="detail_role">Role in the pack</string>
+    <string name="detail_apply_hint">Opens a confirmation screen first. Your current wallpaper is not changed before you confirm it there.</string>
+
+    <!-- Confirmation -->
+    <string name="confirm_title">Set as phone wallpaper?</string>
+    <string name="confirm_wallpaper">%1$s</string>
+    <string name="confirm_warning_title">This cannot be undone from inside the app</string>
+    <string name="confirm_warning_body">An app cannot read back the wallpaper it replaced, and without root there is no way to put yours back from here. You will be able to pick any of the eight again, but not your original one.</string>
+    <string name="confirm_current">Currently applied</string>
+    <string name="confirm_unknown">nothing yet</string>
+    <string name="confirm_apply_now">Yes, change it</string>
+    <string name="confirm_cancel">Keep my wallpaper</string>
+    <string name="confirm_hint">A preset is only a name for a wallpaper. It goes through this screen like anything else.</string>
+
+    <!-- Apply results -->
+    <string name="apply_success">%1$s is now your wallpaper</string>
+    <string name="apply_error_denied">The system refused to change the wallpaper. Nothing was changed.</string>
+    <string name="apply_error_memory">Not enough memory to load that wallpaper. Nothing was changed.</string>
+    <string name="apply_error_rejected">The wallpaper service rejected the image. Nothing was changed.</string>
+
+    <!-- Presets -->
+    <string name="presets_title">Presets</string>
+    <string name="presets_subtitle">Three ready-made choices. Each one opens the same confirmation before anything changes.</string>
+    <string name="presets_why">Why these three</string>
+    <string name="presets_why_body">Hero is the piece you look at, accent is the one that moves, and the AMOLED option is the quietest for a screen that is on all day. The other five are in the catalogue when you want them.</string>
+    <string name="preset_luxury_title">Luxury</string>
+    <string name="preset_luxury_body">The richest piece in the set. Tuned to sit under the clock widget without competing with the digits.</string>
+    <string name="preset_flow_title">Flow</string>
+    <string name="preset_flow_body">The dynamic one. Large warped ribbons rather than texture, so it still reads as black from a distance.</string>
+    <string name="preset_carbon_title">Carbon AMOLED</string>
+    <string name="preset_carbon_body">The calm default. Almost no luminance, so an OLED panel keeps the pixels that are meant to be off, off.</string>
+
+    <!-- Icon pack -->
+    <string name="iconpack_title">Icon pack</string>
+    <string name="iconpack_subtitle">18 glyphs in one metal style, mapped to 18 apps.</string>
+    <string name="iconpack_selfcheck">Checked live against the launcher on this phone. This app never counts itself as support.</string>
+    <string name="status_supported">Supported</string>
+    <string name="status_stock">Stock launcher</string>
+    <string name="status_no_launcher">No compatible launcher</string>
+    <string name="status_unknown">launcher unknown</string>
+    <string name="status_no_launcher_body">Your launcher is not the stock one, but nothing on this phone answers the icon-pack intent. The pack cannot be applied until a launcher that supports it is installed and set as home.</string>
+    <string name="iconpack_glyphs">The 18 glyphs</string>
+    <string name="iconpack_glyphs_body">%1$d icons, one optical size, one gold ramp.</string>
+    <string name="iconpack_howto">How to apply it</string>
+    <string name="iconpack_step1_title">Install a launcher that supports icon packs</string>
+    <string name="iconpack_step1_body">Nova, Lawnchair, Smart Launcher or Niagara. The stock MIUI/HyperOS launcher has no icon-pack support at all — verified on this phone — so there is no setting to find in it.</string>
+    <string name="iconpack_step2_title">Set it as the home app</string>
+    <string name="iconpack_step2_body">Long-press the home screen, choose Home and pick the launcher you installed. Android asks for confirmation.</string>
+    <string name="iconpack_step3_title">Pick Black &amp; Gold in its icon settings</string>
+    <string name="iconpack_step3_body">The path differs per launcher; it is usually Settings, then Icons or Icon theme. Open this screen afterwards and the status above should read Supported.</string>
+    <string name="iconpack_recheck">Check again</string>
+    <string name="iconpack_recheck_body">Re-reads which home app is active. Use it after installing or switching a launcher.</string>
+
+    <!-- About -->
+    <string name="about_title">About Theme Pack</string>
+    <string name="about_subtitle">Black &amp; Gold for HyperOS. Wallpapers, icon pack and a search widget.</string>
+    <string name="about_row_wallpapers">Wallpapers</string>
+    <string name="about_row_icons">Icons</string>
+    <string name="about_row_presets">Presets</string>
+    <string name="about_row_selected">Last opened</string>
+    <string name="about_row_applied">Applied</string>
+    <string name="about_language">Language</string>
+    <string name="about_language_body">Applies to this app only. The phone keeps its own language.</string>
+    <string name="lang_system">System</string>
+    <string name="lang_ru">Русский</string>
+    <string name="lang_en">English</string>
+    <string name="about_limits">What this app does not do</string>
+    <string name="about_limit_wallpaper">These eight wallpapers have been approved on a contact sheet and by measurement. None of them has been seen on a screen yet.</string>
+    <string name="about_limit_icons">The icons have never rendered in a launcher, because the stock one cannot show them. Their geometry is measured, their appearance is not verified on device.</string>
+    <string name="about_limit_widget">The clock widget is a separate app and is frozen. What you see over the wallpaper is a drawing of it, not the widget.</string>
+    <string name="about_limit_fallback">Uncovered apps keep their own icons. The option to re-skin everything is deliberately off until it is judged on a real launcher.</string>
+    <string name="about_frozen_title">Frozen assets</string>
+    <string name="about_frozen_body">The eight wallpapers and the 18 icons are approved and will not change without a defect found on a device. This screen and the search widget are the parts still being built.</string>
+    <!-- Widget mock (detail preview). Service text, so it is localised too. -->
+    <string name="mock_date">SUN, 5 OCT</string>
+    <string name="mock_city">BISHKEK</string>
+    <string name="mock_disclaimer">widget preview, not the live widget</string>
 </resources>

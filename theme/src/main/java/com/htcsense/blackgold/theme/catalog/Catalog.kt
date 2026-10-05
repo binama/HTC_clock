@@ -62,6 +62,32 @@ object LauncherSupport {
         val pkg = activeLauncherPackage(context) ?: return true
         return pkg == "com.mi.android.globallauncher"
     }
+
+    /**
+     * Why the icon pack is or is not usable right now.
+     *
+     * A boolean cannot carry this. The two "no" cases need different text and
+     * different advice - one means "you are on the stock launcher, which never
+     * supported icon packs", the other means "your launcher is fine, we just
+     * found nothing listening for the standard action" - and collapsing them
+     * into one grey card is how an app ends up quietly implying it works.
+     */
+    enum class IconPackStatus {
+        /** Something other than us handles `org.adw.launcher.THEMES`. */
+        SUPPORTED,
+
+        /** The active home app is the stock MIUI/HyperOS launcher. */
+        STOCK_LAUNCHER,
+
+        /** Not the stock launcher, yet still nothing listening for the action. */
+        NO_COMPATIBLE_LAUNCHER,
+    }
+
+    fun iconPackStatus(context: Context): IconPackStatus = when {
+        iconPackSupported(context) -> IconPackStatus.SUPPORTED
+        isStockLauncher(context) -> IconPackStatus.STOCK_LAUNCHER
+        else -> IconPackStatus.NO_COMPATIBLE_LAUNCHER
+    }
 }
 
 /**
