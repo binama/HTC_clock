@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">B&amp;G Lock Screen prototype</string>
+    <string name="notif_channel">Lock screen clock prototype</string>
+    <string name="notif_title">Black &amp; Gold</string>
+    <string name="notif_text">lock screen prototype</string>
+    <string name="screen_title">Lock screen prototype</string>
+    <string name="screen_body">Posts one ongoing notification with a static picture of the home widget: 23:25, ПН, 5 ОКТ., БИШКЕК, 10°, one weather icon. No network, no location, no service, no animation.</string>
+    <string name="action_show">Show notification</string>
+    <string name="action_remove_all">Remove all test cards</string>
+    <string name="v1_title">V1 · plain custom view</string>
+    <string name="v2_title">V2 · DecoratedCustomViewStyle</string>
+    <string name="v3_title">V3 · MediaStyle + colorized</string>
+    <string name="permission_denied">Notifications are blocked, nothing was posted</string>
+    <string name="posted">Posted</string>
+    <string name="hidden">Removed</string>
+</resources>

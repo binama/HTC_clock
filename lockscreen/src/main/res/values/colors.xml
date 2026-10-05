@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copied values from the frozen widget's palette, not shared through a module.
+  The modules ship as separate APKs, and the prototype must look like the home
+  widget, so the numbers are duplicated verbatim rather than re-picked.
+-->
+<resources>
+    <color name="amoled_black">#FF000000</color>
+    <color name="card_face">#FF10100F</color>
+    <color name="card_seam">#FF060504</color>
+    <color name="card_seam_highlight">#FF8A6A34</color>
+    <color name="card_inner_edge">#FF4A3A1E</color>
+    <color name="gold">#FFD6A84B</color>
+    <color name="gold_light">#FFF2D58A</color>
+    <color name="gold_dim">#FFB78A38</color>
+    <color name="text_primary">#FFF1ECE1</color>
+    <color name="text_muted">#FF8A8278</color>
+</resources>

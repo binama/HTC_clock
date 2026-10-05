@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lock screen prototype: one activity, one ongoing notification, no services.
+
+  The prototype answers a visual question, so it deliberately has no network,
+  no location, no scheduled work and no foreground service: the notification is
+  posted on demand from the activity with static test data, and can be dismissed
+  the same way. POST_NOTIFICATIONS is a runtime permission on this API level and
+  is requested by the button that posts the notification.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:label="@string/app_name"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+
+        <activity
+            android:name=".PrototypeActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>
