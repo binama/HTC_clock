@@ -213,39 +213,47 @@ def soft_blob(layer, cx, cy, rx, ry, rgb, alpha, blur):
 
 
 def gen_flow(h, w):
-    """Black Gold Flow - large sweeping gold ribbons.
+    """Black Gold Flow - three wide S-ribbons with a metallic core.
 
-    Reworked for expressiveness. The first pass used four hairline ribbons at
-    low alpha, which measured 18.7 mean luminance and about 8% gold coverage -
-    the reference wallpaper on the device measures 25-57 with 27% warm pixels,
-    so the set read as a dark tint rather than as lit gold. The ribbons here are
-    roughly four times wider and carry a light pool underneath them.
+    Rebuilt after review: the direction was right but the shape was muddy,
+    because a light pool sat under overlapping hairlines and filled the gaps
+    between them. This version draws three ribbons and nothing else. Each is a
+    body, a shoulder and a thin specular core, with a shadow cast just below it,
+    so the form reads as a solid object lit from above rather than as a wash.
+    Most of the panel stays pure black.
     """
     base = canvas(h, w)
     lay = gold_layer(h, w)
     mask = safe_zone_mask(h, w)
+    m = 0.10 + 0.90 * mask
 
-    ux, uy = domain_warp(h, w, seed=11, strength=0.22, scale=6)
-    field = uy * 2.6 + ux * 0.9
+    yy = np.linspace(0.0, 1.0, h, dtype=np.float32)[:, None]
+    xx = np.linspace(0.0, 1.0, w, dtype=np.float32)[None, :]
+    warp = noise(h, w, min(h, w) / 2.2, seed=11, octaves=2)
 
-    light_pool(lay, w * 0.62, h * 0.72, w * 0.85, GOLD_DEEP, 0.34)
-
-    for i, (rgb, width, alpha) in enumerate(
-        [
-            (GOLD_DEEP, 0.135, 0.34),
-            (GOLD, 0.080, 0.52),
-            (GOLD_LIGHT, 0.036, 0.62),
-            (GOLD_HIGHLIGHT, 0.013, 0.70),
-        ]
+    # Three ribbons, each a sine of its own amplitude and offset, so the curves
+    # cross once and read as separate objects.
+    for centre, amp, freq, phase, width in (
+        (0.62, 0.115, 1.05, 0.0, 0.052),
+        (0.80, 0.085, 1.55, 1.9, 0.040),
+        (0.46, 0.065, 2.10, 3.4, 0.030),
     ):
-        band = sweep(field * 1.35 + i * 0.15, width)
-        paint(lay, rgb, band * alpha * (0.10 + 0.90 * mask))
+        centreline = centre + amp * np.sin(freq * math.pi * (xx + phase)) + 0.02 * (warp - 0.5)
+        d = np.abs(yy - centreline)
 
-    for i in range(4):
-        t = 0.52 + i * 0.14
-        soft_blob(lay, w * (0.20 + 0.20 * i), h * t, w * 0.36, h * 0.070, GOLD, 0.22, 90)
+        paint(lay, GOLD_DEEP, np.clip(1.0 - d / width, 0, 1) ** 1.4 * 0.95 * m)
+        paint(lay, GOLD, np.clip(1.0 - d / (width * 0.72), 0, 1) ** 1.4 * 0.95 * m)
+        paint(lay, GOLD_HIGHLIGHT,
+              np.clip(1.0 - np.abs(d - width * 0.42) / (width * 0.14), 0, 1) ** 1.2 * m)
 
-    return compose(vignette(base, 0.42), lay)
+        # Shadow below the ribbon: the "deep shadows" the brief asks for.
+        below = np.clip(1.0 - np.abs(d - width * 1.5) / (width * 0.9), 0, 1) ** 1.6
+        base = base * (1.0 - 0.50 * below)[..., None]
+
+    # A single restrained pool, well under the forms, for depth.
+    light_pool(lay, w * 0.52, h * 0.86, w * 0.70, GOLD_DEEP, 0.20)
+
+    return compose(vignette(base, 0.46), lay)
 
 
 def gen_rock(h, w):
@@ -272,45 +280,57 @@ def gen_rock(h, w):
 
     light_pool(lay, w * 0.35, h * 0.68, w * 0.70, GOLD_DEEP, 0.40)
 
-    rough = noise(h, w, min(h, w) / 5.0, seed=47, octaves=5)
-    paint(lay, GOLD_DIM, np.clip(rough - 0.55, 0, 1) * 1.4 * mask)
+    # The fine gold contour lines that made this the noisiest piece in the set.
+    # Review asked for a 20-30% cut: the threshold moves from 0.55 to 0.70, so
+    # only the top of the noise range survives, and the strength drops with it.
+    rough = noise(h, w, min(h, w) / 6.5, seed=47, octaves=3)
+    paint(lay, GOLD_DIM, np.clip(rough - 0.70, 0, 1) * 1.0 * mask)
 
     return compose(vignette(base, 0.50), lay)
 
 
 def gen_tech(h, w):
-    """Black Gold Tech - bold orthogonal traces and lit nodes.
+    """Black Gold Tech - a few large arcs, deliberately asymmetric.
 
-    Trace opacity and node size both up, and the 2px traces widened to 4, which
-    is what stopped this reading as a faint grid.
+    Rebuilt after review: the old version was an even lattice and read as a
+    circuit diagram. The grid is gone entirely. What is left is two off-centre
+    arc systems of very different radii, so the composition is unbalanced on
+    purpose, plus four bright nodes where a trace meets an arc.
     """
     base = canvas(h, w)
     lay = gold_layer(h, w)
     mask = safe_zone_mask(h, w)
-
-    cell = max(8, w // 26)
-    yy, xx = np.mgrid[0:h, 0:w]
-    on_v = ((xx // cell) % 2 == 0) & (np.abs(((yy % (cell * 3)) - cell * 1.5)) < 4)
-    on_h = ((yy // cell) % 2 == 0) & (np.abs(((xx % (cell * 3)) - cell * 1.5)) < 4)
-    n = noise(h, w, min(h, w) / 40.0, seed=59, octaves=3)
-    trace = (on_v | on_h).astype(np.float32) * (n > 0.28)
     m = 0.12 + 0.88 * mask
-    paint(lay, GOLD_DEEP, trace * 0.95 * m)
-    paint(lay, GOLD, (trace > 0) * (n > 0.44) * 0.60 * m)
 
-    light_pool(lay, w * 0.50, h * 0.62, w * 0.95, GOLD_DEEP, 0.58)
+    yy, xx = np.mgrid[0:h, 0:w]
 
-    for i in range(9):
-        cy = h * (0.36 + i * 0.072)
-        cx = w * (0.5 + 0.32 * math.sin(i * 1.7))
-        soft_blob(lay, cx, cy, w * 0.042, w * 0.042, GOLD_LIGHT, 0.90, 10)
-        soft_blob(lay, cx, cy, w * 0.012, w * 0.012, GOLD_HIGHLIGHT, 0.95, 4)
+    # Two arc systems, off centre, with periods far apart so they never beat
+    # into a repeating pattern.
+    for cx, cy, period, squash, phases, widths, alphas in (
+        (0.20, 0.86, 0.52, 0.50, (0.0, 0.34, 0.68), (0.070, 0.030, 0.011), (0.80, 0.92, 1.00)),
+        (0.92, 0.58, 0.30, 0.72, (0.21, 0.55, 0.86), (0.052, 0.021, 0.008), (0.62, 0.80, 0.95)),
+    ):
+        r = np.sqrt(
+            (xx - w * cx) ** 2 + ((yy - h * cy) * (w / h) * squash) ** 2
+        ).astype(np.float32)
+        # Envelope is load-bearing, not decoration. Without it the arcs tile
+        # edge to edge and the first pass measured 62 mean luminance and 64%
+        # gold - the whole panel filled, which is the opposite of the brief.
+        env = np.exp(-((r / (w * period * 0.95)) ** 2))
+        for ph, width, alpha in zip(phases, widths, alphas):
+            t = (r / (w * period) + ph) % 1.0
+            band = np.exp(-((t - 0.5) ** 2) / (2.0 * (width / period) ** 2))
+            paint(lay, GOLD if width < 0.02 else GOLD_DEEP, band * alpha * env * m)
 
-    for i in range(4):
-        cy = h * (0.44 + i * 0.16)
-        soft_blob(lay, w * (0.30 + 0.22 * i), cy, w * 0.46, 5.0, GOLD, 0.40, 10)
+    light_pool(lay, w * 0.30, h * 0.74, w * 0.60, GOLD_DEEP, 0.18)
 
-    return compose(vignette(base, 0.44), lay)
+    # Four bright nodes, placed on the arc intersections rather than on a row.
+    for fx, fy, r in ((0.42, 0.60, 0.055), (0.68, 0.74, 0.040),
+                      (0.30, 0.80, 0.034), (0.80, 0.52, 0.028)):
+        soft_blob(lay, w * fx, h * fy, w * r, w * r, GOLD_LIGHT, 0.95, 12)
+        soft_blob(lay, w * fx, h * fy, w * r * 0.34, w * r * 0.34, GOLD_HIGHLIGHT, 1.0, 5)
+
+    return compose(vignette(base, 0.50), lay)
 
 
 def gen_carbon(h, w):
@@ -337,34 +357,42 @@ def gen_carbon(h, w):
 
 
 def gen_marble(h, w):
-    """Black Gold Marble - broad gold veins sweeping through black stone.
+    """Black Gold Marble - a few large veins through black stone.
 
-    The exponent that shapes the veins was 0.30, which pushed almost everything
-    to 1.0 and left only hairline ridges. Widening the band is what makes this
-    read as marble rather than as noise.
+    Rebuilt after review: the previous version read as "gold dust". Two causes,
+    both removed here. The turbulence term was mixed in at amplitude 1.1, which
+    shattered every vein into grain, and a second cloud overlay added a fine
+    sparkle on top. The field is now a low-frequency warp - a handful of veins
+    across the whole panel - and the dust is gone.
+
+    The rule the review settled on: a few big forms beat many small ones.
     """
     base = canvas(h, w)
     lay = gold_layer(h, w)
     mask = safe_zone_mask(h, w)
+    m = 0.12 + 0.88 * mask
 
-    ux, uy = domain_warp(h, w, seed=71, strength=0.26, scale=5)
-    turb = noise(h, w, min(h, w) / 3.0, seed=83, octaves=5)
-    v = (ux * 2.0 + uy * 4.4 + turb * 1.1) * math.pi
-    vein = np.abs(np.sin(v)) ** 0.30
-    vein = 1.0 - vein
-    m = 0.13 + 0.87 * mask
+    # Low frequency: scale 2.5 over a warp, so only a few veins cross the panel.
+    ux, uy = domain_warp(h, w, seed=71, strength=0.16, scale=2.5)
+    field = ux * 1.5 + uy * 2.1
 
-    base = base * (0.86 + 0.30 * (1.0 - vein)[..., None])
-    paint(lay, GOLD_DEEP, np.clip(vein - 0.18, 0, 1) * 0.95 * m)
-    paint(lay, GOLD, np.clip(vein - 0.48, 0, 1) * 0.85 * m)
-    paint(lay, GOLD_HIGHLIGHT, np.clip(vein - 0.80, 0, 1) * 0.95 * m)
+    for i, (rgb, width, alpha) in enumerate(
+        [
+            (GOLD_DEEP, 0.090, 0.85),
+            (GOLD, 0.038, 0.95),
+            (GOLD_HIGHLIGHT, 0.012, 1.00),
+        ]
+    ):
+        band = ribbon(field + i * 0.034, width)
+        paint(lay, rgb, band * alpha * m)
 
-    light_pool(lay, w * 0.58, h * 0.70, w * 0.80, GOLD_DEEP, 0.62)
+    # Soft shadow just off the vein, which is what gives stone its depth.
+    shadow = ribbon(field + 0.048, 0.130)
+    base = base * (1.0 - 0.45 * shadow)[..., None]
 
-    cloud = noise(h, w, min(h, w) / 1.6, seed=97, octaves=4)
-    paint(lay, GOLD_DIM, np.clip(cloud - 0.52, 0, 1) * 1.1 * mask)
+    light_pool(lay, w * 0.55, h * 0.66, w * 0.62, GOLD_DEEP, 0.30)
 
-    return compose(vignette(base, 0.44), lay)
+    return compose(vignette(base, 0.50), lay)
 
 
 def gen_minimal(h, w):
@@ -404,9 +432,9 @@ def gen_rings(h, w):
 
     for i, (rgb, alpha, width) in enumerate(
         [
-            (GOLD_DEEP, 0.55, 0.060),
-            (GOLD, 0.68, 0.032),
-            (GOLD_LIGHT, 0.50, 0.013),
+            (GOLD_DEEP, 0.68, 0.068),
+            (GOLD, 0.86, 0.036),
+            (GOLD_LIGHT, 0.68, 0.015),
         ]
     ):
         t = (r / period + i * 0.33) % 1.0
@@ -414,83 +442,78 @@ def gen_rings(h, w):
         paint(lay, rgb, band * alpha * (0.13 + 0.87 * mask))
 
     glow = np.exp(-(r ** 2) / (2.0 * (w * 0.42) ** 2)).astype(np.float32)
-    paint(lay, GOLD_DEEP, glow * 0.26 * mask)
+    paint(lay, GOLD_DEEP, glow * 0.34 * mask)
 
     return compose(vignette(base, 0.48), lay)
 
 
 def gen_luxury(h, w):
-    """Black Gold Luxury - the showpiece: arcs, ribbons and layered light.
+    """Black Gold Luxury - the hero wallpaper. Large metal, no straight lines.
 
-    Built to answer the brief directly - large gold forms, arcs, waves, light
-    accents over a deep black base. The concentric arcs are the element the
-    earlier version was missing entirely, and they are what makes this read as
-    the richest piece rather than as another Flow.
+    Rebuilt from scratch after review. The previous version was the weakest of
+    the set and mixed fine texture with rectangular bars, which is exactly what
+    the review asked to go: "no rectangular bars", "minimum fine texture".
+
+    So this is curves only. Three large concentric arc systems of different
+    radius and squash, each drawn as body - shoulder - specular edge so it reads
+    as a rounded metal surface. Every arc is masked by its own slow radial
+    envelope, which is what stops them running edge to edge as a repeating
+    pattern and leaves large areas of untouched black. Volume comes from a
+    shadow offset under each arc, not from a texture pass.
     """
     base = canvas(h, w)
     lay = gold_layer(h, w)
     mask = safe_zone_mask(h, w)
-    m = 0.12 + 0.88 * mask
+    m = 0.10 + 0.90 * mask
 
-    # Two light pools: a wide warm base and a tight bright core.
-    light_pool(lay, w * 0.50, h * 0.76, w * 1.10, GOLD_DEEP, 0.40)
-    light_pool(lay, w * 0.50, h * 0.68, w * 0.45, GOLD, 0.22)
-
-    # Concentric arcs radiating from below the fold.
     yy, xx = np.mgrid[0:h, 0:w]
-    r = np.sqrt((xx - w * 0.5) ** 2 * 1.0 + (yy - h * 0.98) ** 2 * 0.55).astype(np.float32)
-    period = w * 0.30
-    for i, (rgb, width, alpha) in enumerate(
-        [
-            (GOLD_DEEP, 0.10, 0.38),
-            (GOLD, 0.055, 0.55),
-            (GOLD_LIGHT, 0.024, 0.68),
-            (GOLD_HIGHLIGHT, 0.010, 0.75),
-        ]
-    ):
-        t = (r / period + i * 0.25) % 1.0
-        band = np.exp(-((t - 0.5) ** 2) / (2.0 * (width / period) ** 2))
-        paint(lay, rgb, band * alpha * m)
 
-    # A second family of arcs, offset, so the two sets cross rather than stack.
-    r2 = np.sqrt((xx - w * 0.18) ** 2 + (yy - h * 1.05) ** 2 * 0.60).astype(np.float32)
-    for i, (rgb, width, alpha) in enumerate(
-        [(GOLD_DEEP, 0.075, 0.32), (GOLD, 0.030, 0.45)]
-    ):
-        t = (r2 / (period * 0.72) + i * 0.34) % 1.0
-        band = np.exp(-((t - 0.5) ** 2) / (2.0 * (width / (period * 0.72)) ** 2))
-        paint(lay, rgb, band * alpha * m)
+    # One broad warm pool low in the frame, and a tighter one for the core.
+    # Both were larger and stronger than they should have been: GOLD_DEEP has
+    # R-B of 112, so a wide pool counts as gold everywhere it touches. At
+    # 0.95w and 0.46 strength the pool alone put gold coverage at 47% and the
+    # black the brief asks for was gone. The arcs now carry the light.
+    light_pool(lay, w * 0.50, h * 0.82, w * 0.72, GOLD_DEEP, 0.30)
+    light_pool(lay, w * 0.46, h * 0.66, w * 0.30, GOLD, 0.14)
 
-    # Warped ribbons across the lower two thirds.
-    ux, uy = domain_warp(h, w, seed=131, strength=0.20, scale=6)
-    field = ux * 1.6 + uy * 3.0
-    for i, (rgb, width, alpha) in enumerate(
-        [
-            (GOLD_DEEP, 0.120, 0.34),
-            (GOLD, 0.056, 0.50),
-            (GOLD_LIGHT, 0.023, 0.60),
-            (GOLD_HIGHLIGHT, 0.008, 0.68),
-        ]
-    ):
-        band = sweep(field * 1.1 + i * 0.19, width)
-        paint(lay, rgb, band * alpha * (0.08 + 0.92 * mask))
+    systems = (
+        # cx,   cy,   period, squash, width,  layers
+        (0.46, 1.02, 0.78, 0.42, 0.075, (0.62, 0.36, 0.18, 0.130)),
+        (0.14, 0.72, 0.52, 0.60, 0.055, (0.48, 0.28, 0.14, 0.100)),
+        (0.92, 0.44, 0.40, 0.52, 0.040, (0.40, 0.22, 0.11, 0.080)),
+    )
 
-    for i in range(5):
-        soft_blob(
-            lay,
-            w * (0.5 + 0.30 * math.sin(i * 1.3)),
-            h * (0.40 + i * 0.125),
-            w * 0.30,
-            h * 0.055,
-            GOLD if i % 2 else GOLD_LIGHT,
-            0.22,
-            70,
-        )
+    for cx, cy, period, squash, width, layers in systems:
+        r = np.sqrt(
+            (xx - w * cx) ** 2 + ((yy - h * cy) * (w / h) * squash) ** 2
+        ).astype(np.float32)
 
-    spark = noise(h, w, min(h, w) / 1.1, seed=149, octaves=2)
-    paint(lay, GOLD_HIGHLIGHT, np.clip(spark - 0.88, 0, 1) * 8.0 * mask)
+        # Slow envelope: without it the arcs tile the panel edge to edge. It is
+        # also what leaves the black the brief asks for - tightened from 1.35 to
+        # 1.05, which took gold coverage from 50% to around 30%.
+        env = np.exp(-((r / (w * period * 1.05)) ** 2))
 
-    return compose(vignette(base, 0.38), lay)
+        t = (r / (w * period)) % 1.0
+
+        cols = (GOLD_DEEP, GOLD, GOLD_LIGHT)
+        for rgb, wf, alpha in zip(cols, (1.0, 0.70, 0.30), layers[:3]):
+            b = np.exp(-((t - 0.5) ** 2) / (2.0 * (width * wf / period) ** 2))
+            paint(lay, rgb, b * alpha * env * m)
+
+        # The edge light is a separate pass, not a fourth tint layer.
+        # paint() composites toward the new colour weighted by alpha, so a
+        # highlight layer at 0.13 could never reach GOLD_HIGHLIGHT's own
+        # luminance of 218 no matter how bright the source colour is - the tile
+        # peaked at 129 while the rest of the set reached 207. Painting a
+        # narrow band at high alpha is what actually produces the glint.
+        edge = np.exp(-((t - 0.44) ** 2) / (2.0 * (width * 0.16 / period) ** 2))
+        paint(lay, GOLD_HIGHLIGHT, edge * 0.95 * env * m)
+
+        # Volume: a soft shadow just inside the arc, on the lower side.
+        shadow = np.exp(-((t - 0.62) ** 2) / (2.0 * (width * 2.4 / period) ** 2))
+        base = base * (1.0 - 0.42 * shadow * env)[..., None]
+
+    return compose(vignette(base, 0.44), lay)
 
 
 GENERATORS = {
