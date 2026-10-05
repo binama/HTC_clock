@@ -307,8 +307,14 @@ def gen_tech(h, w):
     # Two arc systems, off centre, with periods far apart so they never beat
     # into a repeating pattern.
     for cx, cy, period, squash, phases, widths, alphas in (
-        (0.20, 0.86, 0.52, 0.50, (0.0, 0.34, 0.68), (0.070, 0.030, 0.011), (0.80, 0.92, 1.00)),
-        (0.92, 0.58, 0.30, 0.72, (0.21, 0.55, 0.86), (0.052, 0.021, 0.008), (0.62, 0.80, 0.95)),
+        # squash is > 1 on purpose. r = sqrt(dx^2 + (dy*squash)^2): when squash
+        # is below 1 the y term barely counts, r collapses to |dx| and the iso
+        # lines stand up as vertical bars. Review read the previous 0.50/0.72
+        # as "light pillars" - that was this, not the arc count. Rounder
+        # ellipses and a longer period give the sweeping curve instead, with
+        # no extra detail added.
+        (0.20, 0.86, 0.68, 1.30, (0.0, 0.34, 0.68), (0.060, 0.026, 0.010), (0.80, 0.92, 1.00)),
+        (0.92, 0.58, 0.46, 1.10, (0.21, 0.55, 0.86), (0.046, 0.019, 0.007), (0.62, 0.80, 0.95)),
     ):
         r = np.sqrt(
             (xx - w * cx) ** 2 + ((yy - h * cy) * (w / h) * squash) ** 2
@@ -316,7 +322,7 @@ def gen_tech(h, w):
         # Envelope is load-bearing, not decoration. Without it the arcs tile
         # edge to edge and the first pass measured 62 mean luminance and 64%
         # gold - the whole panel filled, which is the opposite of the brief.
-        env = np.exp(-((r / (w * period * 0.95)) ** 2))
+        env = np.exp(-((r / (w * period * 1.05)) ** 2))
         for ph, width, alpha in zip(phases, widths, alphas):
             t = (r / (w * period) + ph) % 1.0
             band = np.exp(-((t - 0.5) ** 2) / (2.0 * (width / period) ** 2))
