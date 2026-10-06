@@ -1,6 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <corners android:radius="20dp" />
-    <solid android:color="#40000000" />
-    <stroke android:width="1dp" android:color="#36A87838" />
-</shape>
+<!--
+  Luxury Visual Pass, point 2: the frame became lit metal instead of a flat
+  outline. A shape drawable cannot gradient its own stroke, so the border is a
+  gradient-filled rounded rect with the body punched back out of it, which makes
+  the band exactly 1.5dp wide on every side.
+
+  Stops are the mockup's measured frame: top (222,192,139), sides (127,90,43),
+  bottom (191,158,93) - the old stroke was one flat #A87838 on all four sides.
+  The corner radius follows the stroke: 20dp outside, 18.5dp inside.
+
+  alpha is kept on the items, not in the gradient colours, because the body fill
+  and the frame had different alphas per variant and must stay that way.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.212">
+        <shape android:shape="rectangle">
+            <corners android:radius="20dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#FFDEC08B"
+                android:centerColor="#FF7F5A2B"
+                android:endColor="#FFBF9E5D"
+                android:type="linear" />
+        </shape>
+    </item>
+    <item
+        android:left="1.5dp"
+        android:top="1.5dp"
+        android:right="1.5dp"
+        android:bottom="1.5dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="18.5dp" />
+            <solid android:color="#40000000" />
+        </shape>
+    </item>
+</layer-list>
