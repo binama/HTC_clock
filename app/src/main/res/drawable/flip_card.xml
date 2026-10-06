@@ -32,7 +32,11 @@
     </item>
 
     <!--
-      The seam: a 2dp near-black gap with a warm edge below it.
+      The seam (Point 5, variant C-final): the card face recedes into the cut
+      through a broad soft valley, then the band reads as
+      dark gap -> thin light joint -> soft shadow -> surface recovery.
+      Measured targets (preview tools/seam_variants.py): far face 25, valley
+      minimum ~13, gold line peak 196, recovery ~20.
 
       Only height is set. A layer-list item with no explicit width spans the full
       width of the drawable bounds, and android:gravity then centres it
@@ -42,17 +46,61 @@
     -->
     <item
         android:gravity="center_vertical"
-        android:height="3dp">
+        android:height="14dp">
         <layer-list>
-            <item>
+            <!-- broad face valley: the surface dims toward the seam -->
+            <item
+                android:gravity="center_vertical"
+                android:height="56dp">
                 <shape android:shape="rectangle">
-                    <solid android:color="@color/card_seam" />
+                    <gradient
+                        android:angle="270"
+                        android:startColor="#00201810"
+                        android:centerColor="#B2000000"
+                        android:endColor="#00201810"
+                        android:type="linear" />
                 </shape>
             </item>
-            <item android:top="2dp" android:bottom="1dp">
+            <!-- soft shadow just above the band -->
+            <item
+                android:gravity="top"
+                android:top="4dp"
+                android:height="1dp">
                 <shape android:shape="rectangle">
-                    <solid android:color="@color/card_seam_highlight" />
+                    <solid android:color="#26000000" />
                 </shape>
+            </item>
+            <!-- soft shadow just below the band -->
+            <item
+                android:gravity="bottom"
+                android:bottom="4dp"
+                android:height="1dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="#26000000" />
+                </shape>
+            </item>
+            <!-- the mechanical band itself, 4.2 dp, centred in this 14 dp item -->
+            <item
+                android:gravity="center_vertical"
+                android:height="13px">
+                <layer-list>
+                    <item>
+                        <shape android:shape="rectangle">
+                            <solid android:color="@color/card_seam" />
+                        </shape>
+                    </item>
+                    <!-- the light joint: 1 full px + 1 at 55% -> reads ~1.5 px, peak 196 -->
+                    <item android:top="5px" android:bottom="7px">
+                        <shape android:shape="rectangle">
+                            <solid android:color="@color/card_seam_highlight" />
+                        </shape>
+                    </item>
+                    <item android:top="6px" android:bottom="6px">
+                        <shape android:shape="rectangle">
+                            <solid android:color="@color/card_seam_highlight_soft" />
+                        </shape>
+                    </item>
+                </layer-list>
             </item>
         </layer-list>
     </item>

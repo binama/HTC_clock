@@ -10,7 +10,8 @@
     <color name="card_face">#FF10100F</color>
     <color name="card_face_high">#FF191814</color>
     <color name="card_seam">#FF060504</color>
-    <color name="card_seam_highlight">#FF8A6A34</color>
+    <color name="card_seam_highlight">#FFC49E54</color>
+    <color name="card_seam_highlight_soft">#FF705A31</color>
     <color name="pivot_body">#FF24221E</color>
 
     <!-- Gold -->
