@@ -19,16 +19,41 @@
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <shape android:shape="rectangle">
-            <corners android:radius="10dp" />
-            <gradient
-                android:angle="270"
-                android:startColor="#FF1D1B16"
-                android:centerColor="#FF171611"
-                android:endColor="#FF100F0D"
-                android:type="linear" />
-            <stroke android:width="1dp" android:color="@color/card_inner_edge" />
-        </shape>
+        <layer-list>
+            <!--
+              Layer 0: matte near-black vertical gradient with a thin gold edge.
+              Kept as the base so the look degrades gracefully if the texture
+              bitmap ever fails to decode.
+            -->
+            <item>
+                <shape android:shape="rectangle">
+                    <gradient
+                        android:angle="270"
+                        android:startColor="#FF1D1B16"
+                        android:centerColor="#FF171611"
+                        android:endColor="#FF100F0D"
+                        android:type="linear" />
+                </shape>
+            </item>
+            <!--
+              Layer 0.5 (Point 1, L2.5): static brushed-metal texture.
+              A pre-rendered PNG (tools/face_variants.py): top light, below-seam
+              recovery, soft mottle and 25% grain. Same palette as the gradient
+              underneath, so the two are visually interchangeable; RemoteViews
+              handles <bitmap> natively (same class family as ImageView src).
+            -->
+            <item>
+                <bitmap
+                    android:src="@drawable/card_face_texture"
+                    android:gravity="fill" />
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="10dp" />
+                    <stroke android:width="1dp" android:color="@color/card_inner_edge" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
 
     <!--
