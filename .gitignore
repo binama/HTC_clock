@@ -42,5 +42,7 @@ scrin.jpg
 *ChatGPT*.png
 __pycache__/
 
-# Guard scratch state
+# Guard scratch state: the rolling log and its last reading. A run worth
+# quoting is copied to thermal_log_runN.csv / thermal_events_runN.txt first.
 docs/review/thermal/thermal_state
+docs/review/thermal/thermal_log.csv
