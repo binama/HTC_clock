@@ -67,15 +67,31 @@ def load(name):
     return np.asarray(Image.open(os.path.join(SRC, name)).convert("RGBA")).astype(np.float64) / 255.0
 
 def warp(a, s):
-    """Uniform scale about the canvas centre; premultiplied, so colours survive."""
+    """Uniform scale about the canvas centre.
+
+    Resampling goes through premultiplied colour - that is the only way a
+    bicubic filter can average a soft edge without dragging the transparent
+    pixels through it - but the result is un-multiplied before it is returned.
+    Handing premultiplied RGB to recolour() bakes the old alpha into the colour
+    of every pixel whose alpha the grow pass raises: gold that stayed
+    multiplied by 0.5..0.8 while its alpha went to 1.0. Measured on digit_3,
+    undoing it is worth 3 of the 35 luminance levels the whole fix gains
+    (mean over ink 125.8 -> 129.1 on the old recolour path, and 0.1 once
+    recolour is correct) - which is also how it became clear this was not the
+    main cause. The opaque black wedges come from recolour taking the drop
+    shadow for ink; that is what the `ink` argument below fixes.
+    """
     al = a[:, :, 3]
     pm = np.dstack([a[:, :, :3] * al[..., None], al])
     src = Image.fromarray((pm * 255).round().clip(0, 255).astype(np.uint8), "RGBA")
     inv = 1.0 / s
     cx, cy = (CW - 1) / 2.0, (CH - 1) / 2.0
-    return np.asarray(src.transform((CW, CH), Image.AFFINE,
-                                    (inv, 0, cx * (1 - inv), 0, inv, cy * (1 - inv)),
-                                    resample=Image.BICUBIC)).astype(np.float64) / 255.0
+    out = np.asarray(src.transform((CW, CH), Image.AFFINE,
+                                   (inv, 0, cx * (1 - inv), 0, inv, cy * (1 - inv)),
+                                   resample=Image.BICUBIC)).astype(np.float64) / 255.0
+    al_out = out[:, :, 3]
+    rgb = out[:, :, :3] / np.maximum(al_out, 1e-4)[..., None]
+    return np.dstack([np.clip(rgb, 0.0, 1.0), al_out])
 
 def counters_of(mask):
     lab, n = ndimage.label(ndimage.binary_fill_holes(mask) & ~mask)
@@ -105,13 +121,32 @@ def grow(w, dx, dy, keep, thr=127):
         depth += 1
     return al_new, got, target
 
-def recolour(w, al_new):
-    """New ring takes the colour of the nearest original ink pixel."""
+def recolour(w, al_new, ink=None):
+    """Give the newly exposed rim the colour of the nearest original ink pixel.
+
+    Two limits, each learned from an artifact it was missing:
+
+      `ink` says which pixels are actually glyph body. Without it the test is
+      "alpha >= 0.5" on the whole canvas, and the canvas the generator hands
+      over already has the blurred black drop shadow and the warm halo
+      composited under the glyph - so a shadow pixel counts as ink, and a grown
+      pixel whose nearest "ink" neighbour happens to be shadow is painted
+      (0,0,0) at alpha 1.0. On seven of the ten Luxury digits that is a hard
+      black wedge over the terminals; digit_3_luxury lost its whole left side
+      to it.
+
+      Only pixels that were not ink before are touched. The grow pass raises
+      alpha well inside the body as well as at the silhouette, and repainting
+      those too replaced the bevel and the specular band with the flat colour
+      of whatever ink pixel happened to be nearest - gold tabs sticking out of
+      the terminals of 1, 3 and 6.
+    """
     al = w[:, :, 3]
-    solid = al >= 0.5
+    solid = al >= 0.5 if ink is None else ink >= 0.98
     _, idx = ndimage.distance_transform_edt(~solid, return_indices=True)
     base = np.dstack([w[:, :, :3], np.ones_like(al)])[idx[0], idx[1]]
-    rgb = np.where((al_new > al + 0.02)[..., None], base[:, :, :3], w[:, :, :3])
+    rim = (al_new > al + 0.02) & ~solid
+    rgb = np.where(rim[..., None], base[:, :, :3], w[:, :, :3])
     return np.dstack([np.clip(rgb, 0, 1), al_new])
 
 def bbox(al, thr=8):

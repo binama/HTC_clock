@@ -267,14 +267,27 @@ def render_digit(ch, mult, shadow_k, glow_k, tint=(0xFF, 0xFF, 0xFF),
     return canvas
 
 
-def grow_asset(path, s, dx, dy):
-    """Re-apply the approved growth pass to one freshly rendered digit."""
+def grow_asset(path, ch, s, dx, dy, fill=GLYPH_FILL, stretch=1.0):
+    """Re-apply the approved growth pass to one freshly rendered digit.
+
+    The ink mask is rebuilt here rather than read off the asset: the file on
+    disk is the composite, and its alpha is glyph+halo+shadow, which cannot be
+    separated afterwards. sweep.recolour needs the glyph body on its own or it
+    mistakes the blurred black drop shadow for ink.
+    """
     import digit_sweep as sweep
 
     arr = np.asarray(Image.open(path).convert("RGBA")).astype(np.float64) / 255.0
+    mask = np.asarray(glyph_mask(ch, fill, stretch), dtype=np.float64) / 255.0
+    pad = Image.new("RGBA", (W + PAD * 2, H + PAD * 2), (0, 0, 0, 0))
+    pad.paste(Image.fromarray((mask * 255).astype(np.uint8)), (PAD, PAD),
+              Image.fromarray((mask * 255).astype(np.uint8)))
+    pad.putalpha(Image.new("L", pad.size, 255))
+    ink = sweep.warp(np.asarray(pad).astype(np.float64) / 255.0, s)[:, :, 0]
+
     warped = sweep.warp(arr, s)
     alpha, _, _ = sweep.grow(warped, dx, dy, 0.70)
-    out = sweep.recolour(warped, alpha)
+    out = sweep.recolour(warped, alpha, ink)
     Image.fromarray(
         (out * 255).round().clip(0, 255).astype(np.uint8), "RGBA"
     ).save(path, "WEBP", lossless=True, quality=100, method=6)
@@ -290,7 +303,7 @@ def main():
                 path, "WEBP", lossless=True, quality=100, method=6,
             )
             if theme in GROW:
-                grow_asset(path, *GROW[theme])
+                grow_asset(path, ch, *GROW[theme], fill=fill, stretch=stretch)
         note = f" (grown {GROW[theme]})" if theme in GROW else ""
         print(f"theme {theme}: 10 digits written{note} ink {fill}x{stretch}")
     print("assets ->", OUT)
