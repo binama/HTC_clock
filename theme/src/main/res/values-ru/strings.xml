@@ -61,7 +61,7 @@
     <string name="catalog_subtitle">Восемь штук, все нативные 1220x2712 и все спокойные сверху, где стоит виджет часов.</string>
     <string name="catalog_current">Сейчас на телефоне</string>
     <string name="catalog_current_body">Применено из этого приложения. Просто открыть обои ниже телефон не меняет.</string>
-    <string name="catalog_rollout">Три, у которых есть роль</string>
+    <string name="catalog_rollout">Четыре, у которых есть роль</string>
     <string name="catalog_all">Все восемь</string>
 
     <!-- Детальный экран -->
@@ -101,7 +101,7 @@
     <string name="preset_carbon_title">Carbon AMOLED</string>
     <string name="preset_carbon_body">Спокойный вариант по умолчанию. Почти без яркости, поэтому OLED-панель гасит пиксели, которые должны быть выключены.</string>
     <string name="preset_tech_title">Black Gold Tech</string>
-    <string name="preset_tech_body">Строгий вариант: тонкие золотые линии и жёсткие углы вместо текстуры. Золото здесь всего на трёх процентах пикселей, против двадцати у Luxury, — поэтому сначала читается геометрия, а потом металл.</string>
+    <string name="preset_tech_body">Строгий вариант: тонкие золотые линии и жёсткие углы вместо текстуры. По критерию золота из аудита здесь 0,8 % пикселей против 9,9 % у Luxury, — поэтому сначала читается геометрия, а потом металл.</string>
 
     <!-- Icon pack -->
     <string name="iconpack_title">Icon pack</string>
