@@ -67,11 +67,13 @@ fun WidgetPreview(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
             .background(
+                // The same three-stop bowl widget_bg_p100 fills with, at the
+                // alpha the background slider asks for. It used to be
+                // AMOLED_BLACK -> BG_LEVEL_2, a two-stop ramp to 22.9 that no
+                // shipped drawable contained.
                 Brush.verticalGradient(
-                    listOf(
-                        Color(GoldPalette.AMOLED_BLACK).copy(alpha = settings.backgroundAlphaPct / 100f),
-                        Color(GoldPalette.BG_LEVEL_2).copy(alpha = settings.backgroundAlphaPct / 100f),
-                    )
+                    listOf(GoldPalette.HOUSING_TOP, GoldPalette.HOUSING_MID, GoldPalette.HOUSING_BOTTOM)
+                        .map { Color(it).copy(alpha = settings.backgroundAlphaPct / 100f) }
                 )
             )
             .border(1.dp, Color(GoldPalette.GOLD_BORDER), RoundedCornerShape(20.dp))

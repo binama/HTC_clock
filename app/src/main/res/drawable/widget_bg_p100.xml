@@ -11,6 +11,20 @@
 
   alpha is kept on the items, not in the gradient colours, because the body fill
   and the frame had different alphas per variant and must stay that way.
+
+  Point 2.8 (Глубина чёрного): the body used to be a flat #FF000000, which made
+  94..100 % of the sampled housing exactly zero. The mockup has no
+  such pixels - sampled on the straightened widget crop away from the cards, the
+  text and the frame, its housing median is RGB (14,13,9), luminance 12.8, and
+  (18,15,10) where the bottom frame blooms into it. So the body is now a shallow
+  vertical bowl, not a lift to a flat grey: bright under the top frame, down to
+  7.1 behind the card band where the mockup side housing really does go nearly
+  black, back up to 15.3 at the bottom. Warm throughout (R-B = 5..8), because a
+  neutral grey at this level reads as dead, not as metal.
+
+  Only p100 changes. p0..p75 stay neutral semi-transparent black on purpose:
+  their job is to let the wallpaper through, and tinting them would tint the
+  wallpaper.
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:alpha="0.851">
@@ -31,7 +45,12 @@
         android:bottom="1.5dp">
         <shape android:shape="rectangle">
             <corners android:radius="18.5dp" />
-            <solid android:color="#FF000000" />
+            <gradient
+                android:angle="270"
+                android:startColor="@color/housing_top"
+                android:centerColor="@color/housing_mid"
+                android:endColor="@color/housing_bottom"
+                android:type="linear" />
         </shape>
     </item>
 </layer-list>

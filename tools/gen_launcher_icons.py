@@ -25,7 +25,8 @@ PIVOT_W, PIVOT_H, PIVOT_MARGIN = 15, 54, 6      # 5dp x 18dp, inset 2dp
 R_OUT, R_IN = 60, 55.5
 
 # ---- colours, all read back out of the shipped resources -------------------
-HOUSING_TOP, HOUSING_MID, HOUSING_BOT = (0xDE, 0xC0, 0x8B), (0x7F, 0x5A, 0x2B), (0xBF, 0x9E, 0x5D)
+FRAME_TOP, FRAME_MID, FRAME_BOT = (0xDE, 0xC0, 0x8B), (0x7F, 0x5A, 0x2B), (0xBF, 0x9E, 0x5D)
+FACE_TOP, FACE_MID, FACE_BOT = (0x0F, 0x0D, 0x09), (0x08, 0x07, 0x05), (0x12, 0x0F, 0x0A)
 INNER_EDGE = (0x4A, 0x3A, 0x1E)      # @color/card_inner_edge
 PIVOT_BODY = (0x24, 0x22, 0x1E)      # @color/pivot_body
 GOLD_BORDER = (0xA8, 0x78, 0x38)     # @color/gold_border
@@ -118,13 +119,13 @@ def widget_preview(width=500, height=None):
 
     img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
 
-    # ---- housing: gold gradient ring over a black face (widget_bg_p100) ----
+    # ---- housing: gold gradient ring over the warm graphite face -----------
     ring = _vgrad_rounded((width, height), px(R_OUT),
-                          [(0.0, HOUSING_TOP), (0.5, HOUSING_MID), (1.0, HOUSING_BOT)])
+                          [(0.0, FRAME_TOP), (0.5, FRAME_MID), (1.0, FRAME_BOT)])
     img.alpha_composite(ring)
     inset = px(R_OUT - R_IN)
     face = _vgrad_rounded((width - 2 * inset, height - 2 * inset), px(R_IN),
-                          [(0.0, (0, 0, 0)), (1.0, (0, 0, 0))])
+                          [(0.0, FACE_TOP), (0.5, FACE_MID), (1.0, FACE_BOT)])
     img.alpha_composite(face, (inset, inset))
 
     # ---- geometry straight out of widget_clock_luxury.xml ------------------

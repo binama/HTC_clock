@@ -17,6 +17,16 @@ object GoldPalette {
     @ColorInt val BG_LEVEL_2: Int = 0xFF181714.toInt()
     @ColorInt val SURFACE_DARK: Int = 0xFF24221E.toInt()
 
+    /**
+     * Widget housing, mirror of @color/housing_* in res/values/colors.xml.
+     *
+     * Three stops of the shallow bowl widget_bg_p100 draws; the Compose preview
+     * has to draw the same field or it stops being a preview of anything.
+     */
+    @ColorInt val HOUSING_TOP: Int = 0xFF0F0D09.toInt()
+    @ColorInt val HOUSING_MID: Int = 0xFF080705.toInt()
+    @ColorInt val HOUSING_BOTTOM: Int = 0xFF120F0A.toInt()
+
     @ColorInt val CARD_FACE: Int = 0xFF10100F.toInt()
     @ColorInt val CARD_FACE_HIGH: Int = 0xFF191814.toInt()
     @ColorInt val CARD_SEAM: Int = 0xFF060504.toInt()

@@ -38,4 +38,18 @@
          warm grey, not gold - the mockup keeps gold for the digits and the
          temperature only, and a gold line there reads as a third number. -->
     <color name="hl_divider">#FF888277</color>
+
+    <!-- Housing (the field the gold frame surrounds), audit point 2.8.
+         Three stops of one shallow vertical bowl measured on the straightened
+         mockup crop, in the housing only: away from the cards, the strip text
+         and the frame its median is RGB(14,13,9) = luminance 12.8, it falls to
+         about 4..6 behind the card band and rises to (18,15,10) = 14.6 where
+         the bottom frame blooms into it. Warm by 5..8 between R and B, which is
+         what keeps it reading as brushed metal rather than as a dead grey.
+         Used by widget_bg_p100 and mirrored by GoldPalette for the Compose
+         preview; p0..p75 stay neutral on purpose - they let the wallpaper show
+         through, and tinting them would tint the wallpaper. -->
+    <color name="housing_top">#FF0F0D09</color>
+    <color name="housing_mid">#FF080705</color>
+    <color name="housing_bottom">#FF120F0A</color>
 </resources>
