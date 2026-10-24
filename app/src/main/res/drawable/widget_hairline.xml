@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The bevel between the flip-card band and the weather strip, audit point 2.3.
+
+  Only the Luxury layout draws it (widget_clock_luxury.xml). Compact is one
+  compartment and has no strip boundary to engrave.
+
+  It is a horizontal gradient, not a flat line, because the mockup's is not flat
+  either. Measured along its seam row by tools/hairline_profile.py, brightness
+  starts at (63,55,40) in the padding ring, dips to (45,36,24) under the outer
+  edge of a card, climbs through (92,81,61) mid-card and ends at
+  (135,113,78) / (147,123,85) / (148,114,69) in the three slots where light
+  gathers: the two inter-digit gaps and the gap between the cards. So it is not
+  one bright point in the middle - it is the same bump wherever two card edges
+  face each other, the way it does on real machined metal.
+
+  One <gradient> has one direction and three named stops, so the ramp is a
+  single symmetric climb to the inter-card slot. The two inter-digit bumps and
+  the dark shoulders would need ~11 stops fitted to a drawing of a phone, which
+  is over-fitting rather than measuring, so they are left out and the centre stop
+  sits below the measured 119 - see the note in res/values/colors.xml. The
+  vertical structure of the mockup's groove is reduced to the lit row alone:
+  median 9 one row above, 79 on the seam, 1 one row below, and the dip and the
+  black row are 0.3 dp each at 480 dpi, so they would land between device pixels
+  anyway.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:startColor="@color/hairline_edge"
+        android:centerColor="@color/hairline_peak"
+        android:endColor="@color/hairline_edge"
+        android:type="linear" />
+</shape>

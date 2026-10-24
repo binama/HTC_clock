@@ -52,4 +52,22 @@
     <color name="housing_top">#FF0F0D09</color>
     <color name="housing_mid">#FF080705</color>
     <color name="housing_bottom">#FF120F0A</color>
+
+    <!-- Engraved bevel between the card band and the weather strip, audit
+         point 2.3. Measured along the mockup's divider row: (71,60,45) where it
+         meets the left ring and (63,55,40) the right one, (92,81,61) under a
+         card, (148,114,69) in the gap between the cards. A single linear ramp
+         cannot make the centre narrow *and* keep the card columns at lum 82, so
+         the peak stop is deliberately below what the slot measures:
+         hairline_edge #3E3527 is lum 54.1 against the ring's 56.2..61.9, and
+         hairline_peak #7E6238 is lum 101.6 against the slot's 119.2. The ends
+         are the mockup's own numbers; the middle is 18 levels short of it, and
+         being short by 18 in a one-dp line is a smaller error than overshooting
+         a machined highlight. Measured on the device after the change the row
+         reads 54.1 at both ends and 101.6 at the centre, symmetric.
+         See docs/review/luxury/point3_hairline.md and point8_housing_black.md,
+         which record the measurement and the two things it corrected in the
+         audit text. -->
+    <color name="hairline_edge">#FF3E3527</color>
+    <color name="hairline_peak">#FF7E6238</color>
 </resources>

@@ -27,6 +27,8 @@ R_OUT, R_IN = 60, 55.5
 # ---- colours, all read back out of the shipped resources -------------------
 FRAME_TOP, FRAME_MID, FRAME_BOT = (0xDE, 0xC0, 0x8B), (0x7F, 0x5A, 0x2B), (0xBF, 0x9E, 0x5D)
 FACE_TOP, FACE_MID, FACE_BOT = (0x0F, 0x0D, 0x09), (0x08, 0x07, 0x05), (0x12, 0x0F, 0x0A)
+HAIR_EDGE, HAIR_PEAK = (0x3E, 0x35, 0x27), (0x7E, 0x62, 0x38)   # @color/hairline_*
+HAIR_MARGIN, HAIR_H = 18, 3                     # 6 dp gap + 1 dp line, in device px
 INNER_EDGE = (0x4A, 0x3A, 0x1E)      # @color/card_inner_edge
 PIVOT_BODY = (0x24, 0x22, 0x1E)      # @color/pivot_body
 GOLD_BORDER = (0xA8, 0x78, 0x38)     # @color/gold_border
@@ -131,8 +133,12 @@ def widget_preview(width=500, height=None):
     # ---- geometry straight out of widget_clock_luxury.xml ------------------
     content_x, content_y = px(PAD), px(PAD)
     content_w, content_h = width - 2 * px(PAD), height - 2 * px(PAD)
-    cards_h = round(content_h * CARDS_W / (CARDS_W + WEATHER_W))
-    strip_h = content_h - cards_h
+    # The bevel is a non-weighted child, so it comes off the top before the
+    # 62/38 split - which is also what updated_text does on device and is not
+    # modelled here, i.e. the cards are already a little taller than reality.
+    fixed = px(HAIR_MARGIN + HAIR_H)
+    cards_h = round((content_h - fixed) * CARDS_W / (CARDS_W + WEATHER_W))
+    strip_h = content_h - cards_h - fixed
     card_w = (content_w - px(CARD_GAP)) // 2
     # The slot is uiautomator's own number, not a derivation: 227x446 px @3x.
     slot_w, slot_h = px(SLOT_W), px(SLOT_H)
@@ -150,8 +156,18 @@ def widget_preview(width=500, height=None):
             img.alpha_composite(glyph, (cx, cy))
         _pivots(img, (x, content_y, card_w, cards_h), px)
 
-    # ---- weather strip -----------------------------------------------------
-    wy = content_y + cards_h
+    # ---- bevel, then weather strip -----------------------------------------
+    # The row spans the housing, not the content box: widget_clock_luxury.xml
+    # carries the 10 dp ring on its children instead of on `content` precisely so
+    # this line can reach the frame, and its 1.5 dp margins are the frame band.
+    hy = content_y + cards_h + px(HAIR_MARGIN)
+    hair_x, hair_w = inset, width - 2 * inset
+    img.alpha_composite(
+        _hgrad((hair_w, max(1, px(HAIR_H))),
+               [(0.0, HAIR_EDGE), (0.5, HAIR_PEAK), (1.0, HAIR_EDGE)]),
+        (hair_x, hy))                              # widget_hairline.xml
+
+    wy = content_y + cards_h + fixed
     d = ImageDraw.Draw(img)
     d.text((content_x, wy + int(strip_h * 0.18)), "TUE, 16 APR", font=_font(px(45)),
            fill=TEXT_PRIMARY + (255,))                          # date_text 15sp
@@ -194,24 +210,36 @@ def _font(size):
     return ImageFont.truetype(FONT_PATH, size)
 
 
-def _vgrad_rounded(size, radius, stops):
-    """Rounded rect filled by a top->bottom colour ramp; stops = [(t, rgb)].
+def _ramp(n, stops):
+    """Colour ramp over n samples; stops = [(t, rgb)].
 
     Segments are half-open except the last. With closed segments a shared stop
-    belongs to both neighbours and gets added twice, which put #FE B456 on the
+    belongs to both neighbours and gets added twice, which put #FEB456 on the
     mid-height ring instead of the declared #7F5A2B - exactly double it.
     """
-    w, h = size
-    ramp = np.zeros((h, 3), np.float64)
-    t = np.linspace(0.0, 1.0, h)[:, None]
+    out = np.zeros((n, 3), np.float64)
+    t = np.linspace(0.0, 1.0, n)[:, None]
     last = len(stops) - 2
     for i in range(len(stops) - 1):
         t0, c0 = stops[i]
         t1, c1 = stops[i + 1]
         u = np.clip((t - t0) / max(t1 - t0, 1e-9), 0.0, 1.0)
         band = (t >= t0) & ((t < t1) if i < last else (t <= t1))
-        ramp[band[:, 0]] = (np.array(c0) * (1 - u) + np.array(c1) * u)[band[:, 0]]
-    rows = np.repeat(ramp[:, None, :], w, axis=1)
+        out[band[:, 0]] = (np.array(c0) * (1 - u) + np.array(c1) * u)[band[:, 0]]
+    return out
+
+
+def _hgrad(size, stops):
+    """Opaque rect filled by a left->right colour ramp."""
+    w, h = size
+    cols = np.repeat(_ramp(w, stops)[None, :, :], h, axis=0)
+    return Image.fromarray(cols.clip(0, 255).astype(np.uint8), "RGB").convert("RGBA")
+
+
+def _vgrad_rounded(size, radius, stops):
+    """Rounded rect filled by a top->bottom colour ramp; stops = [(t, rgb)]."""
+    w, h = size
+    rows = np.repeat(_ramp(h, stops)[:, None, :], w, axis=1)
     img = Image.fromarray(rows.clip(0, 255).astype(np.uint8), "RGB").convert("RGBA")
     mask = Image.new("L", (w, h), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], radius=radius, fill=255)

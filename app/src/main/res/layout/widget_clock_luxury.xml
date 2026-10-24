@@ -26,12 +26,21 @@
         android:contentDescription="@null"
         android:src="@drawable/widget_bg_p100" />
 
+    <!-- The 10 dp ring is NOT a padding on this container. A child cannot step
+         out of its parent's padding - layout_marginLeft="-8.5dp" on the seam row
+         was tried and the launcher ignored it: on a clean post-reboot inflation
+         the lit row still spanned x 119..1100, exactly the content box, while the
+         mockup's seam runs on through the ring and dies only at the frame. So the
+         ring is pushed down to the two children that need it, and the seam row
+         is the one child that does not: it spans the housing, inset only by the
+         1.5 dp gold frame it must not paint over. -->
     <LinearLayout
         android:id="@+id/content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="10dp">
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp">
 
         <!-- ============ flip cards ============ -->
         <LinearLayout
@@ -40,7 +49,9 @@
             android:layout_height="0dp"
             android:layout_weight="62"
             android:orientation="horizontal"
-            android:baselineAligned="false">
+            android:baselineAligned="false"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp">
 
             <!-- hours card -->
             <FrameLayout
@@ -234,7 +245,57 @@
             </FrameLayout>
         </LinearLayout>
 
-        <!-- ============ weather strip ============ -->
+        <!-- ============ bevel between the two compartments ============
+          Audit point 2.3. A non-weighted child, the same mechanism
+          updated_text below already uses: it takes 7 dp out of the space the
+          62/38 pair shares, so the ratio itself is untouched and both
+          compartments lose their proportional cut.
+
+          The 6 dp is not decoration. In the mockup the lit bottom edge of a
+          card is at crop y 354-355 and the seam row is at 371-372, so the seam
+          starts 16 rows below the card with a cast shadow in between. The crop
+          has no dpi of its own - it is a drawing of a phone - so the only
+          honest conversion is by fraction of the body height: 16/526 = 3.04 %,
+          which on a widget placed 817 px tall is 24.9 px = 8.3 dp. Our centre
+          sits 6 dp + half a dp below the card = 7.5 dp, so the seam is 0.8 dp
+          high; at this thickness that is not measurable on the panel and it is
+          not worth a re-shoot. Laying the line against the cards instead would
+          read as a card outline, not as a seam in the housing.
+
+          This row is the only child of `content` that does not carry the 10 dp
+          ring, which is why the ring lives on the other children rather than on
+          `content` itself: a child cannot step out of its parent's padding. The
+          first version of this line sat inside a 10 dp padded container and
+          stopped dead at it - on the device 54.1 at x=119 against 8.4 at x=118,
+          a step in one pixel - while the mockup's seam carries on through the
+          ring and dies only at the frame (its lit row starts at crop x=14, two
+          columns in from the frame, and ends at 806). A machined seam does not
+          end in a step. The 1.5 dp margins are widget_bg_p100's frame band, so
+          the row reaches the frame without painting over it: measured after the
+          change the device row runs x=94..1126 at lum 54.1 at both ends, against
+          52.8..54.8 at the same place in the mockup, and every leaf node - both
+          cards, all four digit slots, the icon, every text - kept its exact
+          bounds, because the ring they were inset by is now applied one level
+          down instead of by the container.
+
+          Digit size does not move: fitCenter is bound by slot width, not
+          height (227/196 = 1.158 against 433/284 = 1.525 once the card is
+          13 px shorter), so the shorter card only changes where the pair is
+          centred.
+        -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginLeft="1.5dp"
+            android:layout_marginRight="1.5dp"
+            android:background="@drawable/widget_hairline"
+            android:orientation="vertical" />
+
+        <!-- ============ weather strip ============
+          paddingLeft 10dp restores the ring the content container used to
+          provide; paddingRight is 10 + the 6 dp this row already carried, so the
+          strip's right inset is unchanged. -->
         <LinearLayout
             android:id="@+id/weather_strip"
             android:layout_width="match_parent"
@@ -244,7 +305,8 @@
             android:gravity="center_vertical"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
-            android:paddingRight="6dp">
+            android:paddingLeft="10dp"
+            android:paddingRight="16dp">
 
             <LinearLayout
                 android:id="@+id/date_group"
