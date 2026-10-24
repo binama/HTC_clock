@@ -8,8 +8,15 @@ Android Home Screen Widget «HTC Sense Black & Gold» (flip clock) для POCO X
 
 ## Быстрый старт
 
+Собирать только через thermal guard и квоту CPU — на этом ноутбуке сборка в лоб
+уходила в аппаратное выключение на 100 °C (раздел «Термобезопасная сборка»
+в `STATUS.md`):
+
 ```bash
-./gradlew clean assembleDebug
+LOG_DIR=docs/review/thermal INTERVAL=1 STOP=85 RESUME=68 HARD=92 WATCH=$$ \
+  tools/thermal_guard.sh > docs/review/thermal/thermal_events.txt 2>&1 &
+systemd-run --user --scope -p CPUQuota=150% --nice=5 \
+  ./gradlew assembleDebug --max-workers=2
 adb install -r apk/app-debug.apk
 ```
 

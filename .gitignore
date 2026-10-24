@@ -41,3 +41,6 @@ proba.jpg
 scrin.jpg
 *ChatGPT*.png
 __pycache__/
+
+# Guard scratch state
+docs/review/thermal/thermal_state

@@ -8,6 +8,7 @@
 #
 #   tools/thermal_guard.sh                      # guard with defaults
 #   STOP=85 RESUME=75 tools/thermal_guard.sh    # custom thresholds
+#   WATCH=$$ tools/thermal_guard.sh &           # exit when the launcher dies
 #   tools/thermal_guard.sh --status             # last reading only
 set -uo pipefail
 
@@ -16,8 +17,9 @@ RESUME=${RESUME:-78}      # let it run again once below this
 HARD=${HARD:-95}          # kill the build outright, do not wait for the cut-off
 SSD_MAX=${SSD_MAX:-70}    # nvme composite warning trip (crit is ~95°C)
 INTERVAL=${INTERVAL:-2}
+WATCH=${WATCH:-}          # exit once this pid (the launcher) is gone
 PATTERN=${PATTERN:-'GradleDaemon|KotlinCompileDaemon|GradleWrapperMain|org\.gradle\.launcher'}
-LOG_DIR=${LOG_DIR:-docs/review/build}
+LOG_DIR=${LOG_DIR:-docs/review/thermal}
 LOG=${LOG:-$LOG_DIR/thermal_log.csv}
 STATE=${STATE:-$LOG_DIR/thermal_state}
 
@@ -96,14 +98,25 @@ PAUSED=0
 cleanup() {
   # A guard that dies must never leave a frozen build behind.
   [[ $PAUSED -eq 1 ]] && signal_tree CONT
-  trap - EXIT INT TERM
+  PAUSED=0
 }
-trap cleanup EXIT INT TERM
+# The handler has to exit explicitly: a trap that only runs commands leaves
+# the script running, and every guard started here survived its own SIGTERM
+# for ten minutes, sampling the chip it was supposed to be protecting.
+trap 'cleanup; exit 0' INT TERM
+trap cleanup EXIT
 
 readings
 mark START
 
 while :; do
+  # A guard orphaned by its launcher would keep sampling the sensor forever and
+  # could freeze a build nobody is waiting for any more.
+  if [[ -n "$WATCH" ]] && ! kill -0 "$WATCH" 2>/dev/null; then
+    mark LAUNCHER_GONE
+    exit 0
+  fi
+
   readings
   if [[ -z "${CPU_T:-}" ]]; then
     mark NO_SENSOR
@@ -138,8 +151,9 @@ while :; do
   fi
 
   printf '%s,%s,%s,%s\n' "$(date +%FT%T)" "$CPU_T" "${SSD_T:-0}" "$state" >> "$LOG"
-  # sleep+wait instead of bare sleep so SIGTERM runs the cleanup trap at once
-  # instead of after the current interval.
-  sleep "$INTERVAL" &
-  wait $!
+  # Bare sleep, not sleep+wait: wait returns early whenever the monitored build
+  # changes child state, and the loop then sampled ~3x faster than requested,
+  # spending the guard's own CPU on a hot chip. SIGTERM is handled within one
+  # interval, which at INTERVAL=1 is fast enough.
+  sleep "$INTERVAL"
 done
