@@ -2,6 +2,7 @@ package com.htcsense.blackgold.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -14,6 +15,7 @@ import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
 import com.htcsense.blackgold.design.ClockAssets
 import com.htcsense.blackgold.design.GoldPalette
+import com.htcsense.blackgold.receiver.TimeTickReceiver
 import com.htcsense.blackgold.receiver.WidgetClickReceiver
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
@@ -279,11 +281,26 @@ object WidgetRenderer {
         views.setOnClickPendingIntent(R.id.date_group, broadcast(context, ACTION_OPEN_CALENDAR))
         views.setOnClickPendingIntent(R.id.weather_icon, activityIntent(context))
         views.setOnClickPendingIntent(R.id.temp_text, activityIntent(context))
-        views.setOnClickPendingIntent(R.id.updated_text, broadcast(context, ACTION_REFRESH))
+        views.setOnClickPendingIntent(
+            R.id.updated_text,
+            broadcast(context, ACTION_REFRESH, TimeTickReceiver::class.java),
+        )
     }
 
-    private fun broadcast(context: Context, action: String): PendingIntent {
-        val intent = Intent(context, WidgetClickReceiver::class.java).setAction(action)
+    /**
+     * The refresh PendingIntent must name [TimeTickReceiver] itself.
+     *
+     * It used to go to [WidgetClickReceiver], whose `when` has no refresh branch,
+     * so the tap was delivered and thrown away and clock.md:187 «после ручного
+     * обновления» never happened. Declaring the action in the manifest filter of
+     * TimeTickReceiver does not help either: an explicit intent bypasses filters.
+     */
+    private fun broadcast(
+        context: Context,
+        action: String,
+        target: Class<out BroadcastReceiver> = WidgetClickReceiver::class.java,
+    ): PendingIntent {
+        val intent = Intent(context, target).setAction(action)
         return PendingIntent.getBroadcast(
             context,
             action.hashCode(),
