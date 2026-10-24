@@ -39,6 +39,12 @@ data class Settings(
     val showCity: Boolean = true,
     val showHighLow: Boolean = true,
     val showWeatherDesc: Boolean = true,
+    /**
+     * Split-flap transition when a digit changes (clock.md §5). Off by default:
+     * the same section forbids constant animation, and a transition nobody
+     * asked for costs the user a redraw they cannot turn off.
+     */
+    val flipAnimation: Boolean = false,
     /** Empty string means "follow the system locale". */
     val languageTag: String = "",
 ) {
@@ -117,6 +123,7 @@ class SettingsRepository(private val context: Context) {
         val SHOW_CITY = booleanPreferencesKey("show_city")
         val SHOW_HIGH_LOW = booleanPreferencesKey("show_high_low")
         val SHOW_DESC = booleanPreferencesKey("show_desc")
+        val FLIP_ANIM = booleanPreferencesKey("flip_anim")
         val LANGUAGE = stringPreferencesKey("language_tag")
     }
 
@@ -141,6 +148,7 @@ class SettingsRepository(private val context: Context) {
             showCity = p[Keys.SHOW_CITY] ?: true,
             showHighLow = p[Keys.SHOW_HIGH_LOW] ?: true,
             showWeatherDesc = p[Keys.SHOW_DESC] ?: true,
+            flipAnimation = p[Keys.FLIP_ANIM] ?: false,
             languageTag = p[Keys.LANGUAGE].orEmpty(),
         )
     }
@@ -156,6 +164,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setShowCity(v: Boolean) = put { it[Keys.SHOW_CITY] = v }
     suspend fun setShowHighLow(v: Boolean) = put { it[Keys.SHOW_HIGH_LOW] = v }
     suspend fun setShowWeatherDesc(v: Boolean) = put { it[Keys.SHOW_DESC] = v }
+    suspend fun setFlipAnimation(v: Boolean) = put { it[Keys.FLIP_ANIM] = v }
 
     /** Pass an empty tag to follow the system locale again. */
     suspend fun setLanguage(tag: String) = put { it[Keys.LANGUAGE] = tag }

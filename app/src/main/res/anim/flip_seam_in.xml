@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The other half of the pair: the new digit unfolds from the seam. Slower than
+  flip_seam_out and decelerating, because a real flap settles rather than stops;
+  the two together are ~260 ms once per minute, which is what clock.md §5 allows
+  ("не использовать постоянную анимацию").
+-->
+<scale xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="140"
+    android:fromXScale="1.0"
+    android:fromYScale="0.0"
+    android:interpolator="@android:anim/decelerate_interpolator"
+    android:pivotX="50%"
+    android:pivotY="50%"
+    android:toXScale="1.0"
+    android:toYScale="1.0" />

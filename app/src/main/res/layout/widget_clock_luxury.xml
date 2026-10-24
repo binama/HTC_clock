@@ -59,25 +59,55 @@
                     android:orientation="horizontal"
                     android:gravity="center">
 
-                    <ImageView
+                    <ViewFlipper
                         android:id="@+id/digit_h_tens"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
-                        android:adjustViewBounds="true"
-                        android:scaleType="fitCenter"
-                        android:contentDescription="@null"
-                        android:src="@drawable/digit_0_luxury" />
+                        android:inAnimation="@anim/flip_seam_in"
+                        android:outAnimation="@anim/flip_seam_out">
 
-                    <ImageView
+                        <ImageView
+                            android:id="@+id/digit_h_tens_a"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="@null"
+                            android:src="@drawable/digit_0_luxury" />
+
+                        <ImageView
+                            android:id="@+id/digit_h_tens_b"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="@null"
+                            android:src="@drawable/digit_0_luxury" />
+                    </ViewFlipper>
+
+                    <ViewFlipper
                         android:id="@+id/digit_h_ones"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
-                        android:adjustViewBounds="true"
-                        android:scaleType="fitCenter"
-                        android:contentDescription="@null"
-                        android:src="@drawable/digit_0_luxury" />
+                        android:inAnimation="@anim/flip_seam_in"
+                        android:outAnimation="@anim/flip_seam_out">
+
+                        <ImageView
+                            android:id="@+id/digit_h_ones_a"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="@null"
+                            android:src="@drawable/digit_0_luxury" />
+
+                        <ImageView
+                            android:id="@+id/digit_h_ones_b"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="@null"
+                            android:src="@drawable/digit_0_luxury" />
+                    </ViewFlipper>
                 </LinearLayout>
 
                 <!-- hinge barrels at both edges, on the seam -->
@@ -135,25 +165,55 @@
                     android:orientation="horizontal"
                     android:gravity="center">
 
-                    <ImageView
+                    <ViewFlipper
                         android:id="@+id/digit_m_tens"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
-                        android:adjustViewBounds="true"
-                        android:scaleType="fitCenter"
-                        android:contentDescription="@null"
-                        android:src="@drawable/digit_0_luxury" />
+                        android:inAnimation="@anim/flip_seam_in"
+                        android:outAnimation="@anim/flip_seam_out">
 
-                    <ImageView
+                        <ImageView
+                            android:id="@+id/digit_m_tens_a"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="@null"
+                            android:src="@drawable/digit_0_luxury" />
+
+                        <ImageView
+                            android:id="@+id/digit_m_tens_b"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="@null"
+                            android:src="@drawable/digit_0_luxury" />
+                    </ViewFlipper>
+
+                    <ViewFlipper
                         android:id="@+id/digit_m_ones"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
-                        android:adjustViewBounds="true"
-                        android:scaleType="fitCenter"
-                        android:contentDescription="@null"
-                        android:src="@drawable/digit_0_luxury" />
+                        android:inAnimation="@anim/flip_seam_in"
+                        android:outAnimation="@anim/flip_seam_out">
+
+                        <ImageView
+                            android:id="@+id/digit_m_ones_a"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="@null"
+                            android:src="@drawable/digit_0_luxury" />
+
+                        <ImageView
+                            android:id="@+id/digit_m_ones_b"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="@null"
+                            android:src="@drawable/digit_0_luxury" />
+                    </ViewFlipper>
                 </LinearLayout>
 
                 <ImageView

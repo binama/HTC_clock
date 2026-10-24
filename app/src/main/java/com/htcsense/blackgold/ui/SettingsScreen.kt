@@ -128,6 +128,13 @@ fun SettingsScreen(
             ) { scope.launch { repository.setTheme(it); repaint() } }
         }
         item {
+            ToggleRow(
+                title = stringResource(R.string.pref_flip_animation),
+                subtitle = stringResource(R.string.pref_flip_animation_summary),
+                checked = settings.flipAnimation,
+            ) { scope.launch { repository.setFlipAnimation(it); repaint() } }
+        }
+        item {
             SliderRow(
                 title = stringResource(R.string.pref_gold_intensity),
                 value = settings.goldIntensity,

@@ -17,12 +17,15 @@ import com.htcsense.blackgold.design.GoldPalette
 import com.htcsense.blackgold.receiver.WidgetClickReceiver
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
+import java.util.Calendar
 
 /**
  * Turns a [WidgetState] into a RemoteViews tree.
  *
- * Pure with respect to state: it reads no clock and performs no IO, so the
- * in-app preview and the real widget can share the same inputs.
+ * Reads no clock and performs no IO, so the in-app preview and the real widget
+ * can share the same inputs. The one exception is [appliedChild], which exists
+ * only so the split-flap transition fires once per minute rather than once per
+ * repaint; see the comment where it is used.
  */
 object WidgetRenderer {
 
@@ -31,14 +34,29 @@ object WidgetRenderer {
     const val ACTION_REFRESH = "com.htcsense.blackgold.action.REFRESH_WEATHER"
     const val ACTION_OPEN_APP = "com.htcsense.blackgold.action.OPEN_APP"
 
-    fun render(context: Context, state: WidgetState): RemoteViews {
+    /** Paints every instance with one RemoteViews; gets one shared parity slot. */
+    const val BATCH_WIDGET_ID = -1
+
+    /**
+     * Which flipper child each widget was last left showing.
+     *
+     * ViewAnimator.setDisplayedChild is a @RemotableViewMethod, which is what
+     * makes a RemoteViews transition possible at all - but it calls showOnly
+     * unconditionally, so handing it the index the flipper already has replays
+     * the animation. Without this map a weather refresh or a slider drag inside
+     * one minute would flip all four cards again, and clock.md §5 says no to
+     * constant animation.
+     */
+    private val appliedChild = java.util.concurrent.ConcurrentHashMap<Int, Int>()
+
+    fun render(context: Context, state: WidgetState, widgetId: Int = BATCH_WIDGET_ID): RemoteViews {
         // Two layouts share the same ids on purpose: the host inflates whatever
         // we hand it, so switching the resource is all it takes to swap the
         // whole composition when the user resizes the widget.
         val layout = if (state.isLuxury) R.layout.widget_clock_luxury else R.layout.widget_clock
         val views = RemoteViews(context.packageName, layout)
         try {
-            populate(context, views, state)
+            populate(context, views, state, widgetId)
         } catch (t: Throwable) {
             // Never let one bad value (weather, settings, formatting) leave the
             // host with an unpopulated view tree: that is what makes HyperOS
@@ -52,7 +70,12 @@ object WidgetRenderer {
         return views
     }
 
-    private fun populate(context: Context, views: RemoteViews, state: WidgetState) {
+    private fun populate(
+        context: Context,
+        views: RemoteViews,
+        state: WidgetState,
+        widgetId: Int,
+    ) {
         val s = state.settings
 
         // Background opacity: RemoteViews has no setAlpha, so swap drawable variants.
@@ -72,14 +95,42 @@ object WidgetRenderer {
         // costs an action instead of a third asset set.
         val bright = s.useBrightDigits
         val alpha = s.digitAlpha
-        views.setImageViewResource(R.id.digit_h_tens, ClockAssets.digit(s.theme, digits.hourTens, bright))
-        views.setImageViewResource(R.id.digit_h_ones, ClockAssets.digit(s.theme, digits.hourOnes, bright))
-        views.setImageViewResource(R.id.digit_m_tens, ClockAssets.digit(s.theme, digits.minuteTens, bright))
-        views.setImageViewResource(R.id.digit_m_ones, ClockAssets.digit(s.theme, digits.minuteOnes, bright))
-        views.setFloat(R.id.digit_h_tens, "setAlpha", alpha)
-        views.setFloat(R.id.digit_h_ones, "setAlpha", alpha)
-        views.setFloat(R.id.digit_m_tens, "setAlpha", alpha)
-        views.setFloat(R.id.digit_m_ones, "setAlpha", alpha)
+
+        // Each digit is a ViewFlipper holding two copies of the ImageView, and
+        // the parity of the minute decides which copy gets the new metal. The
+        // copy being left behind still holds the previous minute, so the
+        // out-animation carries away the digit that is actually going - that is
+        // the whole trick, and the reason there are two children rather than one.
+        //
+        // With the transition off, parity is pinned to child 0, the second child
+        // is never written and no setDisplayedChild is ever sent, so the default
+        // setting costs what it cost before the flippers existed.
+        val child = if (s.flipAnimation) state.calendar.get(Calendar.MINUTE) % 2 else 0
+        val flipper = intArrayOf(R.id.digit_h_tens, R.id.digit_h_ones, R.id.digit_m_tens, R.id.digit_m_ones)
+        val slot = if (child == 0) {
+            intArrayOf(R.id.digit_h_tens_a, R.id.digit_h_ones_a, R.id.digit_m_tens_a, R.id.digit_m_ones_a)
+        } else {
+            intArrayOf(R.id.digit_h_tens_b, R.id.digit_h_ones_b, R.id.digit_m_tens_b, R.id.digit_m_ones_b)
+        }
+        val metal = intArrayOf(
+            ClockAssets.digit(s.theme, digits.hourTens, bright),
+            ClockAssets.digit(s.theme, digits.hourOnes, bright),
+            ClockAssets.digit(s.theme, digits.minuteTens, bright),
+            ClockAssets.digit(s.theme, digits.minuteOnes, bright),
+        )
+        for (i in slot.indices) {
+            views.setImageViewResource(slot[i], metal[i])
+            views.setFloat(flipper[i], "setAlpha", alpha)
+        }
+
+        // Only switch when the parity actually moved. A null previous value is
+        // the first paint of this widget: the flipper is already on child 0 and
+        // the layout default already shows the right digit, so flipping now
+        // would animate a change that did not happen.
+        val previous = appliedChild.put(widgetId, child)
+        if (previous != null && previous != child) {
+            for (id in flipper) views.setInt(id, "setDisplayedChild", child)
+        }
 
         // Locale.getDefault() is not affected by createConfigurationContext, so read
         // the locale the resources were resolved with; otherwise a widget left in

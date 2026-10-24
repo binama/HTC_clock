@@ -57,6 +57,8 @@
     <string name="pref_units_celsius">Цельсий</string>
     <string name="pref_units_fahrenheit">Фаренгейт</string>
     <string name="pref_theme">Стиль</string>
+    <string name="pref_flip_animation">Переворот карточек</string>
+    <string name="pref_flip_animation_summary">Карточки поворачиваются через разрез, когда меняется минута. По умолчанию выключено.</string>
     <string name="pref_gold_intensity">Насыщенность золота</string>
     <string name="pref_brightness">Яркость</string>
     <string name="pref_background_alpha">Прозрачность фона</string>

@@ -66,7 +66,7 @@ object WidgetPusher {
                     options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0),
                 ),
             )
-            manager.updateAppWidget(id, WidgetRenderer.render(renderContext, state))
+            manager.updateAppWidget(id, WidgetRenderer.render(renderContext, state, id))
         }
         // Single shared paint path, so this is the one honest place to record
         // that the digits really were redrawn (WidgetUpdater uses it to tell a

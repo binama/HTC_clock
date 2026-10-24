@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Upper half of a split-flap card falling shut over the seam. The digit is one
+  view, so the flap is imitated by collapsing it onto the horizontal centre line
+  the card already draws, then letting the next digit unfold from that same line.
+  Paired with flip_seam_in; used as ViewFlipper android:outAnimation.
+-->
+<scale xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="120"
+    android:fromXScale="1.0"
+    android:fromYScale="1.0"
+    android:interpolator="@android:anim/accelerate_interpolator"
+    android:pivotX="50%"
+    android:pivotY="50%"
+    android:toXScale="1.0"
+    android:toYScale="0.0" />

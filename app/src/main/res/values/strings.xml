@@ -57,6 +57,8 @@
     <string name="pref_units_celsius">Celsius</string>
     <string name="pref_units_fahrenheit">Fahrenheit</string>
     <string name="pref_theme">Style</string>
+    <string name="pref_flip_animation">Flip transition</string>
+    <string name="pref_flip_animation_summary">The cards turn over at the seam when the minute changes. Off by default.</string>
     <string name="pref_gold_intensity">Gold intensity</string>
     <string name="pref_brightness">Brightness</string>
     <string name="pref_background_alpha">Background opacity</string>
