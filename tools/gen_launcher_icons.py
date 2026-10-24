@@ -1,11 +1,37 @@
 """Generate the launcher icon (mipmap, adaptive) and the widget picker preview."""
 import os
 
-from PIL import Image, ImageDraw
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+import seam_variants as sv
 
 RES = "app/src/main/res"
 DRAW = f"{RES}/drawable-nodpi"
 SS = 4
+FONT_PATH = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
+
+# ---- widget geometry, px @3x on the POCO X6 Pro (480 dpi) -------------------
+# Body from uiautomator: x=89..1130, y=165..979. The rest are the layout's own
+# numbers: padding 10dp, card marginEnd 10dp, weights 62/38, slot 227x446,
+# weather_icon 104dp, corner radius 20dp outside / 18.5dp inside.
+BODY_W, BODY_H = 1042, 815
+PAD = 30
+CARD_GAP = 30
+CARDS_W, WEATHER_W = 62, 38
+SLOT_W, SLOT_H = 227, 446
+ICON = 312
+PIVOT_W, PIVOT_H, PIVOT_MARGIN = 15, 54, 6      # 5dp x 18dp, inset 2dp
+R_OUT, R_IN = 60, 55.5
+
+# ---- colours, all read back out of the shipped resources -------------------
+HOUSING_TOP, HOUSING_MID, HOUSING_BOT = (0xDE, 0xC0, 0x8B), (0x7F, 0x5A, 0x2B), (0xBF, 0x9E, 0x5D)
+INNER_EDGE = (0x4A, 0x3A, 0x1E)      # @color/card_inner_edge
+PIVOT_BODY = (0x24, 0x22, 0x1E)      # @color/pivot_body
+GOLD_BORDER = (0xA8, 0x78, 0x38)     # @color/gold_border
+TEXT_PRIMARY = (0xF1, 0xEC, 0xE1)    # @color/text_primary
+TEXT_MUTED = (0x8A, 0x82, 0x78)      # @color/text_muted
+GOLD_LIGHT = (0xF2, 0xD5, 0x8A)      # @color/gold_light
 
 
 def glyph_layer(size, ring_scale=1.0):
@@ -61,61 +87,181 @@ def adaptive_background(size):
     return bg.resize((size, size), Image.LANCZOS)
 
 
-def widget_preview(width=500, height=250):
-    """The image shown in the launcher's widget picker."""
-    img = Image.new("RGBA", (width, height), (0, 0, 0, 255))
+def widget_preview(width=500, height=None):
+    """The image shown in the launcher's widget picker.
+
+    Rewritten because the previous version hand-typed its colours and geometry
+    and had drifted from the widget it was supposed to depict, on all four axes
+    that a preview is judged by:
+
+      - canvas 2:1, while the body on the POCO measures 1042x815 px = 1.28:1;
+      - cards 187x135 landscape, while a real card is 476x468 px @3x - close to
+        square, because it holds two PORTRAIT digit slots of 227x446;
+      - card face a flat #171611, which is the middle stop of the three-stop
+        gradient and also ignores card_face_texture, the opaque layer the app
+        actually draws (flip_card.xml layer 0.5, gravity=fill);
+      - housing edge #A87838, which is @color/gold_border - a real colour, but
+        not the frame: widget_bg_p100 gradients DEC08B -> 7F5A2B -> BF9E5D.
+
+    So every number below is either lifted from a shipped file or measured, and
+    the seam comes from seam_variants.VARIANTS["C_FINAL"], the same recipe that
+    produced flip_card.xml. What this still cannot claim is to be a screenshot:
+    the only faithful preview is a screencap of the running widget, and the POCO
+    is off the USB bus. Text follows the mockup (TUE, 16 APR / SINGAPORE / 24\u00b0),
+    and the "\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u043e" line is deliberately absent - the mockup has none.
+    """
+    s = width / BODY_W
+    if height is None:
+        height = round(BODY_H * s)
+    def px(v):
+        return max(1, int(round(v * s)))
+
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+
+    # ---- housing: gold gradient ring over a black face (widget_bg_p100) ----
+    ring = _vgrad_rounded((width, height), px(R_OUT),
+                          [(0.0, HOUSING_TOP), (0.5, HOUSING_MID), (1.0, HOUSING_BOT)])
+    img.alpha_composite(ring)
+    inset = px(R_OUT - R_IN)
+    face = _vgrad_rounded((width - 2 * inset, height - 2 * inset), px(R_IN),
+                          [(0.0, (0, 0, 0)), (1.0, (0, 0, 0))])
+    img.alpha_composite(face, (inset, inset))
+
+    # ---- geometry straight out of widget_clock_luxury.xml ------------------
+    content_x, content_y = px(PAD), px(PAD)
+    content_w, content_h = width - 2 * px(PAD), height - 2 * px(PAD)
+    cards_h = round(content_h * CARDS_W / (CARDS_W + WEATHER_W))
+    strip_h = content_h - cards_h
+    card_w = (content_w - px(CARD_GAP)) // 2
+    # The slot is uiautomator's own number, not a derivation: 227x446 px @3x.
+    slot_w, slot_h = px(SLOT_W), px(SLOT_H)
+
+    for i, pair in enumerate(("12", "34")):
+        x = content_x + i * (card_w + px(CARD_GAP))
+        img.alpha_composite(_card((card_w, cards_h), px(30)), (x, content_y))
+        for j, ch in enumerate(pair):
+            glyph = Image.open(f"{DRAW}/digit_{ch}_luxury.webp").convert("RGBA")
+            k = min(slot_w / glyph.width, slot_h / glyph.height)     # fitCenter
+            glyph = glyph.resize((max(1, int(glyph.width * k)), max(1, int(glyph.height * k))),
+                                 Image.LANCZOS)
+            cx = x + j * (card_w // 2) + (card_w // 2 - glyph.width) // 2
+            cy = content_y + (cards_h - glyph.height) // 2
+            img.alpha_composite(glyph, (cx, cy))
+        _pivots(img, (x, content_y, card_w, cards_h), px)
+
+    # ---- weather strip -----------------------------------------------------
+    wy = content_y + cards_h
     d = ImageDraw.Draw(img)
-    m = 18
-    d.rounded_rectangle(
-        [m, m, width - m, height - m],
-        radius=18,
-        fill=(0x00, 0x00, 0x00, 255),
-        outline=(0xA8, 0x78, 0x38, 255),
-        width=2,
-    )
+    d.text((content_x, wy + int(strip_h * 0.18)), "TUE, 16 APR", font=_font(px(45)),
+           fill=TEXT_PRIMARY + (255,))                          # date_text 15sp
+    d.text((content_x, wy + int(strip_h * 0.18) + px(56)), "SINGAPORE", font=_font(px(33)),
+           fill=TEXT_MUTED + (255,))                            # city_text 11sp
 
-    card_w = (width - 2 * m - 60 - 30) / 2
-    card_h = height * 0.54
-    y0 = m + 14
-    for i in range(2):
-        x0 = m + 14 + i * (card_w + 30)
-        d.rounded_rectangle(
-            [x0, y0, x0 + card_w, y0 + card_h],
-            radius=10,
-            fill=(0x17, 0x16, 0x11, 255),
-            outline=(0xA8, 0x78, 0x38, 255),
-            width=2,
-        )
-        ym = y0 + card_h / 2
-        d.rectangle([x0 + 3, ym - 1, x0 + card_w - 3, ym + 1], fill=(0x06, 0x05, 0x04, 255))
-        for px in (x0 + 10, x0 + card_w - 10):
-            d.ellipse([px - 3, ym - 9, px + 3, ym + 9], fill=(0x24, 0x22, 0x1E),
-                      outline=(0x8A, 0x6A, 0x34), width=1)
+    icon = Image.open(f"{DRAW}/ic_partly.webp").convert("RGBA")
+    # weather_icon is 104dp, but the strip is only 38 % of the content height, so
+    # the box is clamped the way the ImageView's own bounds clamp it on device.
+    side = min(px(ICON), strip_h - px(8))
+    icon = icon.resize((side, side), Image.LANCZOS)
+    img.alpha_composite(icon, (width // 2 - side // 2 + px(30), wy + (strip_h - side) // 2))
 
-    # Digits pulled from the generated assets so the preview is truthful.
-    card_hours_x = m + 14
-    slot_w = card_w / 2
-    for idx, ch in enumerate("1234"):
-        card = idx // 2
-        pos = idx % 2
-        digit = Image.open(f"{DRAW}/digit_{ch}_luxury.webp").convert("RGBA")
-        target_h = int(card_h * 0.78)
-        scale = target_h / digit.height
-        digit = digit.resize((int(digit.width * scale), target_h), Image.LANCZOS)
-        x = int(card_hours_x + card * (card_w + 30) + pos * slot_w + (slot_w - digit.width) / 2)
-        y = int(y0 + (card_h - target_h) / 2)
-        img.alpha_composite(digit, (int(x), int(y)))
+    right = width - content_x
+    # The mockup row is  temp | hairline | H/L stacked , all right-aligned, so the
+    # widths are measured rather than guessed - the first cut put H/L under the 42sp
+    # temperature and they collided.
+    f_hl, f_desc, f_temp = _font(px(36)), _font(px(30)), _font(px(126))
+    w_hl = max(_text_w(d, "H: 29\u00b0", f_hl), _text_w(d, "L: 17\u00b0", f_hl))
+    w_temp = _text_w(d, "24\u00b0", f_temp)
+    hl_x = right - w_hl                       # H/L block, right aligned
+    rule_x = hl_x - px(16)
+    temp_x = rule_x - px(16) - w_temp
+    top = wy + px(10)
+    d.text((temp_x, top - px(6)), "24\u00b0", font=f_temp, fill=GOLD_LIGHT + (255,))
+    d.line([(rule_x, top + px(16)), (rule_x, top + px(84))], fill=INNER_EDGE + (255,))
+    d.text((hl_x, top + px(14)), "H: 29\u00b0", font=f_hl, fill=TEXT_PRIMARY + (255,))
+    d.text((hl_x, top + px(58)), "L: 17\u00b0", font=f_hl, fill=TEXT_PRIMARY + (255,))
+    d.text((right - _text_w(d, "Partly cloudy", f_desc), wy + strip_h - px(44)),
+           "Partly cloudy", font=f_desc, fill=TEXT_PRIMARY + (255,))
+    return img
 
-    strip_y = y0 + card_h + 14
-    d.text((m + 16, strip_y), "TUE, 16 APR", fill=(0xF1, 0xEC, 0xE1))
-    d.text((m + 16, strip_y + 20), "BISHKEK", fill=(0xB9, 0x8A, 0x38))
 
-    icon = Image.open(f"{DRAW}/ic_partly.webp").convert("RGBA").resize((44, 44), Image.LANCZOS)
-    img.alpha_composite(icon, (int(width - m - 150), int(strip_y - 6)))
-    d.text((width - m - 96, strip_y + 2), "24\u00b0", fill=(0xE8, 0xBE, 0x76))
-    d.text((width - m - 96, strip_y + 30), "H: 29\u00b0  L: 17\u00b0", fill=(0x8A, 0x82, 0x78))
+def _text_w(draw, text, font):
+    b = draw.textbbox((0, 0), text, font=font)
+    return b[2] - b[0]
 
-    return img.convert("RGBA")
+
+def _font(size):
+    return ImageFont.truetype(FONT_PATH, size)
+
+
+def _vgrad_rounded(size, radius, stops):
+    """Rounded rect filled by a top->bottom colour ramp; stops = [(t, rgb)].
+
+    Segments are half-open except the last. With closed segments a shared stop
+    belongs to both neighbours and gets added twice, which put #FE B456 on the
+    mid-height ring instead of the declared #7F5A2B - exactly double it.
+    """
+    w, h = size
+    ramp = np.zeros((h, 3), np.float64)
+    t = np.linspace(0.0, 1.0, h)[:, None]
+    last = len(stops) - 2
+    for i in range(len(stops) - 1):
+        t0, c0 = stops[i]
+        t1, c1 = stops[i + 1]
+        u = np.clip((t - t0) / max(t1 - t0, 1e-9), 0.0, 1.0)
+        band = (t >= t0) & ((t < t1) if i < last else (t <= t1))
+        ramp[band[:, 0]] = (np.array(c0) * (1 - u) + np.array(c1) * u)[band[:, 0]]
+    rows = np.repeat(ramp[:, None, :], w, axis=1)
+    img = Image.fromarray(rows.clip(0, 255).astype(np.uint8), "RGB").convert("RGBA")
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], radius=radius, fill=255)
+    img.putalpha(mask)
+    return img
+
+
+def _seam_modulation(rows):
+    """The shipped seam as a per-row brightness ratio, from the C-final recipe.
+
+    seam_variants renders its card on the spec gradient, so dividing that column
+    by the gradient leaves the seam alone - a ratio that can be applied to
+    whatever face the app really draws, which is card_face_texture.
+    """
+    face = sv.face_column(sv.SLOT_H).astype(np.float64)
+    card = sv.render(**sv.VARIANTS["C_FINAL"])[:, 0, :].astype(np.float64)
+    ratio = card / np.maximum(face, 1e-6)
+    x = np.linspace(0, len(ratio) - 1, rows)
+    return np.stack([np.interp(x, np.arange(len(ratio)), ratio[:, c]) for c in range(3)], 1)
+
+
+def _pivots(img, box, px):
+    """The two hinge barrels that sit on the seam at both card edges.
+
+    flip_pivot is a 5x18 dp oval, @color/pivot_body with a 1dp @color/gold_border
+    stroke, inset 2 dp from the edge and centred vertically. They are overlay
+    children of the card, so they draw over the digits.
+    """
+    x, y, w, h = box
+    pw, ph = px(PIVOT_W), px(PIVOT_H)
+    d = ImageDraw.Draw(img)
+    for left in (True, False):
+        px0 = x + px(PIVOT_MARGIN) if left else x + w - px(PIVOT_MARGIN) - pw
+        top = y + (h - ph) // 2
+        d.ellipse([px0, top, px0 + pw, top + ph], fill=PIVOT_BODY + (255,),
+                  outline=GOLD_BORDER + (255,), width=max(1, px(3)))
+
+
+def _card(size, radius):
+    """One flip card: the shipped texture, its inner edge, then the seam."""
+    w, h = size
+    tex = Image.open(f"{DRAW}/card_face_texture.png").convert("RGBA").resize((w, h), Image.LANCZOS)
+    a = np.asarray(tex).astype(np.float64)
+    a[:, :, :3] *= _seam_modulation(h)[:, None, :]
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], radius=radius, fill=255)
+    img.putalpha(mask)
+    ImageDraw.Draw(img).rounded_rectangle([0, 0, w - 1, h - 1], radius=radius,
+                                          outline=INNER_EDGE + (255,), width=max(1, radius // 10))
+    return img
 
 
 def main():
