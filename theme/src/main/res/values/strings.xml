@@ -52,6 +52,7 @@
     <string name="role_hero">Hero</string>
     <string name="role_accent">Accent</string>
     <string name="role_amoled">AMOLED</string>
+    <string name="role_tech">Tech</string>
     <string name="role_extra">Extra</string>
 
     <!-- Catalogue -->
@@ -89,15 +90,17 @@
 
     <!-- Presets -->
     <string name="presets_title">Presets</string>
-    <string name="presets_subtitle">Three ready-made choices. Each one opens the same confirmation before anything changes.</string>
-    <string name="presets_why">Why these three</string>
-    <string name="presets_why_body">Hero is the piece you look at, accent is the one that moves, and the AMOLED option is the quietest for a screen that is on all day. The other five are in the catalogue when you want them.</string>
+    <string name="presets_subtitle">Four ready-made choices. Each one opens the same confirmation before anything changes.</string>
+    <string name="presets_why">Why these four</string>
+    <string name="presets_why_body">Hero is the piece you look at, accent is the one that moves, the AMOLED option is the quietest for a screen that is on all day, and Tech is the strict geometric one. The other four are in the catalogue when you want them.</string>
     <string name="preset_luxury_title">Luxury</string>
     <string name="preset_luxury_body">The richest piece in the set. Tuned to sit under the clock widget without competing with the digits.</string>
     <string name="preset_flow_title">Flow</string>
     <string name="preset_flow_body">The dynamic one. Large warped ribbons rather than texture, so it still reads as black from a distance.</string>
     <string name="preset_carbon_title">Carbon AMOLED</string>
     <string name="preset_carbon_body">The calm default. Almost no luminance, so an OLED panel keeps the pixels that are meant to be off, off.</string>
+    <string name="preset_tech_title">Black Gold Tech</string>
+    <string name="preset_tech_body">The strict one: thin gold lines and hard angles instead of texture. Only three percent of its pixels carry gold, where Luxury has twenty, so the geometry reads before the metal does.</string>
 
     <!-- Icon pack -->
     <string name="iconpack_title">Icon pack</string>

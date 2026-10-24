@@ -96,6 +96,26 @@
                     android:layout_marginRight="2dp"
                     android:src="@drawable/flip_pivot"
                     android:contentDescription="@null" />
+
+                <!--
+                  12-hour marker. An overlay child of the hour card, so it moves
+                  no weight, margin or digit: the digits are centred and fill
+                  63% of the card height, which leaves this corner free. Gone in
+                  24-hour mode, which is what WidgetRenderer decides.
+                -->
+                <TextView
+                    android:id="@+id/ampm_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|right"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginRight="8dp"
+                    android:maxLines="1"
+                    android:textSize="11sp"
+                    android:letterSpacing="0.08"
+                    android:textColor="@color/gold_light"
+                    android:visibility="gone"
+                    android:contentDescription="@null" />
             </FrameLayout>
 
             <!-- minutes card -->

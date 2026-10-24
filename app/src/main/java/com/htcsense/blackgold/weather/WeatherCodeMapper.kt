@@ -16,10 +16,28 @@ object WeatherCodeMapper {
 
     data class Style(val iconRes: Int, val descriptionRes: Int)
 
+    /**
+     * `isDay` used to gate only the description, so a clear night rendered the
+     * noon sun. Spec section 8 asks for two night icons and exactly two exist,
+     * so they cover codes 0..2 - the clear/partly family. Rain, snow and thunder
+     * keep their day icon: inventing a night glyph for them is not in the spec
+     * and would leave the set inconsistent.
+     */
     fun style(code: Int, isDay: Boolean): Style = when (code) {
-        0 -> Style(R.drawable.ic_clear, if (isDay) R.string.weather_clear else R.string.weather_clear_night)
-        1 -> Style(R.drawable.ic_partly, if (isDay) R.string.weather_mostly_clear else R.string.weather_mostly_clear_night)
-        2 -> Style(R.drawable.ic_partly, if (isDay) R.string.weather_partly_cloudy else R.string.weather_cloudy_night)
+        0 -> Style(
+            if (isDay) R.drawable.ic_clear else R.drawable.ic_clear_night,
+            if (isDay) R.string.weather_clear else R.string.weather_clear_night,
+        )
+        // "Mostly clear" at night reads as a clear sky, which is what its own
+        // night string already says.
+        1 -> Style(
+            if (isDay) R.drawable.ic_partly else R.drawable.ic_clear_night,
+            if (isDay) R.string.weather_mostly_clear else R.string.weather_mostly_clear_night,
+        )
+        2 -> Style(
+            if (isDay) R.drawable.ic_partly else R.drawable.ic_partly_night,
+            if (isDay) R.string.weather_partly_cloudy else R.string.weather_cloudy_night,
+        )
         3 -> Style(R.drawable.ic_overcast, R.string.weather_overcast)
 
         45, 48 -> Style(R.drawable.ic_fog, R.string.weather_fog)

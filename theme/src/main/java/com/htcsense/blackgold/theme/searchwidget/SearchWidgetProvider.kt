@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import com.htcsense.blackgold.theme.R
+import com.htcsense.blackgold.theme.catalog.LauncherSupport
 
 /**
  * Black & Gold search widget.
@@ -23,6 +24,21 @@ import com.htcsense.blackgold.theme.R
  * the clock side, so it is not repeated here.
  */
 class SearchWidgetProvider : AppWidgetProvider() {
+
+    /**
+     * The launcher tells us the icon pack changed.
+     *
+     * `org.adw.launcher.THEMES` is declared on this receiver in the manifest, but
+     * the base AppWidgetProvider dispatches only on the appwidget actions and
+     * silently drops anything else, so [refresh] had no caller and a placed
+     * search pill could keep the views of a theme that had already been replaced.
+     * Handled here rather than in the activity: the activity is what a launcher
+     * opens to *pick* a pack, this is what it broadcasts once the pack is on.
+     */
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == LauncherSupport.ACTION_ICON_PACK) refresh(context)
+        super.onReceive(context, intent)
+    }
 
     override fun onUpdate(
         context: Context,

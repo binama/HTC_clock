@@ -82,9 +82,17 @@ object GoldPalette {
         return (aa shl 24) or (r shl 16) or (g shl 8) or bl
     }
 
-    /** Scale a colour's brightness, used by the gold-intensity setting. */
+    /**
+     * Scale a colour's brightness, used by the gold-intensity and brightness
+     * settings.
+     *
+     * The clamp is the real range of the product of the two sliders - intensity
+     * 0.5..1.5 times brightness 0.4..1.4 - and not a round number. With the old
+     * 0.4..1.6 bounds both ends of both sliders were dead: dragging intensity
+     * down to 0.5 and brightness to 0.4 asked for 0.2 and got 0.4.
+     */
     fun scaleBrightness(color: Int, factor: Float): Int {
-        val k = factor.coerceIn(0.4f, 1.6f)
+        val k = factor.coerceIn(0.2f, 2.1f)
         val r = (((color ushr 16) and 0xFF) * k).toInt().coerceIn(0, 255)
         val g = (((color ushr 8) and 0xFF) * k).toInt().coerceIn(0, 255)
         val b = ((color and 0xFF) * k).toInt().coerceIn(0, 255)

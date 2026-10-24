@@ -5,6 +5,10 @@
   (city, temperature, high/low and description all present at once) can be
   checked on a real launcher without waiting for a live weather response.
 
+  NIGHT and 12H are separate actions because neither state can be summoned on
+  demand: the night icons only exist while the sun is down, and the test phone is
+  set to 24-hour time, so the AM/PM marker would never be seen otherwise.
+
   The production widget keeps its offline fallback untouched.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -15,6 +19,8 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="com.htcsense.blackgold.debug.SAMPLE_WEATHER" />
+                <action android:name="com.htcsense.blackgold.debug.SAMPLE_WEATHER_NIGHT" />
+                <action android:name="com.htcsense.blackgold.debug.SAMPLE_WEATHER_12H" />
                 <action android:name="com.htcsense.blackgold.debug.CLEAR_SAMPLE" />
             </intent-filter>
         </receiver>

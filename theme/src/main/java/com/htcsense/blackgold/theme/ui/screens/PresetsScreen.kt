@@ -39,7 +39,7 @@ import com.htcsense.blackgold.theme.ui.components.SectionLabel
 import com.htcsense.blackgold.theme.ui.components.Tag
 
 /**
- * The three presets.
+ * The four presets.
  *
  * Each one is a wallpaper with a reason attached, which is what makes it a
  * preset rather than a shortcut. Picking any of them opens the same detail

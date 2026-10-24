@@ -56,11 +56,11 @@ import com.htcsense.blackgold.theme.ui.components.Tag
 /**
  * The catalogue.
  *
- * Two lists, in this order on purpose. The shortlist is the three wallpapers
- * that carry a role - hero, accent, AMOLED - because eight choices at once is
- * how a user ends up picking nothing. The full grid below it is still the whole
- * approved set, one tap away, with the wallpaper the phone is currently showing
- * marked rather than hidden.
+ * Two lists, in this order on purpose. The shortlist is the four wallpapers
+ * that carry a role - hero, accent, AMOLED, tech - because eight choices at once
+ * is how a user ends up picking nothing. The full grid below it is still the
+ * whole approved set, one tap away, with the wallpaper the phone is currently
+ * showing marked rather than hidden.
  *
  * Thumbnails keep the 1220x2712 aspect rather than being cropped to squares: a
  * square crop hides exactly the top safe zone the clock widget sits in, which is

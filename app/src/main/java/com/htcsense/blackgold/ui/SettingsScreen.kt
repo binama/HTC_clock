@@ -131,14 +131,14 @@ fun SettingsScreen(
                 title = stringResource(R.string.pref_gold_intensity),
                 value = settings.goldIntensity,
                 range = 0.5f..1.5f,
-            ) { scope.launch { repository.setGoldIntensity(it) } }
+            ) { scope.launch { repository.setGoldIntensity(it); repaint() } }
         }
         item {
             SliderRow(
                 title = stringResource(R.string.pref_brightness),
                 value = settings.brightness,
                 range = 0.4f..1.4f,
-            ) { scope.launch { repository.setBrightness(it) } }
+            ) { scope.launch { repository.setBrightness(it); repaint() } }
         }
         item {
             SliderRow(

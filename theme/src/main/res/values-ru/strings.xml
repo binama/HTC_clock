@@ -53,6 +53,7 @@
     <string name="role_hero">Hero</string>
     <string name="role_accent">Акцент</string>
     <string name="role_amoled">AMOLED</string>
+    <string name="role_tech">Техно</string>
     <string name="role_extra">Доп.</string>
 
     <!-- Каталог -->
@@ -90,15 +91,17 @@
 
     <!-- Пресеты -->
     <string name="presets_title">Пресеты</string>
-    <string name="presets_subtitle">Три готовых выбора. Каждый всё равно проходит через подтверждение.</string>
-    <string name="presets_why">Почему именно эти три</string>
-    <string name="presets_why_body">Hero — то, на что смотрят, акцент — то, что двигается, AMOLED — самый спокойный для экрана, который включён весь день. Остальные пять лежат в каталоге.</string>
+    <string name="presets_subtitle">Четыре готовых выбора. Каждый всё равно проходит через подтверждение.</string>
+    <string name="presets_why">Почему именно эти четыре</string>
+    <string name="presets_why_body">Hero — то, на что смотрят, акцент — то, что двигается, AMOLED — самый спокойный для экрана, который включён весь день, а Техно — самый строгий, из линий и углов. Остальные четыре лежат в каталоге.</string>
     <string name="preset_luxury_title">Luxury</string>
     <string name="preset_luxury_body">Самая насыщенная в наборе. Настроена так, чтобы не спорить с цифрами виджета.</string>
     <string name="preset_flow_title">Flow</string>
     <string name="preset_flow_body">Динамичный вариант. Крупные ленты вместо текстуры, поэтому издалека он всё равно читается как чёрный.</string>
     <string name="preset_carbon_title">Carbon AMOLED</string>
     <string name="preset_carbon_body">Спокойный вариант по умолчанию. Почти без яркости, поэтому OLED-панель гасит пиксели, которые должны быть выключены.</string>
+    <string name="preset_tech_title">Black Gold Tech</string>
+    <string name="preset_tech_body">Строгий вариант: тонкие золотые линии и жёсткие углы вместо текстуры. Золото здесь всего на трёх процентах пикселей, против двадцати у Luxury, — поэтому сначала читается геометрия, а потом металл.</string>
 
     <!-- Icon pack -->
     <string name="iconpack_title">Icon pack</string>

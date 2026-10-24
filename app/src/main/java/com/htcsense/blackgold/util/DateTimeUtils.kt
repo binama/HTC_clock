@@ -58,6 +58,20 @@ object DateTimeUtils {
 
     enum class AM_PM { AM, PM }
 
+    /**
+     * Marker text for [Digits.ampm] in the locale being rendered, or null in
+     * 24-hour mode.
+     *
+     * Taken from [DateFormatSymbols] for the same reason the date line is: a
+     * hardcoded "AM"/"PM" would be a per-language code path, and upper-casing a
+     * literal is exactly the Turkish dotted-i mistake this file exists to avoid.
+     */
+    fun ampmLabel(ampm: AM_PM?, locale: Locale = Locale.getDefault()): String? =
+        ampm?.let {
+            DateFormatSymbols.getInstance(locale).amPmStrings.getOrNull(it.ordinal)
+                ?.uppercase(locale)
+        }
+
     data class Digits(
         val hourTens: Int,
         val hourOnes: Int,

@@ -57,7 +57,12 @@ fun WidgetPreview(
     modifier: Modifier = Modifier,
 ) {
     val digits = DateTimeUtils.timeDigits(calendar, settings.use24Hour)
-    val gold = Color(GoldPalette.scaleBrightness(GoldPalette.GOLD, settings.goldIntensity * settings.brightness))
+    // Same scale WidgetRenderer applies: intensity and brightness multiply into
+    // one factor, and temp/AM-PM share the gold_light the widget paints with.
+    val goldFactor = (settings.goldIntensity * settings.brightness).coerceIn(0.55f, 1.3f)
+    val gold = Color(GoldPalette.scaleBrightness(GoldPalette.GOLD_LIGHT, goldFactor))
+    val goldDim = Color(GoldPalette.scaleBrightness(GoldPalette.GOLD_DIM, goldFactor))
+    val ampm = DateTimeUtils.ampmLabel(digits.ampm)
 
     BoxWithConstraints(
         modifier = modifier
@@ -84,7 +89,7 @@ fun WidgetPreview(
                     .weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                FlipCard(digits.hourTens, digits.hourOnes, settings.theme, Modifier.weight(1f))
+                FlipCard(digits.hourTens, digits.hourOnes, settings.theme, Modifier.weight(1f), ampm, gold)
                 FlipCard(digits.minuteTens, digits.minuteOnes, settings.theme, Modifier.weight(1f))
             }
 
@@ -111,7 +116,7 @@ fun WidgetPreview(
                         TextGold(
                             text = city,
                             size = 11.sp,
-                            color = Color(GoldPalette.GOLD_DIM),
+                            color = goldDim,
                             letterSpacing = 1.2.sp,
                         )
                     }
@@ -131,14 +136,18 @@ fun WidgetPreview(
                 Column(horizontalAlignment = Alignment.End) {
                     if (weather != null) {
                         TextGold(
-                            text = stringResource(R.string.temp_value, settings.temperature(weather.temperatureC)),
+                            text = stringResource(
+                                if (settings.useFahrenheit) R.string.temp_value_f else R.string.temp_value,
+                                settings.temperature(weather.temperatureC),
+                            ),
                             size = 22.sp,
                             color = gold,
                             fontWeight = FontWeight.Bold,
                         )
+                        val unit = if (settings.useFahrenheit) "°F" else "°"
                         val highLow = buildList {
-                            weather.highC?.let { add(stringResource(R.string.high_value, "${settings.temperature(it)}°")) }
-                            weather.lowC?.let { add(stringResource(R.string.low_value, "${settings.temperature(it)}°")) }
+                            weather.highC?.let { add(stringResource(R.string.high_value, "${settings.temperature(it)}$unit")) }
+                            weather.lowC?.let { add(stringResource(R.string.low_value, "${settings.temperature(it)}$unit")) }
                         }.joinToString("   ")
                         if (settings.showHighLow && !isShort && !isNarrow && highLow.isNotEmpty()) {
                             TextGold(highLow, 10.sp, Color(GoldPalette.TEXT_MUTED))
@@ -165,6 +174,8 @@ private fun FlipCard(
     ones: Int,
     theme: WidgetTheme,
     modifier: Modifier = Modifier,
+    ampm: String? = null,
+    ampmColor: Color = Color(GoldPalette.GOLD_LIGHT),
 ) {
     Box(
         modifier = modifier
@@ -205,6 +216,19 @@ private fun FlipCard(
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(GoldPalette.CARD_SEAM_HIGHLIGHT)))
             Spacer(Modifier.weight(1f))
         }
+
+        // 12-hour marker, an overlay child of the hour card exactly like
+        // @+id/ampm_text in widget_clock_luxury.xml: no weight, no margin on the
+        // digits, and the digits' 63% height leaves this corner free.
+        if (ampm != null) {
+            TextGold(
+                text = ampm,
+                size = 11.sp,
+                color = ampmColor,
+                letterSpacing = 1.2.sp,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 8.dp),
+            )
+        }
     }
 }
 
@@ -239,6 +263,7 @@ private fun TextGold(
     color: Color,
     fontWeight: FontWeight = FontWeight.Normal,
     letterSpacing: androidx.compose.ui.unit.TextUnit = 0.sp,
+    modifier: Modifier = Modifier,
 ) {
     androidx.compose.material3.Text(
         text = text,
@@ -247,6 +272,7 @@ private fun TextGold(
         fontWeight = fontWeight,
         letterSpacing = letterSpacing,
         maxLines = 1,
+        modifier = modifier,
     )
 }
 

@@ -13,6 +13,7 @@ import com.htcsense.blackgold.R
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
 import com.htcsense.blackgold.design.ClockAssets
+import com.htcsense.blackgold.design.GoldPalette
 import com.htcsense.blackgold.receiver.WidgetClickReceiver
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
@@ -77,6 +78,16 @@ object WidgetRenderer {
         views.setTextViewText(R.id.date_text, DateTimeUtils.dateLine(state.calendar, locale))
         views.setViewVisibility(R.id.date_text, if (state.showDate) View.VISIBLE else View.GONE)
 
+        // 12-hour mode has to say which half of the day it means. The flag was
+        // computed in DateTimeUtils and read by nobody, so the widget printed
+        // "1" for 13:00 and left the user to guess.
+        val ampmLabel = DateTimeUtils.ampmLabel(digits.ampm, locale)
+        views.setTextViewText(R.id.ampm_text, ampmLabel.orEmpty())
+        views.setViewVisibility(
+            R.id.ampm_text,
+            if (ampmLabel == null) View.GONE else View.VISIBLE,
+        )
+
         val city = state.weather?.cityName?.takeIf { it.isNotBlank() }
             ?: s.city?.shortName.orEmpty()
         views.setTextViewText(
@@ -90,6 +101,33 @@ object WidgetRenderer {
         views.setViewVisibility(
             R.id.city_text,
             if (state.showCity && state.isLuxury) View.VISIBLE else View.GONE,
+        )
+
+        // Gold intensity and brightness reach the home screen here. Both sliders
+        // multiply into one scale, applied to the three gold texts; the digits
+        // themselves are pre-rendered metal and are swapped as a set instead
+        // (ClockAssets.digit), because RemoteViews has no tint that could keep a
+        // gradient. The cream date and the grey secondary lines are not gold and
+        // stay put, which is what keeps "a little gold, used as an accent" true
+        // at every setting.
+        //
+        // The two sliders can multiply from 0.2 to 2.1. Multiplying #F2D58A by 2.1
+        // saturates every channel to 255, so the temperature would turn white - a
+        // different colour, not a brighter gold - and by 0.2 it lands on (48,42,27),
+        // which is invisible on the card. The text scale therefore stops at both
+        // ends, and the headroom beyond it belongs to the digit sets.
+        val goldFactor = (s.goldIntensity * s.brightness).coerceIn(0.55f, 1.3f)
+        views.setTextColor(
+            R.id.city_text,
+            GoldPalette.scaleBrightness(context.getColor(R.color.gold_dim), goldFactor),
+        )
+        views.setTextColor(
+            R.id.temp_text,
+            GoldPalette.scaleBrightness(context.getColor(R.color.gold_light), goldFactor),
+        )
+        views.setTextColor(
+            R.id.ampm_text,
+            GoldPalette.scaleBrightness(context.getColor(R.color.gold_light), goldFactor),
         )
 
         renderWeather(context, views, state)

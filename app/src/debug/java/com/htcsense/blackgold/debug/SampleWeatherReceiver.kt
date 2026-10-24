@@ -10,7 +10,6 @@ import com.htcsense.blackgold.data.Weather
 import com.htcsense.blackgold.widget.ClockWidgetProvider
 import com.htcsense.blackgold.widget.WidgetRenderer
 import com.htcsense.blackgold.widget.WidgetState
-import com.htcsense.blackgold.util.DateTimeUtils
 import java.util.Calendar
 
 /**
@@ -22,6 +21,11 @@ import java.util.Calendar
  * offline fallback can never show, so without this the composition would only
  * ever be reviewed in its empty state.
  *
+ * Three samples, because three states are unreachable from the live feed on
+ * demand: the day weather, the night weather (the night icons only exist while
+ * the sun is down) and 12-hour mode (the phone under test is set to 24-hour, so
+ * the AM/PM marker would never be exercised otherwise).
+ *
  * Nothing here changes production behaviour: the release build has no receiver
  * for these actions and the real widget keeps reading its own repository.
  */
@@ -32,16 +36,23 @@ class SampleWeatherReceiver : BroadcastReceiver() {
         val ids = manager.getAppWidgetIds(ComponentName(context, ClockWidgetProvider::class.java))
         if (ids.isEmpty()) return
 
-        val filled = intent.action == ACTION_SAMPLE
-        val graph = context.applicationContext
+        val action = intent.action
+        val night = action == ACTION_SAMPLE_NIGHT
+        val twelveHour = action == ACTION_SAMPLE_12H
+        // Anything else, CLEAR_SAMPLE included, paints the empty state.
+        val filled = action == ACTION_SAMPLE || night || twelveHour
 
         for (id in ids) {
             val options = manager.getAppWidgetOptions(id)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
             val state = WidgetState(
-                settings = Settings(),
-                weather = if (filled) SAMPLE else null,
+                settings = if (twelveHour) TWELVE_HOUR_SETTINGS else Settings(),
+                weather = when {
+                    night -> NIGHT_SAMPLE
+                    filled -> DAY_SAMPLE
+                    else -> null
+                },
                 calendar = Calendar.getInstance(),
                 minWidthPx = minWidth,
                 minHeightPx = minHeight,
@@ -53,11 +64,14 @@ class SampleWeatherReceiver : BroadcastReceiver() {
 
     private companion object {
         const val ACTION_SAMPLE = "com.htcsense.blackgold.debug.SAMPLE_WEATHER"
+        const val ACTION_SAMPLE_NIGHT = "com.htcsense.blackgold.debug.SAMPLE_WEATHER_NIGHT"
+        const val ACTION_SAMPLE_12H = "com.htcsense.blackgold.debug.SAMPLE_WEATHER_12H"
 
-        /** WMO 2 = partly cloudy, day. */
+        /** WMO 0 = clear sky, WMO 2 = partly cloudy. */
+        const val WMO_CLEAR = 0
         const val WMO_PARTLY_CLOUDY = 2
 
-        val SAMPLE = Weather(
+        val DAY_SAMPLE = Weather(
             temperatureC = 24.0,
             weatherCode = WMO_PARTLY_CLOUDY,
             isDay = true,
@@ -66,5 +80,13 @@ class SampleWeatherReceiver : BroadcastReceiver() {
             cityName = "БИШКЕК",
             fetchedAt = System.currentTimeMillis(),
         )
+
+        /** Same numbers, sun down: the night icon is the only thing that should move. */
+        val NIGHT_SAMPLE = DAY_SAMPLE.copy(
+            weatherCode = WMO_CLEAR,
+            isDay = false,
+        )
+
+        val TWELVE_HOUR_SETTINGS = Settings(use24Hour = false)
     }
 }

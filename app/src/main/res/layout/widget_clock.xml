@@ -96,6 +96,21 @@
                     android:layout_marginRight="2dp"
                     android:src="@drawable/flip_pivot"
                     android:contentDescription="@null" />
+                <!-- 12-hour marker, same id and same overlay rule as the
+                     Luxury layout: both share one populate() path. -->
+                <TextView
+                    android:id="@+id/ampm_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|right"
+                    android:layout_marginTop="5dp"
+                    android:layout_marginRight="7dp"
+                    android:maxLines="1"
+                    android:textSize="10sp"
+                    android:letterSpacing="0.08"
+                    android:textColor="@color/gold_light"
+                    android:visibility="gone"
+                    android:contentDescription="@null" />
             </FrameLayout>
 
             <!-- minutes card -->
