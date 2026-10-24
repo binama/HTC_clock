@@ -82,6 +82,8 @@ class WeatherRepository(context: Context) {
                     lowC = response.daily?.temperature_2m_min?.firstOrNull(),
                     cityName = city.shortName,
                     fetchedAt = System.currentTimeMillis(),
+                    sunriseAt = todayAt(response.daily?.sunrise),
+                    sunsetAt = todayAt(response.daily?.sunset),
                 )
                 persist(reading)
                 reading
@@ -144,12 +146,24 @@ class WeatherRepository(context: Context) {
             put("d", if (weather.isDay) 1 else 0)
             weather.highC?.let { put("hi", it) }
             weather.lowC?.let { put("lo", it) }
+            weather.sunriseAt?.let { put("sr", it) }
+            weather.sunsetAt?.let { put("ss", it) }
             put("n", weather.cityName)
             put("at", weather.fetchedAt)
         }
         prefs.edit().putString(KEY_PAYLOAD, json.toString()).apply()
         _state.value = weather
     }
+
+    /**
+     * First element of a daily array as epoch millis.
+     *
+     * `forecast_days=1`, so index 0 is the day being shown. The endpoint answers
+     * in seconds (see [WeatherApi.forecast] on why), and a missing value arrives
+     * as zero or null - both mean "no sun time", not midnight.
+     */
+    private fun todayAt(values: List<Long?>?): Long? =
+        values?.firstOrNull()?.takeIf { it != 0L }?.let { it * 1000L }
 
     private fun parse(json: JSONObject): Weather? {
         val temp = json.optDouble("t", Double.NaN)
@@ -160,6 +174,8 @@ class WeatherRepository(context: Context) {
             isDay = json.optInt("d", 1) == 1,
             highC = if (json.has("hi")) json.optDouble("hi") else null,
             lowC = if (json.has("lo")) json.optDouble("lo") else null,
+            sunriseAt = if (json.has("sr")) json.optLong("sr") else null,
+            sunsetAt = if (json.has("ss")) json.optLong("ss") else null,
             cityName = json.optString("n"),
             fetchedAt = json.optLong("at", System.currentTimeMillis()),
         )

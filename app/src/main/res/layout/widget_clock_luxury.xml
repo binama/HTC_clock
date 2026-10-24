@@ -343,6 +343,24 @@
                     android:letterSpacing="0.10"
                     android:ellipsize="end"
                     android:maxLines="1" />
+
+                <!-- Sunrise / sunset (clock.md §38). Gone unless the user turns
+                     it on, so the default composition stays the one the mockup
+                     pass was judged against. Same grey and size as the city
+                     line it sits under: a third line in this column, not a new
+                     element. -->
+                <TextView
+                    android:id="@+id/sun_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/widget_placeholder_sun"
+                    android:textColor="@color/text_muted"
+                    android:textSize="11sp"
+                    android:letterSpacing="0.10"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <ImageView

@@ -11,6 +11,7 @@
     <string name="widget_placeholder_temp">--°</string>
     <string name="widget_placeholder_high">H: --°</string>
     <string name="widget_placeholder_low">L: --°</string>
+    <string name="widget_placeholder_sun" translatable="false">↑ --:--  ↓ --:--</string>
     <string name="widget_no_weather">No data</string>
     <string name="widget_weather_pending">Weather pending</string>
     <string name="widget_refresh">Refresh weather</string>
@@ -67,6 +68,8 @@
     <string name="pref_show_city">Show city</string>
     <string name="pref_show_high_low">Show daily high / low</string>
     <string name="pref_show_weather_desc">Show weather description</string>
+    <string name="pref_show_sun">Show sunrise / sunset</string>
+    <string name="pref_show_sun_summary">Needs the tall widget size and a weather reading.</string>
     <string name="pref_auto_location">Use current location</string>
     <string name="pref_auto_location_desc">Falls back to the city below when permission is missing.</string>
     <string name="pref_city_search">Search a city</string>
@@ -134,4 +137,8 @@
     <string name="temp_value_f">%1$d°F</string>
     <string name="high_value">H: %1$s</string>
     <string name="low_value">L: %1$s</string>
+    <!-- Sunrise / sunset. Not translated on purpose: the arrows carry the
+         meaning, the two words they stand for are long in every language that
+         has them, and this row shares its width budget with the city line. -->
+    <string name="sun_values" translatable="false">↑ %1$s  ↓ %2$s</string>
 </resources>

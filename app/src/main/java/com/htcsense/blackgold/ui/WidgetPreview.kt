@@ -129,6 +129,21 @@ fun WidgetPreview(
                             letterSpacing = 1.2.sp,
                         )
                     }
+                    val sunrise = weather?.sunriseAt
+                    val sunset = weather?.sunsetAt
+                    if (settings.showSunTimes && !isShort && sunrise != null && sunset != null) {
+                        Spacer(Modifier.height(2.dp))
+                        TextGold(
+                            text = stringResource(
+                                R.string.sun_values,
+                                DateTimeUtils.timeLine(sunrise, settings.use24Hour),
+                                DateTimeUtils.timeLine(sunset, settings.use24Hour),
+                            ),
+                            size = 8.sp,
+                            color = Color(GoldPalette.TEXT_MUTED),
+                            letterSpacing = 1.2.sp,
+                        )
+                    }
                 }
 
                 val iconRes = weather?.let { WeatherCodeMapper.style(it.weatherCode, it.isDay).iconRes }

@@ -40,6 +40,12 @@ data class Settings(
     val showHighLow: Boolean = true,
     val showWeatherDesc: Boolean = true,
     /**
+     * Sunrise and sunset row (clock.md §38, V3). Off by default: the reference
+     * mockup has no such row, so the composition the mockup pass was judged
+     * against has to stay what a fresh install draws.
+     */
+    val showSunTimes: Boolean = false,
+    /**
      * Split-flap transition when a digit changes (clock.md §5). Off by default:
      * the same section forbids constant animation, and a transition nobody
      * asked for costs the user a redraw they cannot turn off.
@@ -123,6 +129,7 @@ class SettingsRepository(private val context: Context) {
         val SHOW_CITY = booleanPreferencesKey("show_city")
         val SHOW_HIGH_LOW = booleanPreferencesKey("show_high_low")
         val SHOW_DESC = booleanPreferencesKey("show_desc")
+        val SHOW_SUN = booleanPreferencesKey("show_sun")
         val FLIP_ANIM = booleanPreferencesKey("flip_anim")
         val LANGUAGE = stringPreferencesKey("language_tag")
     }
@@ -148,6 +155,7 @@ class SettingsRepository(private val context: Context) {
             showCity = p[Keys.SHOW_CITY] ?: true,
             showHighLow = p[Keys.SHOW_HIGH_LOW] ?: true,
             showWeatherDesc = p[Keys.SHOW_DESC] ?: true,
+            showSunTimes = p[Keys.SHOW_SUN] ?: false,
             flipAnimation = p[Keys.FLIP_ANIM] ?: false,
             languageTag = p[Keys.LANGUAGE].orEmpty(),
         )
@@ -164,6 +172,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setShowCity(v: Boolean) = put { it[Keys.SHOW_CITY] = v }
     suspend fun setShowHighLow(v: Boolean) = put { it[Keys.SHOW_HIGH_LOW] = v }
     suspend fun setShowWeatherDesc(v: Boolean) = put { it[Keys.SHOW_DESC] = v }
+    suspend fun setShowSunTimes(v: Boolean) = put { it[Keys.SHOW_SUN] = v }
     suspend fun setFlipAnimation(v: Boolean) = put { it[Keys.FLIP_ANIM] = v }
 
     /** Pass an empty tag to follow the system locale again. */

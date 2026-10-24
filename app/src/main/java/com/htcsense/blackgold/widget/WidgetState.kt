@@ -34,6 +34,15 @@ data class WidgetState(
     val showCity: Boolean get() = settings.showCity && !isShort
     val showDate: Boolean get() = settings.showDate
 
+    /**
+     * Sunrise/sunset row: needs the setting, room for a third line and a reading
+     * that carries both times. A cached reading from before sun times were
+     * fetched has neither, and half a row would look like a rendering fault.
+     */
+    val showSunTimes: Boolean
+        get() = settings.showSunTimes && !isShort &&
+            weather?.let { it.sunriseAt != null && it.sunsetAt != null } == true
+
     companion object {
         const val SHORT_HEIGHT_PX = 150
         const val NARROW_WIDTH_PX = 250

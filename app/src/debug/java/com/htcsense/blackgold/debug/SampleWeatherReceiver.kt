@@ -79,6 +79,10 @@ class SampleWeatherReceiver : BroadcastReceiver() {
             lowC = 17.0,
             cityName = "БИШКЕК",
             fetchedAt = System.currentTimeMillis(),
+            // Bishkek in mid-April, so the row is judged with real-looking times
+            // rather than a placeholder the eye cannot measure against.
+            sunriseAt = today(6, 12),
+            sunsetAt = today(19, 45),
         )
 
         /** Same numbers, sun down: the night icon is the only thing that should move. */
@@ -88,5 +92,14 @@ class SampleWeatherReceiver : BroadcastReceiver() {
         )
 
         val TWELVE_HOUR_SETTINGS = Settings(use24Hour = false)
+
+        /** Today at a wall-clock time, in the zone the widget renders in. */
+        private fun today(hour: Int, minute: Int): Long =
+            Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, hour)
+                set(Calendar.MINUTE, minute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
     }
 }

@@ -81,6 +81,24 @@ object DateTimeUtils {
     )
 
     /**
+     * A wall-clock time for an instant: "06:12", or "6:12" in 12-hour mode.
+     *
+     * Written from Calendar fields rather than a SimpleDateFormat because the
+     * format is the widget's own 24-hour setting, not the system's, and because
+     * the text is short enough that the two would otherwise disagree.
+     *
+     * No AM/PM marker: sunrise and sunset are the two moments that cannot be
+     * confused, and a marker would cost half the width of the row they live in.
+     */
+    fun timeLine(millis: Long, use24Hour: Boolean, locale: Locale = Locale.getDefault()): String {
+        val cal = Calendar.getInstance().apply { timeInMillis = millis }
+        val raw = cal.get(Calendar.HOUR_OF_DAY)
+        val hours = if (use24Hour) raw else ((raw + 11) % 12) + 1
+        val pattern = if (use24Hour) "%02d:%02d" else "%d:%02d"
+        return String.format(locale, pattern, hours, cal.get(Calendar.MINUTE))
+    }
+
+    /**
      * The next whole minute, used to schedule the next clock tick.
      * Returns absolute epoch millis.
      */

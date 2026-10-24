@@ -176,6 +176,26 @@ object WidgetRenderer {
             if (state.showCity && state.isLuxury) View.VISIBLE else View.GONE,
         )
 
+        // Sunrise and sunset - clock.md §38, the first of the V3 rows. Hidden
+        // unless the user asks and unless the reading carries both times, and
+        // Luxury-only for the same measured reason the city line is: the compact
+        // body clips a third row. The arrows need no translation, so the row
+        // reads the same in every language the widget speaks.
+        val sunriseAt = state.weather?.sunriseAt
+        val sunsetAt = state.weather?.sunsetAt
+        val showSun = state.showSunTimes && state.isLuxury && sunriseAt != null && sunsetAt != null
+        if (sunriseAt != null && sunsetAt != null) {
+            views.setTextViewText(
+                R.id.sun_text,
+                context.getString(
+                    R.string.sun_values,
+                    DateTimeUtils.timeLine(sunriseAt, s.use24Hour, locale),
+                    DateTimeUtils.timeLine(sunsetAt, s.use24Hour, locale),
+                ),
+            )
+        }
+        views.setViewVisibility(R.id.sun_text, if (showSun) View.VISIBLE else View.GONE)
+
         // Gold intensity and brightness reach the home screen here. Both sliders
         // multiply into one scale, applied to the gold texts; the digits
         // themselves are pre-rendered metal and are swapped as a set instead

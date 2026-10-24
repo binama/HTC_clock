@@ -14,6 +14,12 @@ import retrofit2.http.Query
  *
  * Only one call per refresh carries `current` + `daily` for a single day, which
  * keeps the response tiny and the data path cheap (spec section 7).
+ *
+ * `timeformat=unixtime` matters for the sun times: they are epoch seconds, so
+ * the app can compare them against `System.currentTimeMillis()` without
+ * carrying the location's UTC offset to the device. The default ISO-8601 form
+ * is a local wall-clock string with no zone, which would only be right if the
+ * phone and the city always agreed.
  */
 interface WeatherApi {
 
@@ -22,9 +28,10 @@ interface WeatherApi {
         @Query("latitude") latitude: Double,
         @Query("longitude") longitude: Double,
         @Query("current") current: String = "temperature_2m,weather_code,is_day",
-        @Query("daily") daily: String = "temperature_2m_max,temperature_2m_min",
+        @Query("daily") daily: String = "temperature_2m_max,temperature_2m_min,sunrise,sunset",
         @Query("timezone") timezone: String = "auto",
         @Query("forecast_days") forecastDays: Int = 1,
+        @Query("timeformat") timeFormat: String = "unixtime",
     ): ForecastResponse
 }
 

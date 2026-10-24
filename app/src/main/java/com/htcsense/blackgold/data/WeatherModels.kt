@@ -27,6 +27,10 @@ data class Weather(
     val cityName: String,
     /** Epoch millis of the moment this reading was produced. */
     val fetchedAt: Long,
+    /** Epoch millis of today's sunrise at the city, null when the feed had none. */
+    val sunriseAt: Long? = null,
+    /** Epoch millis of today's sunset at the city, null when the feed had none. */
+    val sunsetAt: Long? = null,
 ) {
     val isStale: Boolean
         get() = System.currentTimeMillis() - fetchedAt > STALE_AFTER_MS
@@ -58,6 +62,10 @@ data class CurrentDto(
 data class DailyDto(
     val temperature_2m_max: List<Double?>? = null,
     val temperature_2m_min: List<Double?>? = null,
+    /** Epoch seconds, asked for as `unixtime` (see [WeatherApi.forecast]). */
+    val sunrise: List<Long?>? = null,
+    /** Epoch seconds, asked for as `unixtime` (see [WeatherApi.forecast]). */
+    val sunset: List<Long?>? = null,
 )
 
 @kotlinx.serialization.Serializable

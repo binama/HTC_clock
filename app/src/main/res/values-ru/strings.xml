@@ -67,6 +67,8 @@
     <string name="pref_show_city">Показывать город</string>
     <string name="pref_show_high_low">Показывать макс. и мин.</string>
     <string name="pref_show_weather_desc">Показывать описание погоды</string>
+    <string name="pref_show_sun">Показывать восход и закат</string>
+    <string name="pref_show_sun_summary">Нужен высокий виджет и загруженная погода.</string>
     <string name="pref_auto_location">Использовать текущее местоположение</string>
     <string name="pref_auto_location_desc">Если нет разрешения, используется город, выбранный ниже.</string>
     <string name="pref_city_search">Найти город</string>

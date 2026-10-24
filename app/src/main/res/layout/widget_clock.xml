@@ -270,6 +270,22 @@
                     android:textSize="11sp"
                     android:letterSpacing="0.10"
                     android:maxLines="1" />
+
+                <!-- Same id as in the Luxury layout so populate() addresses one
+                     view in either tree. The compact body was measured clipping
+                     the city line, so this row is never shown here; it exists
+                     because the renderer sets its visibility unconditionally. -->
+                <TextView
+                    android:id="@+id/sun_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/widget_placeholder_sun"
+                    android:textColor="@color/text_muted"
+                    android:textSize="11sp"
+                    android:letterSpacing="0.10"
+                    android:maxLines="1"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <ImageView
