@@ -37,6 +37,8 @@
     <string name="action_settings">Настройки</string>
     <string name="action_refresh">Обновить</string>
     <string name="action_grant_location">Разрешить доступ к геолокации</string>
+    <string name="main_exact_alarm_warning">Без разрешения на точные будильники минутный тик деградирует в пакетную доставку: примерно раз в 9–15 минут, пока телефон простаивает. Разрешите точные будильники, чтобы виджет показывал верную минуту в тот момент, когда вы на него смотрите.</string>
+    <string name="action_grant_exact_alarm">Разрешить точные будильники</string>
     <string name="add_widget_title">Добавить виджет на рабочий стол</string>
     <string name="add_widget_instructions">Чтобы поставить часы на рабочий стол:\n\n1. Вернитесь на рабочий стол.\n2. Долго нажмите на пустом месте.\n3. Нажмите «Виджеты».\n4. Найдите «HTC Flip Clock» и перетащите на экран.\n\nСобственный выборщик виджетов Android на этой сборке HyperOS падает, поэтому приложение сразу открывает лаунчер.</string>
     <string name="add_widget_open_launcher">Открыть настройки лаунчера</string>

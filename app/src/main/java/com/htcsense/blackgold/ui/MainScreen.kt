@@ -49,6 +49,7 @@ import java.util.Calendar
 fun MainScreen(
     settings: Settings,
     weather: Weather?,
+    exactAlarmAllowed: Boolean,
     onOpenSettings: () -> Unit,
     onAddWidget: () -> Unit,
     onRequestLocation: () -> Unit,
@@ -151,6 +152,24 @@ fun MainScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
             ) { Text(stringResource(R.string.action_grant_location)) }
+        }
+
+        // Without the exact-alarm grant the minute tick degrades to an inexact
+        // one, which Doze batches to roughly every 9-15 minutes. Say so and hand
+        // over the settings page instead of letting the widget quietly drift.
+        if (!exactAlarmAllowed) {
+            Spacer(Modifier.height(14.dp))
+            Text(
+                stringResource(R.string.main_exact_alarm_warning),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(GoldPalette.GOLD_DIM),
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = onRequestExactAlarm,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+            ) { Text(stringResource(R.string.action_grant_exact_alarm)) }
         }
 
         Spacer(Modifier.height(28.dp))

@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import com.htcsense.blackgold.HTCApp
 import com.htcsense.blackgold.data.Settings
+import com.htcsense.blackgold.data.Weather
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.util.LocaleUtils
 import kotlinx.coroutines.flow.first
@@ -15,6 +16,24 @@ import kotlinx.coroutines.flow.first
  * the tick receiver and the boot receiver.
  */
 object WidgetPusher {
+
+    /**
+     * Last state we actually painted, kept in memory only.
+     *
+     * The provider's zero-IO first frame used to hardcode defaults, so every
+     * host-driven update flashed the wrong theme, the wrong 12/24 format and a
+     * placeholder weather icon for as long as the refined paint took. Reusing
+     * what is already in RAM keeps that frame free of disk, network and
+     * location, and after a process death it is simply empty again - which is
+     * exactly when defaults are the right answer.
+     */
+    @Volatile
+    var lastSettings: Settings? = null
+        private set
+
+    @Volatile
+    var lastWeather: Weather? = null
+        private set
 
     suspend fun pushAll(context: Context, settings: Settings) {
         val appContext = context.applicationContext
@@ -29,6 +48,8 @@ object WidgetPusher {
         val renderContext = LocaleUtils.localized(appContext, settings.languageTag)
 
         val weather = HTCApp.graph(appContext).weatherRepository.cached()
+        lastSettings = settings
+        lastWeather = weather
         for (id in ids) {
             val options = manager.getAppWidgetOptions(id)
             val state = WidgetState(
@@ -47,6 +68,10 @@ object WidgetPusher {
             )
             manager.updateAppWidget(id, WidgetRenderer.render(renderContext, state))
         }
+        // Single shared paint path, so this is the one honest place to record
+        // that the digits really were redrawn (WidgetUpdater uses it to tell a
+        // fresh tick from a dead chain).
+        WidgetUpdater.markTick(appContext)
     }
 
     suspend fun pushAllWithLatestSettings(context: Context) {

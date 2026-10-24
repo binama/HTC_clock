@@ -2,6 +2,7 @@ package com.htcsense.blackgold
 
 import android.app.Application
 import android.content.Context
+import android.util.Log
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -28,10 +29,16 @@ class HTCApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        NetworkModule.init(this)
+        graph = this
+        // An unguarded throw here used to take the whole process down, which is
+        // worse than a broken weather feed: no receiver in this process runs, so
+        // the clock stops rather than just going stale.
+        runCatching { NetworkModule.init(this) }
+            .onFailure { Log.e(TAG, "network init failed; the clock paints from cache", it) }
         settingsRepository = SettingsRepository(this)
         weatherRepository = WeatherRepository(this)
-        scheduleWeatherWorker()
+        runCatching { scheduleWeatherWorker() }
+            .onFailure { Log.w(TAG, "weather worker not scheduled", it) }
     }
 
     /**
@@ -59,6 +66,7 @@ class HTCApp : Application() {
     }
 
     companion object {
+        private const val TAG = "HTCApp"
         private const val WORK_NAME = "weather_refresh"
 
         @Volatile

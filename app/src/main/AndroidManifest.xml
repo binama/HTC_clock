@@ -64,7 +64,22 @@
             </intent-filter>
         </receiver>
 
-        <!-- Clock/domain changes and reboot recovery (spec section 6). -->
+        <!--
+          Clock-domain changes, reboot recovery, and the watchdog that notices a
+          dead tick chain (see SystemEventReceiver).
+
+          TIME_TICK and SCREEN_ON are deliberately NOT listed. The platform says
+          a manifest receiver cannot have them, only a Context.registerReceiver()
+          one (sources/android-36.1/android/content/Intent.java:2692 and :2651),
+          and the POCO confirmed it: toggling the screen produced no delivery.
+          Registering dynamically would need a process that is always alive,
+          which clock.md section 6 forbids. USER_PRESENT stays: the same file
+          (:2681) carries no such note, and it is the wake-up that covers an
+          unlock after a swipe out of recents.
+
+          LOCKED_BOOT_COMPLETED used to be listed here while this component was
+          directBootAware="false", so the system could never deliver it.
+        -->
         <receiver
             android:name=".receiver.SystemEventReceiver"
             android:exported="true"
@@ -75,16 +90,28 @@
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.DATE_CHANGED" />
-                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.USER_PRESENT" />
             </intent-filter>
         </receiver>
 
-        <!-- Handles taps that need an Activity to open. -->
+        <!--
+          Handles taps that need an Activity to open.
 
-
-
-
-
-
+          WidgetRenderer points every card at a PendingIntent.getBroadcast for
+          this component, so while it was undeclared the taps went nowhere: the
+          clock cards, the date row and the weather block silently did nothing
+          on a home screen that promises otherwise (clock.md section 12).
+          exported="false" is enough - the PendingIntent carries our own uid,
+          which is how the tick receiver already works.
+        -->
+        <receiver
+            android:name=".receiver.WidgetClickReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.htcsense.blackgold.action.OPEN_CLOCK" />
+                <action android:name="com.htcsense.blackgold.action.OPEN_CALENDAR" />
+                <action android:name="com.htcsense.blackgold.action.OPEN_APP" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

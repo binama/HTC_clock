@@ -52,6 +52,9 @@ class ClockWidgetProvider : AppWidgetProvider() {
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
         paintInstant(context, intArrayOf(appWidgetId))
         paintRefined(context)
+        // Resizing repaints but used not to re-arm, which left a healthy-looking
+        // widget with no pending tick at all.
+        WidgetUpdater.scheduleNextTick(context)
     }
 
     override fun onEnabled(context: Context) {
@@ -69,8 +72,14 @@ class ClockWidgetProvider : AppWidgetProvider() {
      * Step 1. Pure CPU work: read the calendar and assemble RemoteViews.
      *
      * Deliberately touches no disk, no network and no location, so the first
-     * frame the host receives is always a working clock with placeholder
-     * weather (spec: the widget must be usable before any weather exists).
+     * frame the host receives is always a working clock (spec: the widget must
+     * be usable before any weather exists). It paints from the last state this
+     * process already pushed when there is one, and from defaults only when
+     * there is nothing in memory yet.
+     *
+     * It does not call [WidgetUpdater.markTick] on purpose: the stamp means "a
+     * full push landed", and step 2 follows immediately. Marking here would hide
+     * a dead tick chain behind a paint that used in-memory settings.
      */
     private fun paintInstant(context: Context, ids: IntArray) {
         if (ids.isEmpty()) return
@@ -78,8 +87,8 @@ class ClockWidgetProvider : AppWidgetProvider() {
             val appContext = context.applicationContext
             val manager = AppWidgetManager.getInstance(appContext)
             val state = WidgetState(
-                settings = Settings(),
-                weather = null,
+                settings = WidgetPusher.lastSettings ?: Settings(),
+                weather = WidgetPusher.lastWeather,
                 calendar = DateTimeUtils.now(),
             )
             val views = WidgetRenderer.render(appContext, state)

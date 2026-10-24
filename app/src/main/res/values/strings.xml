@@ -37,6 +37,8 @@
     <string name="action_settings">Settings</string>
     <string name="action_refresh">Refresh</string>
     <string name="action_grant_location">Grant location access</string>
+    <string name="main_exact_alarm_warning">Without permission for exact alarms the minute tick degrades to a batched one, which Android delivers roughly every 9 to 15 minutes while the phone is idle. Allow exact alarms so the widget shows the right minute the moment you look at it.</string>
+    <string name="action_grant_exact_alarm">Allow exact alarms</string>
     <string name="add_widget_title">Add widget to home screen</string>
     <string name="add_widget_instructions">To place the clock on your home screen:\n\n1. Go back to the home screen.\n2. Long-press an empty spot on the wallpaper.\n3. Tap Widgets.\n4. Find “HTC Flip Clock” and drag it onto the screen.\n\nAndroid\'s own widget picker crashes on this HyperOS build, so the app sends you straight to the launcher instead.</string>
     <string name="add_widget_open_launcher">Open launcher settings</string>

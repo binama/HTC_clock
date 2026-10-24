@@ -2,10 +2,12 @@
 <!--
   Widget host options.
 
-  updatePeriodMillis is intentionally 0: per spec section 6 the clock must not rely
-  on it. Minute ticks are driven by AlarmManager (WidgetUpdater) plus the
-  TIME_SET / TIMEZONE_CHANGED / DATE_CHANGED / BOOT_COMPLETED receivers, which
-  survive Doze far better than a periodic update.
+  updatePeriodMillis is 30 minutes, which is the host's own throttle and cannot
+  move the digits on time - per spec section 6 the minute ticks are driven by
+  AlarmManager (WidgetUpdater) plus the TIME_SET / TIMEZONE_CHANGED /
+  DATE_CHANGED / BOOT_COMPLETED receivers. It is no longer 0: onUpdate from the
+  host is the one wake-up that does not depend on our own alarm surviving a
+  force-stop, so it stays as the last-resort re-arm and stale-frame check.
 
   widgetCategory is "home_screen" only. Third-party lock screen widgets arrived
   in AOSP with Android 16 QPR1 and every widget is lock-screen eligible by
@@ -51,7 +53,7 @@
     android:targetCellWidth="4"
     android:targetCellHeight="3"
     android:resizeMode="horizontal|vertical"
-    android:updatePeriodMillis="0"
+    android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_clock"
     android:previewImage="@drawable/widget_preview"
     android:widgetCategory="home_screen"

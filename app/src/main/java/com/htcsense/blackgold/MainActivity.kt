@@ -11,10 +11,14 @@ import android.provider.Settings as AndroidSettings
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.htcsense.blackgold.data.Settings
@@ -68,12 +72,30 @@ class MainActivity : AppCompatActivity() {
                 val weather by app.weatherRepository.state
                     .collectAsStateWithLifecycle()
 
+                // Re-read on every resume: the user grants this in system
+                // Settings and walks back, and this activity is never recreated.
+                var exactAlarmAllowed by remember {
+                    mutableStateOf(WidgetUpdater.hasExactAlarmPermission(this))
+                }
+                val lifecycleOwner = LocalLifecycleOwner.current
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            exactAlarmAllowed =
+                                WidgetUpdater.hasExactAlarmPermission(this@MainActivity)
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
+
                 var screen by remember { mutableStateOf(Screen.Main) }
 
                 when (screen) {
                     Screen.Main -> MainScreen(
                         settings = settings,
                         weather = weather,
+                        exactAlarmAllowed = exactAlarmAllowed,
                         onOpenSettings = { screen = Screen.Settings },
                         onAddWidget = ::showAddWidgetDialog,
                         onRequestLocation = ::enableAutoLocation,
