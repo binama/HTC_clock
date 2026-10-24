@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -331,7 +332,10 @@ private fun <T> ChoiceRow(
     Column(modifier = Modifier.padding(vertical = 10.dp)) {
         Text(title, color = Color(GoldPalette.TEXT_PRIMARY), fontSize = 15.sp)
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // FlowRow, not Row. Three theme chips are wider than the screen, and a
+        // plain Row does not wrap: it gives the last child what is left over,
+        // which for "Black Gold Luxury" was a column one character wide.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { (label, value) ->
                 TextChip(label, selected = value == selected) { onSelect(value) }
             }
