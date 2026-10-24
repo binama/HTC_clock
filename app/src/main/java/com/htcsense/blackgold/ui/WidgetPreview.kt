@@ -143,23 +143,49 @@ fun WidgetPreview(
 
                 Column(horizontalAlignment = Alignment.End) {
                     if (weather != null) {
-                        TextGold(
-                            text = stringResource(
-                                if (settings.useFahrenheit) R.string.temp_value_f else R.string.temp_value,
-                                settings.temperature(weather.temperatureC),
-                            ),
-                            size = 22.sp,
-                            color = gold,
-                            fontWeight = FontWeight.Bold,
-                        )
                         val unit = if (settings.useFahrenheit) "°F" else "°"
-                        val highLow = buildList {
-                            weather.highC?.let { add(stringResource(R.string.high_value, "${settings.temperature(it)}$unit")) }
-                            weather.lowC?.let { add(stringResource(R.string.low_value, "${settings.temperature(it)}$unit")) }
-                        }.joinToString("   ")
-                        if (settings.showHighLow && !isShort && !isNarrow && highLow.isNotEmpty()) {
-                            TextGold(highLow, 10.sp, Color(GoldPalette.TEXT_MUTED))
+                        val high = weather.highC?.let {
+                            stringResource(R.string.high_value, "${settings.temperature(it)}$unit")
                         }
+                        val low = weather.lowC?.let {
+                            stringResource(R.string.low_value, "${settings.temperature(it)}$unit")
+                        }
+                        val showHighLow = settings.showHighLow && !isShort && !isNarrow &&
+                            (!high.isNullOrEmpty() || !low.isNullOrEmpty())
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextGold(
+                                text = stringResource(
+                                    if (settings.useFahrenheit) R.string.temp_value_f else R.string.temp_value,
+                                    settings.temperature(weather.temperatureC),
+                                ),
+                                size = 22.sp,
+                                color = gold,
+                                fontWeight = FontWeight.Bold,
+                            )
+
+                            // Same block as widget_clock.xml: temperature, hairline,
+                            // then the two extremes stacked. Joining them into one line
+                            // clipped "В: 29°   Н: 17°" as soon as both were two-digit.
+                            if (showHighLow) {
+                                Box(
+                                    Modifier
+                                        .padding(start = 5.dp, end = 6.dp)
+                                        .width(1.dp)
+                                        .height(24.dp)
+                                        .background(Color(GoldPalette.TEXT_MUTED)),
+                                )
+                                Column(horizontalAlignment = Alignment.End) {
+                                    high?.let {
+                                        TextGold(it, 10.sp, Color(GoldPalette.TEXT_PRIMARY))
+                                    }
+                                    low?.let {
+                                        TextGold(it, 10.sp, Color(GoldPalette.TEXT_PRIMARY))
+                                    }
+                                }
+                            }
+                        }
+
                         if (settings.showWeatherDesc && !isShort) {
                             TextGold(
                                 stringResource(WeatherCodeMapper.style(weather.weatherCode, weather.isDay).descriptionRes),

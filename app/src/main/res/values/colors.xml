@@ -32,4 +32,10 @@
          housing frame: on the POCO screenshot the two full-strength gold
          rectangles read as a double frame. -->
     <color name="card_inner_edge">#FF4A3A1E</color>
+
+    <!-- Hairline between the current temperature and the stacked high/low.
+         Sampled off the reference mockup at x=752: RGB(136,130,119). It is a
+         warm grey, not gold - the mockup keeps gold for the digits and the
+         temperature only, and a gold line there reads as a third number. -->
+    <color name="hl_divider">#FF888277</color>
 </resources>

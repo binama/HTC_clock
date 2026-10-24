@@ -226,24 +226,63 @@
                 android:orientation="vertical"
                 android:gravity="end">
 
-                <TextView
-                    android:id="@+id/temp_text"
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/widget_placeholder_temp"
-                    android:textColor="@color/gold_light"
-                    android:textSize="23sp"
-                    android:textStyle="bold"
-                    android:maxLines="1" />
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
 
-                <TextView
-                    android:id="@+id/highlow_text"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/widget_placeholder_high"
-                    android:textColor="@color/text_muted"
-                    android:textSize="12sp"
-                    android:maxLines="1" />
+                    <TextView
+                        android:id="@+id/temp_text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/widget_placeholder_temp"
+                        android:textColor="@color/gold_light"
+                        android:textSize="23sp"
+                        android:textStyle="bold"
+                        android:maxLines="1" />
+
+                    <!-- The hairline the reference draws between the current
+                         temperature and the two extremes. 1px on purpose: at
+                         the mockup's own scale the line is one pixel wide, and
+                         1dp would be three on this device. -->
+                    <LinearLayout
+                        android:id="@+id/highlow_divider"
+                        android:layout_width="1px"
+                        android:layout_height="24dp"
+                        android:layout_marginLeft="5dp"
+                        android:layout_marginRight="6dp"
+                        android:background="@color/hl_divider"
+                        android:orientation="vertical" />
+
+                    <!-- Spec section 2 stacks the two extremes and the reference
+                         agrees; they used to be joined into one line, which
+                         clipped to "В: 29°   Н: 1…" as soon as both were
+                         two-digit. -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/high_text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/widget_placeholder_high"
+                            android:textColor="@color/text_primary"
+                            android:textSize="11sp"
+                            android:maxLines="1" />
+
+                        <TextView
+                            android:id="@+id/low_text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/widget_placeholder_low"
+                            android:textColor="@color/text_primary"
+                            android:textSize="11sp"
+                            android:maxLines="1" />
+                    </LinearLayout>
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/desc_text"

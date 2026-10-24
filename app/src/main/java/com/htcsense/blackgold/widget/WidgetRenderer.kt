@@ -174,12 +174,9 @@ object WidgetRenderer {
             // is a small secondary line.
             views.setImageViewResource(R.id.weather_icon, R.drawable.ic_partly)
             views.setTextViewText(R.id.temp_text, context.getString(R.string.widget_placeholder_temp))
-            views.setTextViewText(
-                R.id.highlow_text,
-                context.getString(R.string.widget_placeholder_high) + "   " +
-                    context.getString(R.string.widget_placeholder_low),
-            )
-            views.setViewVisibility(R.id.highlow_text, if (state.showHighLow) View.VISIBLE else View.GONE)
+            views.setTextViewText(R.id.high_text, context.getString(R.string.widget_placeholder_high))
+            views.setTextViewText(R.id.low_text, context.getString(R.string.widget_placeholder_low))
+            applyHighLowVisibility(views, state.showHighLow, high = true, low = true)
             // The "no data" line is the technical fallback the user asked to drop
             // from the home screen: city plus neutral placeholders already say
             // everything, and the extra line only made the widget look broken.
@@ -192,15 +189,34 @@ object WidgetRenderer {
         views.setImageViewResource(R.id.weather_icon, style.iconRes)
         views.setTextViewText(R.id.temp_text, temperature(context, s, w.temperatureC))
 
-        val highLow = buildList {
-            w.highC?.let { add(context.getString(R.string.high_value, temperature(context, s, it))) }
-            w.lowC?.let { add(context.getString(R.string.low_value, temperature(context, s, it))) }
-        }.joinToString("   ")
-        views.setTextViewText(R.id.highlow_text, highLow)
-        views.setViewVisibility(R.id.highlow_text, if (state.showHighLow) View.VISIBLE else View.GONE)
+        val high = w.highC?.let { context.getString(R.string.high_value, temperature(context, s, it)) }
+        val low = w.lowC?.let { context.getString(R.string.low_value, temperature(context, s, it)) }
+        views.setTextViewText(R.id.high_text, high.orEmpty())
+        views.setTextViewText(R.id.low_text, low.orEmpty())
+        applyHighLowVisibility(views, state.showHighLow, high != null, low != null)
 
         views.setTextViewText(R.id.desc_text, context.getString(style.descriptionRes))
         views.setViewVisibility(R.id.desc_text, if (state.showDescription) View.VISIBLE else View.GONE)
+    }
+
+    /**
+     * Show the stacked extremes, and the hairline only when there is something
+     * for it to separate. A half-empty block - one value and a floating line -
+     * reads as a rendering fault, so the divider follows the pair, not the
+     * setting.
+     */
+    private fun applyHighLowVisibility(
+        views: RemoteViews,
+        enabled: Boolean,
+        high: Boolean,
+        low: Boolean,
+    ) {
+        views.setViewVisibility(R.id.high_text, if (enabled && high) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.low_text, if (enabled && low) View.VISIBLE else View.GONE)
+        views.setViewVisibility(
+            R.id.highlow_divider,
+            if (enabled && (high || low)) View.VISIBLE else View.GONE,
+        )
     }
 
     private fun attachClicks(context: Context, views: RemoteViews) {

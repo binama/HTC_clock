@@ -234,27 +234,60 @@
                 android:orientation="vertical"
                 android:gravity="end">
 
-                <TextView
-                    android:id="@+id/temp_text"
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/widget_placeholder_temp"
-                    android:textColor="@color/gold_light"
-                    android:textSize="32sp"
-                    android:textStyle="bold"
-                    android:ellipsize="end"
-                    android:maxLines="1" />
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
 
-                <TextView
-                    android:id="@+id/highlow_text"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/widget_placeholder_high"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="15sp"
-                    android:ellipsize="end"
-                    android:maxLines="1" />
+                    <TextView
+                        android:id="@+id/temp_text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/widget_placeholder_temp"
+                        android:textColor="@color/gold_light"
+                        android:textSize="32sp"
+                        android:textStyle="bold"
+                        android:ellipsize="end"
+                        android:maxLines="1" />
+
+                    <!-- Same hairline as the compact layout, scaled with the
+                         type. See widget_clock.xml for why it is 1px and grey. -->
+                    <LinearLayout
+                        android:id="@+id/highlow_divider"
+                        android:layout_width="1px"
+                        android:layout_height="34dp"
+                        android:layout_marginLeft="7dp"
+                        android:layout_marginRight="9dp"
+                        android:background="@color/hl_divider"
+                        android:orientation="vertical" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/high_text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/widget_placeholder_high"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:ellipsize="end"
+                            android:maxLines="1" />
+
+                        <TextView
+                            android:id="@+id/low_text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/widget_placeholder_low"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:ellipsize="end"
+                            android:maxLines="1" />
+                    </LinearLayout>
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/desc_text"
