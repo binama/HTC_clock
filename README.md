@@ -13,4 +13,5 @@ Android Home Screen Widget «HTC Sense Black & Gold» (flip clock) для POCO X
 adb install -r apk/app-debug.apk
 ```
 
-Текущая стабильная версия: `v2-widget-functional-stable`.
+Текущая стабильная версия: `luxury-visual-pass-stable` (функциональная база —
+`v2-widget-functional-stable`, визуал пересмотрен Luxury Visual Pass'ом).

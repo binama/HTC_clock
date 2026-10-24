@@ -103,3 +103,8 @@ then a x3 card strip without digits (BEFORE | L2.5) showing top light,
 recovery and the seam cutting through.
 
 **Not committed** — awaiting the visual verdict on the real render.
+
+## Verdict (2026-10-06)
+
+Accepted on the device. Committed as `486d9e2`, rolled into the stable tag
+`luxury-visual-pass-stable`; final sheet `final_luxury_pass_audit.png`.
