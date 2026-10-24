@@ -94,8 +94,7 @@ THEMES = {
 #
 # The fix is to render those themes' glyphs larger at the source - the mask is
 # built at SCALE=4 and downscaled, so it stays clean - not to post-warp the
-# asset. Nobody has worked out what that scale is while keeping the >= 5 dp
-# inter-digit gap, so it is open, and this table stays Luxury-only.
+# asset. That is what INK_BOX below does, and this table stays Luxury-only.
 GROW = {
     "luxury": (1.06, 2, 7),
     "luxury_bright": (1.06, 2, 7),
@@ -111,6 +110,27 @@ SEAM_AT = 0.498# measured split-flap position
 # POCO at GLYPH_FILL=0.80 the gap came out at 47px against a 63px digit, i.e.
 # 75% of a digit width. 0.85 brings it to roughly 28px, matching the reference.
 GLYPH_FILL = 0.92
+# Per-theme ink box: (horizontal fill of the cell, vertical stretch on top of
+# the font's own aspect).
+#
+# Classic and AMOLED are drawn bigger than the default because Luxury's
+# approved growth (1.06, 2, 7) took its solid body to 223 px tall and the other
+# two stayed at 196 px - same canvas, same ImageView, fitCenter, so switching
+# theme shrank the clock by 13 %. Growing them here rather than post-warping
+# the asset is the whole point: the mask is built at SCALE=4 and downscaled
+# once, so there is no binary dilation and no rectangular-SE comb on the curve.
+#
+# 0.99 is the ceiling, not a choice - ink wider than the cell is clipped by the
+# mask itself. The missing height is then paid with the vertical stretch, which
+# is what Luxury's own anisotropic (2, 7) growth did to it anyway: Luxury ends
+# up 4.2 % taller-for-its-width than the raw font, and 1.05 puts these two at
+# 142x223 against Luxury's 144x223, digit by digit.
+INK_BOX = {
+    "classic": (0.99, 1.05),
+    "classic_bright": (0.99, 1.05),
+    "amoled": (0.99, 1.05),
+    "amoled_bright": (0.99, 1.05),
+}
 FONT_PATH = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
 
 
@@ -137,12 +157,12 @@ def vertical_gradient(w, h, mult):
     )
 
 
-def glyph_mask(ch):
+def glyph_mask(ch, fill=GLYPH_FILL, stretch=1.0):
     """Alpha mask of ch, optically scaled so every digit fills the same box."""
     font = ImageFont.truetype(FONT_PATH, int(H * SCALE * 0.98))
     bbox = font.getbbox(ch)
     glyph_w = max(1, bbox[2] - bbox[0])
-    size = int(H * SCALE * 0.98 * (W * SCALE * GLYPH_FILL) / glyph_w)
+    size = int(H * SCALE * 0.98 * (W * SCALE * fill) / glyph_w)
     font = ImageFont.truetype(FONT_PATH, size)
     bb = font.getbbox(ch)
 
@@ -151,7 +171,13 @@ def glyph_mask(ch):
         ((W * SCALE - (bb[2] + bb[0])) / 2, (H * SCALE - (bb[3] + bb[1])) / 2),
         ch, font=font, fill=255,
     )
-    return mask.resize((W, H), Image.LANCZOS)
+    if stretch == 1.0:
+        return mask.resize((W, H), Image.LANCZOS)
+    # Stretch about the glyph centre; the cell itself stays H tall.
+    tall = mask.resize((W, int(round(H * stretch))), Image.LANCZOS)
+    out = Image.new("L", (W, H), 0)
+    out.paste(tall, (0, (H - tall.height) // 2))
+    return out
 
 
 def _masked(layer, alpha_mask):
@@ -160,9 +186,10 @@ def _masked(layer, alpha_mask):
     return layer
 
 
-def render_digit(ch, mult, shadow_k, glow_k, tint=(0xFF, 0xFF, 0xFF)):
+def render_digit(ch, mult, shadow_k, glow_k, tint=(0xFF, 0xFF, 0xFF),
+                 fill=GLYPH_FILL, stretch=1.0):
     """Compose the digit entirely in float RGBA so shading never eats the alpha."""
-    mask = np.asarray(glyph_mask(ch), dtype=np.float32) / 255.0
+    mask = np.asarray(glyph_mask(ch, fill, stretch), dtype=np.float32) / 255.0
 
     # Metallic base colour, varying only with y.
     stops = np.array(
@@ -256,15 +283,16 @@ def grow_asset(path, s, dx, dy):
 def main():
     os.makedirs(OUT, exist_ok=True)
     for theme, (mult, shadow_k, glow_k, tint) in THEMES.items():
+        fill, stretch = INK_BOX.get(theme, (GLYPH_FILL, 1.0))
         for ch in "0123456789":
             path = os.path.join(OUT, f"digit_{ch}_{theme}.webp")
-            render_digit(ch, mult, shadow_k, glow_k, tint).save(
+            render_digit(ch, mult, shadow_k, glow_k, tint, fill, stretch).save(
                 path, "WEBP", lossless=True, quality=100, method=6,
             )
             if theme in GROW:
                 grow_asset(path, *GROW[theme])
         note = f" (grown {GROW[theme]})" if theme in GROW else ""
-        print(f"theme {theme}: 10 digits written{note}")
+        print(f"theme {theme}: 10 digits written{note} ink {fill}x{stretch}")
     print("assets ->", OUT)
 
 
