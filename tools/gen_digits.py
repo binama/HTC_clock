@@ -74,6 +74,28 @@ THEMES = {
 # pass here makes one command reproduce exactly what is committed.
 #
 # Needs scipy - digit_sweep imports ndimage from it.
+#
+# Classic and AMOLED are deliberately NOT in here, and the attempt is why.
+# Measured by alpha they looked like a glow difference - at alpha>8 the three
+# themes fill 76.3 %, 73.9 % and 87.2 % of the canvas, which "минимум glow"
+# (clock.md §54) would excuse - but at alpha>200, where only the solid glyph
+# counts, Classic and AMOLED are identical to each other at 68.2 % and both
+# 13 % under Luxury's 77.4 %. Same canvas, same ImageView, fitCenter: switching
+# theme shrinks the clock. Size is not a theme axis.
+#
+# Reusing this pass to close that gap does not work. `digit_sweep.grow` dilates
+# a binary alpha mask with a rectangular structuring element, and a rectangular
+# SE on a curved boundary throws a radial comb. Luxury hides it because its
+# glow_k=0.80 leaves a soft ramp for the recolour step to blend; Classic at 0.40
+# and AMOLED at 0.10 have hard edges, so the comb survives into the asset.
+# Rendered digit 3, grown with (1.06, 2, 7): a starburst around the whole glyph
+# and a visible blocky offset across the seam. Confirmed on the device in the
+# Classic theme, not just in the file.
+#
+# The fix is to render those themes' glyphs larger at the source - the mask is
+# built at SCALE=4 and downscaled, so it stays clean - not to post-warp the
+# asset. Nobody has worked out what that scale is while keeping the >= 5 dp
+# inter-digit gap, so it is open, and this table stays Luxury-only.
 GROW = {
     "luxury": (1.06, 2, 7),
     "luxury_bright": (1.06, 2, 7),
