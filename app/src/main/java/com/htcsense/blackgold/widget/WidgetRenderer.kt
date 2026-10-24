@@ -66,10 +66,20 @@ object WidgetRenderer {
         views.setImageViewResource(R.id.widget_bg, bg)
 
         val digits = DateTimeUtils.timeDigits(state.calendar, s.use24Hour)
-        views.setImageViewResource(R.id.digit_h_tens, ClockAssets.digit(s.theme, digits.hourTens))
-        views.setImageViewResource(R.id.digit_h_ones, ClockAssets.digit(s.theme, digits.hourOnes))
-        views.setImageViewResource(R.id.digit_m_tens, ClockAssets.digit(s.theme, digits.minuteTens))
-        views.setImageViewResource(R.id.digit_m_ones, ClockAssets.digit(s.theme, digits.minuteOnes))
+        // Which metal to draw and how much of it to show, per digit: the bucket
+        // follows the slider past the colour ceiling, setAlpha follows it below
+        // the floor. setAlpha is a @RemotableViewMethod on View, so the dim end
+        // costs an action instead of a third asset set.
+        val bright = s.useBrightDigits
+        val alpha = s.digitAlpha
+        views.setImageViewResource(R.id.digit_h_tens, ClockAssets.digit(s.theme, digits.hourTens, bright))
+        views.setImageViewResource(R.id.digit_h_ones, ClockAssets.digit(s.theme, digits.hourOnes, bright))
+        views.setImageViewResource(R.id.digit_m_tens, ClockAssets.digit(s.theme, digits.minuteTens, bright))
+        views.setImageViewResource(R.id.digit_m_ones, ClockAssets.digit(s.theme, digits.minuteOnes, bright))
+        views.setFloat(R.id.digit_h_tens, "setAlpha", alpha)
+        views.setFloat(R.id.digit_h_ones, "setAlpha", alpha)
+        views.setFloat(R.id.digit_m_tens, "setAlpha", alpha)
+        views.setFloat(R.id.digit_m_ones, "setAlpha", alpha)
 
         // Locale.getDefault() is not affected by createConfigurationContext, so read
         // the locale the resources were resolved with; otherwise a widget left in
@@ -111,12 +121,9 @@ object WidgetRenderer {
         // stay put, which is what keeps "a little gold, used as an accent" true
         // at every setting.
         //
-        // The two sliders can multiply from 0.2 to 2.1. Multiplying #F2D58A by 2.1
-        // saturates every channel to 255, so the temperature would turn white - a
-        // different colour, not a brighter gold - and by 0.2 it lands on (48,42,27),
-        // which is invisible on the card. The text scale therefore stops at both
-        // ends, and the headroom beyond it belongs to the digit sets.
-        val goldFactor = (s.goldIntensity * s.brightness).coerceIn(0.55f, 1.3f)
+        // [Settings.goldFactor] holds the ceiling and the floor and the reason
+        // for them, because the preview has to scale its gold the same way.
+        val goldFactor = s.goldFactor
         views.setTextColor(
             R.id.city_text,
             GoldPalette.scaleBrightness(context.getColor(R.color.gold_dim), goldFactor),

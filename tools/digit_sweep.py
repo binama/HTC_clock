@@ -35,6 +35,10 @@ Usage:
   python3 tools/digit_sweep.py --render 1.05 1 9 --out /tmp/dig_v3
                                             # render one config to PNG-free
                                             # lossless WebP files
+  python3 tools/digit_sweep.py --render 1.06 2 7 --theme luxury_bright \\
+      --out /tmp/dig_bright
+                                            # apply the same recipe to another
+                                            # bucket so the silhouette matches
 Never writes into app/src; --render writes only to --out.
 """
 import argparse
@@ -154,6 +158,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--render", nargs=3, metavar=("S", "DX", "DY"))
     ap.add_argument("--out", default="/tmp/dig_render")
+    ap.add_argument("--theme", default="luxury",
+                    help="digit set to grow, as the asset suffix. Anything "
+                         "gen_digits.py can emit works, so the bright bucket "
+                         "gets the identical S/DX/DY recipe.")
     ap.add_argument("--h-hi", type=float, default=65.0)
     ap.add_argument("--gap", type=float, default=5.0)
     ap.add_argument("--keep", type=float, default=0.75)
@@ -162,8 +170,11 @@ def main():
     if args.render:
         s, dx, dy = float(args.render[0]), int(args.render[1]), int(args.render[2])
         os.makedirs(args.out, exist_ok=True)
-        print(f"render S={s} DX={dx} DY={dy} -> {args.out}")
-        for f in DIGITS:
+        files = sorted(f for f in os.listdir(SRC)
+                       if f.startswith("digit_") and f.endswith(f"_{args.theme}.webp"))
+        print(f"render theme={args.theme} S={s} DX={dx} DY={dy} -> {args.out} "
+              f"({len(files)} digits)")
+        for f in files:
             w = warp(load(f), s)
             al_new, got, _ = grow(w, dx, dy, 0.70)
             out = recolour(w, al_new)

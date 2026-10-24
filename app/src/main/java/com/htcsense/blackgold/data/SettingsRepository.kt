@@ -58,9 +58,41 @@ data class Settings(
             else -> 100
         }
 
+    /**
+     * The two sliders multiplied together. They span 0.2 to 2.1, which is far
+     * wider than the gold can be pushed as a *colour*: #F2D58A at 2.1 saturates
+     * every channel to 255, so the temperature turns white instead of brighter,
+     * and at 0.2 it lands on (48,42,27), invisible on the card. The colour scale
+     * therefore stops at both ends and the headroom beyond them is spent on the
+     * digit assets and on view alpha instead.
+     *
+     * Lives here rather than in the renderer because the preview has to apply the
+     * identical scale, and as two separate copies it was free to drift.
+     */
+    val goldFactor: Float
+        get() = (goldIntensity * brightness).coerceIn(GOLD_FACTOR_MIN, GOLD_FACTOR_MAX)
+
+    /** True above the colour ceiling: hotter baked metal instead of a brighter tint. */
+    val useBrightDigits: Boolean
+        get() = goldIntensity * brightness > GOLD_FACTOR_MAX
+
+    /**
+     * Below the colour ceiling the digits cannot dim any further as a colour, so
+     * they dim as a view instead: View.setAlpha is a @RemotableViewMethod, which
+     * makes this free, while brightening would need pixels we had to bake.
+     */
+    val digitAlpha: Float
+        get() = if (goldIntensity * brightness < GOLD_FACTOR_MIN) DIGIT_DIM_ALPHA else 1f
+
     fun temperature(celsius: Double): Int {
         val v = if (useFahrenheit) celsius * 9.0 / 5.0 + 32.0 else celsius
         return kotlin.math.round(v).toInt()
+    }
+
+    companion object {
+        const val GOLD_FACTOR_MIN = 0.55f
+        const val GOLD_FACTOR_MAX = 1.3f
+        private const val DIGIT_DIM_ALPHA = 0.72f
     }
 }
 

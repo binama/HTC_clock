@@ -57,9 +57,9 @@ fun WidgetPreview(
     modifier: Modifier = Modifier,
 ) {
     val digits = DateTimeUtils.timeDigits(calendar, settings.use24Hour)
-    // Same scale WidgetRenderer applies: intensity and brightness multiply into
-    // one factor, and temp/AM-PM share the gold_light the widget paints with.
-    val goldFactor = (settings.goldIntensity * settings.brightness).coerceIn(0.55f, 1.3f)
+    // The same Settings.goldFactor WidgetRenderer applies, so a preview cannot
+    // disagree with what lands on the home screen about what "brighter" means.
+    val goldFactor = settings.goldFactor
     val gold = Color(GoldPalette.scaleBrightness(GoldPalette.GOLD_LIGHT, goldFactor))
     val goldDim = Color(GoldPalette.scaleBrightness(GoldPalette.GOLD_DIM, goldFactor))
     val ampm = DateTimeUtils.ampmLabel(digits.ampm)
@@ -89,8 +89,16 @@ fun WidgetPreview(
                     .weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                FlipCard(digits.hourTens, digits.hourOnes, settings.theme, Modifier.weight(1f), ampm, gold)
-                FlipCard(digits.minuteTens, digits.minuteOnes, settings.theme, Modifier.weight(1f))
+                FlipCard(
+                    digits.hourTens, digits.hourOnes, settings.theme,
+                    settings.useBrightDigits, settings.digitAlpha,
+                    Modifier.weight(1f), ampm, gold,
+                )
+                FlipCard(
+                    digits.minuteTens, digits.minuteOnes, settings.theme,
+                    settings.useBrightDigits, settings.digitAlpha,
+                    Modifier.weight(1f),
+                )
             }
 
             // ---------- weather strip ----------
@@ -173,6 +181,8 @@ private fun FlipCard(
     tens: Int,
     ones: Int,
     theme: WidgetTheme,
+    bright: Boolean,
+    digitAlpha: Float,
     modifier: Modifier = Modifier,
     ampm: String? = null,
     ampmColor: Color = Color(GoldPalette.GOLD_LIGHT),
@@ -196,8 +206,8 @@ private fun FlipCard(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Digit(tens, theme, Modifier.weight(1f))
-            Digit(ones, theme, Modifier.weight(1f))
+            Digit(tens, theme, bright, digitAlpha, Modifier.weight(1f))
+            Digit(ones, theme, bright, digitAlpha, Modifier.weight(1f))
         }
 
         // Mechanical hinge barrels on both edges, centred on the seam.
@@ -233,11 +243,20 @@ private fun FlipCard(
 }
 
 @Composable
-private fun Digit(value: Int, theme: WidgetTheme, modifier: Modifier = Modifier) {
+private fun Digit(
+    value: Int,
+    theme: WidgetTheme,
+    bright: Boolean,
+    digitAlpha: Float,
+    modifier: Modifier = Modifier,
+) {
     Image(
-        painter = painterResource(ClockAssets.digit(theme, value)),
+        painter = painterResource(ClockAssets.digit(theme, value, bright)),
         contentDescription = null,
         contentScale = ContentScale.Fit,
+        // Matches RemoteViews.setFloat(id, "setAlpha", ...): the same bucket and
+        // the same view alpha on both sides of the preview boundary.
+        alpha = digitAlpha,
         modifier = modifier
             .fillMaxHeight()
             .aspectRatio(0.72f),

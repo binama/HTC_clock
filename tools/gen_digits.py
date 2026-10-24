@@ -39,6 +39,44 @@ THEMES = {
     "classic": (1.00, 1.00, 0.40, (0xFF, 0xFF, 0xFF)),
     "luxury": (1.10, 1.45, 0.80, (0xFF, 0xF6, 0xE4)),
     "amoled": (0.62, 0.50, 0.10, (0xB7, 0x8A, 0x38)),
+
+    # The bright end of the gold-intensity slider.
+    #
+    # Only this direction needs its own pixels. RemoteViews can dim an already
+    # rendered digit - View.setAlpha is a @RemotableViewMethod (View.java:19798),
+    # so the dim bucket is the normal asset at alpha 0.72 - but it cannot
+    # brighten one: ImageView.setColorFilter(int) composites SRC_ATOP, which
+    # would flatten the metal to a single colour, and that is exactly the look
+    # spec section 4 rules out. So the top bucket is a second baked set.
+    #
+    # Invariant: a bright set varies ONLY `mult` (and for AMOLED `tint`), never
+    # shadow_k or glow_k. Alpha is a function of the glyph mask plus those two
+    # coefficients - the drop shadow at int(190*shadow_k) and the halo at
+    # int(150*glow_k) - so holding them fixed makes the bright alpha bit-identical
+    # to its own theme, and the approved geometry travels with it. The first
+    # attempt here did break it: raising luxury's glow_k 0.80 -> 1.00 lengthened
+    # the halo tail, digit 4 measured 191 px instead of 189 at the alpha>8 bound,
+    # and the 44 pair dropped from 5.4 dp to 3.9 dp, under the >= 5 dp floor the
+    # V3 digit growth was accepted against. `mult` and `tint` touch rgb only.
+    "classic_bright": (1.22, 1.00, 0.40, (0xFF, 0xFF, 0xFF)),
+    "luxury_bright": (1.32, 1.45, 0.80, (0xFF, 0xF6, 0xE4)),
+    "amoled_bright": (0.80, 0.50, 0.10, (0xC7, 0x9A, 0x46)),
+}
+
+# Themes whose committed asset is not the raw render.
+#
+# The Luxury digits were grown to the mockup weight in c988780 (glyph x1.06,
+# alpha field +2 px per side horizontally, +7 vertically), and the tool that
+# derived that recipe, tools/digit_sweep.py, reads and writes the drawable
+# folder. Before this table existed, `python3 tools/gen_digits.py` handed back
+# the pre-growth digits for those ten files: the regeneration path silently
+# undid an approved decision, which is how this run started. Applying the same
+# pass here makes one command reproduce exactly what is committed.
+#
+# Needs scipy - digit_sweep imports ndimage from it.
+GROW = {
+    "luxury": (1.06, 2, 7),
+    "luxury_bright": (1.06, 2, 7),
 }
 
 H = 256           # final digit height in px
@@ -180,15 +218,31 @@ def render_digit(ch, mult, shadow_k, glow_k, tint=(0xFF, 0xFF, 0xFF)):
     return canvas
 
 
+def grow_asset(path, s, dx, dy):
+    """Re-apply the approved growth pass to one freshly rendered digit."""
+    import digit_sweep as sweep
+
+    arr = np.asarray(Image.open(path).convert("RGBA")).astype(np.float64) / 255.0
+    warped = sweep.warp(arr, s)
+    alpha, _, _ = sweep.grow(warped, dx, dy, 0.70)
+    out = sweep.recolour(warped, alpha)
+    Image.fromarray(
+        (out * 255).round().clip(0, 255).astype(np.uint8), "RGBA"
+    ).save(path, "WEBP", lossless=True, quality=100, method=6)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for theme, (mult, shadow_k, glow_k, tint) in THEMES.items():
         for ch in "0123456789":
+            path = os.path.join(OUT, f"digit_{ch}_{theme}.webp")
             render_digit(ch, mult, shadow_k, glow_k, tint).save(
-                os.path.join(OUT, f"digit_{ch}_{theme}.webp"),
-                "WEBP", lossless=True, quality=100, method=6,
+                path, "WEBP", lossless=True, quality=100, method=6,
             )
-        print(f"theme {theme}: 10 digits written")
+            if theme in GROW:
+                grow_asset(path, *GROW[theme])
+        note = f" (grown {GROW[theme]})" if theme in GROW else ""
+        print(f"theme {theme}: 10 digits written{note}")
     print("assets ->", OUT)
 
 
