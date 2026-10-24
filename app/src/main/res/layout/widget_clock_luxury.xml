@@ -121,10 +121,16 @@
                     </ViewFlipper>
                 </LinearLayout>
 
-                <!-- hinge barrels at both edges, on the seam -->
+                <!--
+                  Hinge barrels at both edges, on the seam. 5x30 dp: the mockup's
+                  barrels are 14-15 x 68-70 px on a 363x324 card face, i.e. 3.9 %
+                  of its width and 21.3 % of its height. Our face is 409x432, so
+                  5 dp = 15 px was already the right width and 18 dp = 54 px was
+                  12.5 % of the height instead of 21.3 %.
+                -->
                 <ImageView
                     android:layout_width="5dp"
-                    android:layout_height="18dp"
+                    android:layout_height="30dp"
                     android:layout_gravity="left|center_vertical"
                     android:layout_marginLeft="2dp"
                     android:src="@drawable/flip_pivot"
@@ -132,7 +138,7 @@
 
                 <ImageView
                     android:layout_width="5dp"
-                    android:layout_height="18dp"
+                    android:layout_height="30dp"
                     android:layout_gravity="right|center_vertical"
                     android:layout_marginRight="2dp"
                     android:src="@drawable/flip_pivot"
@@ -229,7 +235,7 @@
 
                 <ImageView
                     android:layout_width="5dp"
-                    android:layout_height="18dp"
+                    android:layout_height="30dp"
                     android:layout_gravity="left|center_vertical"
                     android:layout_marginLeft="2dp"
                     android:src="@drawable/flip_pivot"
@@ -237,7 +243,7 @@
 
                 <ImageView
                     android:layout_width="5dp"
-                    android:layout_height="18dp"
+                    android:layout_height="30dp"
                     android:layout_gravity="right|center_vertical"
                     android:layout_marginRight="2dp"
                     android:src="@drawable/flip_pivot"

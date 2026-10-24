@@ -12,7 +12,22 @@
     <color name="card_seam">#FF060504</color>
     <color name="card_seam_highlight">#FFC49E54</color>
     <color name="card_seam_highlight_soft">#FF705A31</color>
-    <color name="pivot_body">#FF24221E</color>
+
+    <!-- The hinge barrels. Until this pass flip_pivot was a dark oval with a
+         1dp gold_border ring, which measured lum 127 at the ring and 34 inside
+         it; the mockup's four barrels are solid gold, 14 x 67 px, with a peak
+         of 255 at 19 % of their height and a mean of 177..189 over the lit
+         part. Stops are the row peaks, averaged over the four barrels, which
+         agree within +-10 % - the table is in
+         docs/review/luxury/point5_hinge_barrels.md. pivot_cap is the dark top
+         of the barrel (21..56 over its first rows) rather than a drawn line,
+         and pivot_band is the second light at the bottom: 201,128,26, much
+         redder than the lit top (R-B 130 against 50). -->
+    <color name="pivot_cap">#FF3A2A10</color>
+    <color name="pivot_lit">#FFFAEAC8</color>
+    <color name="pivot_shade">#FF1A0E01</color>
+    <color name="pivot_band">#FFC9801A</color>
+    <color name="pivot_pin">#FF050403</color>
 
     <!-- Gold -->
     <color name="gold">#FFD6A84B</color>

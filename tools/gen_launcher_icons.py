@@ -21,7 +21,7 @@ CARD_GAP = 30
 CARDS_W, WEATHER_W = 62, 38
 SLOT_W, SLOT_H = 227, 446
 ICON = 312
-PIVOT_W, PIVOT_H, PIVOT_MARGIN = 15, 54, 6      # 5dp x 18dp, inset 2dp
+PIVOT_W, PIVOT_H, PIVOT_MARGIN = 15, 90, 6      # 5dp x 30dp, inset 2dp
 R_OUT, R_IN = 60, 55.5
 
 # ---- colours, all read back out of the shipped resources -------------------
@@ -31,8 +31,8 @@ HAIR_EDGE, HAIR_PEAK = (0x3E, 0x35, 0x27), (0x7E, 0x62, 0x38)   # @color/hairlin
 HAIR_MARGIN, HAIR_H = 18, 3                     # 6 dp gap + 1 dp line, in device px
 INNER_EDGE = (0x4A, 0x3A, 0x1E)      # @color/card_inner_edge
 LIP_TOP, LIP_BOT = (0xCA, 0xAF, 0x84), (0xC7, 0x9D, 0x51)   # @color/card_lip_*
-PIVOT_BODY = (0x24, 0x22, 0x1E)      # @color/pivot_body
-GOLD_BORDER = (0xA8, 0x78, 0x38)     # @color/gold_border
+PIVOT_CAP, PIVOT_LIT, PIVOT_SHADE = (0x3A, 0x2A, 0x10), (0xFA, 0xEA, 0xC8), (0x1A, 0x0E, 0x01)
+PIVOT_BAND, PIVOT_PIN = (0xC9, 0x80, 0x1A), (0x05, 0x04, 0x03)   # @color/pivot_*
 TEXT_PRIMARY = (0xF1, 0xEC, 0xE1)    # @color/text_primary
 TEXT_MUTED = (0x8A, 0x82, 0x78)      # @color/text_muted
 GOLD_LIGHT = (0xF2, 0xD5, 0x8A)      # @color/gold_light
@@ -265,18 +265,33 @@ def _seam_modulation(rows):
 def _pivots(img, box, px):
     """The two hinge barrels that sit on the seam at both card edges.
 
-    flip_pivot is a 5x18 dp oval, @color/pivot_body with a 1dp @color/gold_border
-    stroke, inset 2 dp from the edge and centred vertically. They are overlay
-    children of the card, so they draw over the digits.
+    Mirrors flip_pivot.xml: a 5x30 dp rounded rect of radius 1.5 dp, gradient
+    pivot_cap -> pivot_lit at 22 % -> pivot_shade, a 5dp pivot_band with a
+    triangular alpha sitting 2dp off the bottom and a 1.5x2.5 dp pivot_pin hole
+    6dp from the top. They are overlay children of the card, so they draw over
+    the digits.
     """
     x, y, w, h = box
     pw, ph = px(PIVOT_W), px(PIVOT_H)
+    body = _vgrad_rounded((pw, ph), px(4.5),
+                          [(0.0, PIVOT_CAP), (0.22, PIVOT_LIT), (1.0, PIVOT_SHADE)])
+    band_h = max(3, px(15))
+    band = Image.new("RGBA", (pw, band_h), (0, 0, 0, 0))
+    bp = band.load()
+    for yy in range(band_h):                       # triangular alpha: 0 -> 255 -> 0
+        a = int(round(255 * min(1.0, 2.0 * min(yy, band_h - 1 - yy) / max(1, band_h - 1))))
+        for xx in range(pw):
+            bp[xx, yy] = PIVOT_BAND + (a,)
+    hole = (px(4.5), px(7.5))
     d = ImageDraw.Draw(img)
     for left in (True, False):
         px0 = x + px(PIVOT_MARGIN) if left else x + w - px(PIVOT_MARGIN) - pw
         top = y + (h - ph) // 2
-        d.ellipse([px0, top, px0 + pw, top + ph], fill=PIVOT_BODY + (255,),
-                  outline=GOLD_BORDER + (255,), width=max(1, px(3)))
+        img.alpha_composite(body, (px0, top))
+        img.alpha_composite(band, (px0, top + ph - px(6) - band_h))
+        hx = px0 + (pw - hole[0]) // 2
+        d.ellipse([hx, top + px(18), hx + hole[0], top + px(18) + hole[1]],
+                  fill=PIVOT_PIN + (255,))
 
 
 def _card(size, radius):

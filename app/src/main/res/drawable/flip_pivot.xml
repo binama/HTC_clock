@@ -1,9 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Mechanical hinge barrel at the card edges, centred on the seam.
-  A dark core inside a thin gold ring, like the pivot pins on a real flip clock.
+
+  The mockup's barrels are 14 x 67 px rounded rectangles, not ellipses: the
+  width is constant from 4 % to 96 % of the height and only the last 4 rows
+  taper, so the corner radius is about a quarter of the width. Row-by-row the
+  peak luminance runs 21 -> 99 -> 255 at 19-25 % -> 135 at 55 % -> 60 at 76 %
+  -> 163 at 88 % -> 11 at 99 %: a dark cap, one hot band under it, a long
+  decay and a second, much more saturated amber band at the bottom. All four
+  barrels agree within +-10 %; the table is in
+  docs/review/luxury/point5_hinge_barrels.md.
+
+  A three-stop gradient cannot follow that curve, so the stops are placed on
+  the two features that carry it: the dark cap at 0, the hot band at 22 % and
+  the near-black bottom. Measured against the mockup this leaves the 10-20 %
+  stretch 20..70 lum dimmer, which is why the cap is a gradient stop rather
+  than a drawn line. The bottom band and the pin hole are separate items,
+  because a GradientDrawable has no fourth stop and no hole.
 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
-    <solid android:color="@color/pivot_body" />
-    <stroke android:width="1dp" android:color="@color/gold_border" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The body carries the intrinsic size on purpose. A layer-list takes its
+         intrinsic bounds from the widest/tallest layer, and the other two items
+         are small, so without this the drawable reported 4x12 px and the
+         ImageView, whose default scaleType is fitCenter, blew it up: the first
+         build of this file drew the bottom band across the middle of the
+         barrel and the pin hole as a blob half the height of the capsule. -->
+    <item android:width="5dp" android:height="30dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="1.5dp" />
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:centerY="0.22"
+                android:startColor="@color/pivot_cap"
+                android:centerColor="@color/pivot_lit"
+                android:endColor="@color/pivot_shade" />
+        </shape>
+    </item>
+
+    <!-- The amber band. Full width: in the mockup it spans all 13-14 columns
+         of the barrel at its peak row. It fades in and out rather than ending
+         on a hard edge, because the mockup's band is a bump over ~15 % of the
+         barrel height (60 -> 163 -> 40), not a stripe. Inset 2dp from the
+         bottom so its square corners stay inside the 1.5dp radius of the body. -->
+    <item
+        android:height="5dp"
+        android:gravity="bottom"
+        android:bottom="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:startColor="#00C9801A"
+                android:centerColor="@color/pivot_band"
+                android:endColor="#00C9801A" />
+        </shape>
+    </item>
+
+    <!-- Pin hole, 3-4 x 5-6 px at 22 % of the height and a third of the width
+         in from the edge nearest the card. -->
+    <item
+        android:width="1.5dp"
+        android:height="2.5dp"
+        android:gravity="top|center_horizontal"
+        android:top="6dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/pivot_pin" />
+        </shape>
+    </item>
+</layer-list>

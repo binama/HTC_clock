@@ -110,10 +110,12 @@
                     </ViewFlipper>
                 </LinearLayout>
 
-                <!-- hinge barrels at both edges, on the seam -->
+                <!-- hinge barrels at both edges, on the seam; 5x30 dp, the same
+                     measured capsule as in widget_clock_luxury (both layouts
+                     share flip_card and flip_pivot) -->
                 <ImageView
                     android:layout_width="5dp"
-                    android:layout_height="18dp"
+                    android:layout_height="30dp"
                     android:layout_gravity="left|center_vertical"
                     android:layout_marginLeft="2dp"
                     android:src="@drawable/flip_pivot"
@@ -121,7 +123,7 @@
 
                 <ImageView
                     android:layout_width="5dp"
-                    android:layout_height="18dp"
+                    android:layout_height="30dp"
                     android:layout_gravity="right|center_vertical"
                     android:layout_marginRight="2dp"
                     android:src="@drawable/flip_pivot"
@@ -213,7 +215,7 @@
 
                 <ImageView
                     android:layout_width="5dp"
-                    android:layout_height="18dp"
+                    android:layout_height="30dp"
                     android:layout_gravity="left|center_vertical"
                     android:layout_marginLeft="2dp"
                     android:src="@drawable/flip_pivot"
@@ -221,7 +223,7 @@
 
                 <ImageView
                     android:layout_width="5dp"
-                    android:layout_height="18dp"
+                    android:layout_height="30dp"
                     android:layout_gravity="right|center_vertical"
                     android:layout_marginRight="2dp"
                     android:src="@drawable/flip_pivot"
