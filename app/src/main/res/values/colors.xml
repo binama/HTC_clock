@@ -30,8 +30,34 @@
     <color name="scrim">#CC000000</color>
     <!-- Inner edge of a flip card. Deliberately much dimmer than the outer
          housing frame: on the POCO screenshot the two full-strength gold
-         rectangles read as a double frame. -->
+         rectangles read as a double frame. The measurement that kept it is
+         tools/card_rim_profile.py: the mockup's VERTICAL rims are 48..85 at the
+         left edge and 52..67 at the right, so 59.6 sits inside the range and
+         the sides needed nothing. What it was missing is the asymmetry - see
+         the two lips below. -->
     <color name="card_inner_edge">#FF4A3A1E</color>
+
+    <!-- Lit top and bottom edge of a flip card: the «кант карточки 151-173»
+         tail left open by the audit. It was one number for a four-sided object,
+         and the four sides are not one number. Probed perpendicular to each
+         edge with the glyph rows excluded, the mockup's top lip is lum
+         168..181 and its bottom 140..164, while its vertical rims are 48..85.
+         Only the two horizontal edges were therefore touched; a full-strength
+         outline on all four is the double frame the note above refuses.
+         The row this is named after is also the one the 2.3 audit called «the
+         tops of the four digits»: at x=120 the digits' own ink starts at y=100,
+         twelve rows below the lit line at 29-30, so that line is the cards' top
+         lip and it is now implemented. See docs/review/luxury/point9_card_lips.
+         Colours are the mockup's own rows: (202,175,132) at y=30 across the
+         first card for the top, (199,157,81) at y=354 for the bottom. The top
+         lip is the whiter of the two (R-B 70 against 118) and stays that way.
+         Neither is a gradient: measured along the edge the top lip is flat
+         within +-10 % on every card, and the bottom rises toward the card's
+         inner corner (89..208 on card one) because that is where the hinge
+         sits - one drawable cannot follow a per-corner glow, so it draws the
+         median and the record says so. -->
+    <color name="card_lip_top">#FFCAAF84</color>
+    <color name="card_lip_bottom">#FFC79D51</color>
 
     <!-- Hairline between the current temperature and the stacked high/low.
          Sampled off the reference mockup at x=752: RGB(136,130,119). It is a

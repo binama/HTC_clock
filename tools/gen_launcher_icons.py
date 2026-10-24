@@ -30,6 +30,7 @@ FACE_TOP, FACE_MID, FACE_BOT = (0x0F, 0x0D, 0x09), (0x08, 0x07, 0x05), (0x12, 0x
 HAIR_EDGE, HAIR_PEAK = (0x3E, 0x35, 0x27), (0x7E, 0x62, 0x38)   # @color/hairline_*
 HAIR_MARGIN, HAIR_H = 18, 3                     # 6 dp gap + 1 dp line, in device px
 INNER_EDGE = (0x4A, 0x3A, 0x1E)      # @color/card_inner_edge
+LIP_TOP, LIP_BOT = (0xCA, 0xAF, 0x84), (0xC7, 0x9D, 0x51)   # @color/card_lip_*
 PIVOT_BODY = (0x24, 0x22, 0x1E)      # @color/pivot_body
 GOLD_BORDER = (0xA8, 0x78, 0x38)     # @color/gold_border
 TEXT_PRIMARY = (0xF1, 0xEC, 0xE1)    # @color/text_primary
@@ -279,7 +280,7 @@ def _pivots(img, box, px):
 
 
 def _card(size, radius):
-    """One flip card: the shipped texture, its inner edge, then the seam."""
+    """One flip card: the shipped texture, its inner edge, the lit lips, the seam."""
     w, h = size
     tex = Image.open(f"{DRAW}/card_face_texture.png").convert("RGBA").resize((w, h), Image.LANCZOS)
     a = np.asarray(tex).astype(np.float64)
@@ -288,8 +289,14 @@ def _card(size, radius):
     mask = Image.new("L", (w, h), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], radius=radius, fill=255)
     img.putalpha(mask)
-    ImageDraw.Draw(img).rounded_rectangle([0, 0, w - 1, h - 1], radius=radius,
-                                          outline=INNER_EDGE + (255,), width=max(1, radius // 10))
+    edge = ImageDraw.Draw(img)
+    edge.rounded_rectangle([0, 0, w - 1, h - 1], radius=radius,
+                           outline=INNER_EDGE + (255,), width=max(1, radius // 10))
+    # flip_card.xml: the same two 1 dp lines over the ring, inset by the radius
+    # so they do not cross the rounded corner.
+    lip = max(1, radius // 10)
+    edge.rectangle([radius, 0, w - 1 - radius, lip - 1], fill=LIP_TOP + (255,))
+    edge.rectangle([radius, h - lip, w - 1 - radius, h - 1], fill=LIP_BOT + (255,))
     return img
 
 

@@ -11,7 +11,7 @@
   So the seam now lives in the card background itself as a centred layer, and
   the layout needs no decorative views at all:
 
-    layer 0  matte near-black vertical gradient, thin gold edge
+    layer 0  matte near-black vertical gradient, thin gold edge, lit top/bottom lips
     layer 1  the seam, centred vertically, full card width
 
   Seam position is 50% because a layer-list item with android:gravity centres it
@@ -51,6 +51,36 @@
                 <shape android:shape="rectangle">
                     <corners android:radius="10dp" />
                     <stroke android:width="1dp" android:color="@color/card_inner_edge" />
+                </shape>
+            </item>
+            <!--
+              The two lit lips, 1 dp over the ring they replace. They are drawn
+              as separate lines rather than by brightening the stroke because the
+              mockup's rim is not even: its horizontal edges are at lum 168..181
+              and 140..164 while its verticals are 48..85, which is where the
+              existing 59.6 stroke already sits (tools/card_rim_profile.py).
+
+              Inset by the corner radius on each side. A full-width line would
+              cross the rounded corner and paint gold onto the housing outside
+              the card silhouette; the mockup's lip does wrap the corner, but it
+              wraps it *inward*, along the arc, which a rectangle cannot follow.
+            -->
+            <item
+                android:gravity="top"
+                android:left="10dp"
+                android:right="10dp"
+                android:height="1dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/card_lip_top" />
+                </shape>
+            </item>
+            <item
+                android:gravity="bottom"
+                android:left="10dp"
+                android:right="10dp"
+                android:height="1dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/card_lip_bottom" />
                 </shape>
             </item>
         </layer-list>
