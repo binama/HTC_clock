@@ -19,15 +19,14 @@ import com.htcsense.blackgold.receiver.TimeTickReceiver
 import com.htcsense.blackgold.receiver.WidgetClickReceiver
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
-import java.util.Calendar
 
 /**
  * Turns a [WidgetState] into a RemoteViews tree.
  *
  * Reads no clock and performs no IO, so the in-app preview and the real widget
- * can share the same inputs. The one exception is [appliedChild], which exists
- * only so the split-flap transition fires once per minute rather than once per
- * repaint; see the comment where it is used.
+ * can share the same inputs. The one exception is [flipState], which exists
+ * only so the split-flap transition fires on the digits that changed rather
+ * than on every repaint; see the comment where it is used.
  */
 object WidgetRenderer {
 
@@ -40,16 +39,21 @@ object WidgetRenderer {
     const val BATCH_WIDGET_ID = -1
 
     /**
-     * Which flipper child each widget was last left showing.
+     * Which flipper child each widget was last left showing, and the digit that
+     * was in it.
      *
      * ViewAnimator.setDisplayedChild is a @RemotableViewMethod, which is what
      * makes a RemoteViews transition possible at all - but it calls showOnly
      * unconditionally, so handing it the index the flipper already has replays
      * the animation. Without this map a weather refresh or a slider drag inside
-     * one minute would flip all four cards again, and clock.md §5 says no to
+     * one minute would flip every card again, and clock.md §5 says no to
      * constant animation.
+     *
+     * Keyed by widget, eight ints per entry: the displayed child of each of the
+     * four digits and the digit itself. Per digit rather than one parity shared
+     * by all four, so only the wheels whose glyph actually moved turn.
      */
-    private val appliedChild = java.util.concurrent.ConcurrentHashMap<Int, Int>()
+    private val flipState = java.util.concurrent.ConcurrentHashMap<Int, IntArray>()
 
     fun render(context: Context, state: WidgetState, widgetId: Int = BATCH_WIDGET_ID): RemoteViews {
         // Two layouts share the same ids on purpose: the host inflates whatever
@@ -98,41 +102,47 @@ object WidgetRenderer {
         val bright = s.useBrightDigits
         val alpha = s.digitAlpha
 
-        // Each digit is a ViewFlipper holding two copies of the ImageView, and
-        // the parity of the minute decides which copy gets the new metal. The
-        // copy being left behind still holds the previous minute, so the
-        // out-animation carries away the digit that is actually going - that is
-        // the whole trick, and the reason there are two children rather than one.
+        // Each digit is a ViewFlipper holding two copies of the ImageView. The
+        // new metal goes into the copy nobody can see, and only then does the
+        // flipper turn to it, so the child being left behind still holds the
+        // digit that is going - that is the whole trick, and the reason there
+        // are two children rather than one.
         //
-        // With the transition off, parity is pinned to child 0, the second child
-        // is never written and no setDisplayedChild is ever sent, so the default
-        // setting costs what it cost before the flippers existed.
-        val child = if (s.flipAnimation) state.calendar.get(Calendar.MINUTE) % 2 else 0
+        // Which copy is visible is tracked per digit, not as one parity for all
+        // four, because a board only moves the wheels that changed. With a
+        // shared parity every card folded and unfolded once a minute: the frame
+        // captured mid-transition at 02:19 shows 02 going out and 02 coming back
+        // on both hour cards, for a digit that never moved.
+        //
+        // With the transition off, nothing is ever switched: every digit is
+        // repainted in the child already showing, so the default setting costs
+        // what it cost before the flippers existed.
         val flipper = intArrayOf(R.id.digit_h_tens, R.id.digit_h_ones, R.id.digit_m_tens, R.id.digit_m_ones)
-        val slot = if (child == 0) {
-            intArrayOf(R.id.digit_h_tens_a, R.id.digit_h_ones_a, R.id.digit_m_tens_a, R.id.digit_m_ones_a)
-        } else {
-            intArrayOf(R.id.digit_h_tens_b, R.id.digit_h_ones_b, R.id.digit_m_tens_b, R.id.digit_m_ones_b)
-        }
-        val metal = intArrayOf(
-            ClockAssets.digit(s.theme, digits.hourTens, bright),
-            ClockAssets.digit(s.theme, digits.hourOnes, bright),
-            ClockAssets.digit(s.theme, digits.minuteTens, bright),
-            ClockAssets.digit(s.theme, digits.minuteOnes, bright),
-        )
-        for (i in slot.indices) {
-            views.setImageViewResource(slot[i], metal[i])
+        val childA = intArrayOf(R.id.digit_h_tens_a, R.id.digit_h_ones_a, R.id.digit_m_tens_a, R.id.digit_m_ones_a)
+        val childB = intArrayOf(R.id.digit_h_tens_b, R.id.digit_h_ones_b, R.id.digit_m_tens_b, R.id.digit_m_ones_b)
+        val glyph = intArrayOf(digits.hourTens, digits.hourOnes, digits.minuteTens, digits.minuteOnes)
+        val metal = IntArray(4) { ClockAssets.digit(s.theme, glyph[it], bright) }
+
+        // Indices 0..3 are the child each flipper is showing, 4..7 the digit
+        // painted there. Absent on the first paint, where the layout default
+        // already shows the right digit and an animation would be a lie.
+        val last = flipState[widgetId]
+        val next = IntArray(8)
+        for (i in 0 until 4) {
+            val shownChild = if (last == null) 0 else last[i]
+            val turn = s.flipAnimation && last != null && last[4 + i] != glyph[i]
+            if (turn) {
+                views.setImageViewResource(if (shownChild == 0) childB[i] else childA[i], metal[i])
+                views.setInt(flipper[i], "setDisplayedChild", 1 - shownChild)
+                next[i] = 1 - shownChild
+            } else {
+                views.setImageViewResource(if (shownChild == 0) childA[i] else childB[i], metal[i])
+                next[i] = shownChild
+            }
+            next[4 + i] = glyph[i]
             views.setFloat(flipper[i], "setAlpha", alpha)
         }
-
-        // Only switch when the parity actually moved. A null previous value is
-        // the first paint of this widget: the flipper is already on child 0 and
-        // the layout default already shows the right digit, so flipping now
-        // would animate a change that did not happen.
-        val previous = appliedChild.put(widgetId, child)
-        if (previous != null && previous != child) {
-            for (id in flipper) views.setInt(id, "setDisplayedChild", child)
-        }
+        flipState[widgetId] = next
 
         // Locale.getDefault() is not affected by createConfigurationContext, so read
         // the locale the resources were resolved with; otherwise a widget left in
