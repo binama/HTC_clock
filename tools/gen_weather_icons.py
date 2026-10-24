@@ -21,27 +21,29 @@ SIZE = 256
 SS = 4                      # supersample
 S = SIZE * SS
 
-GOLD_HI = (255, 238, 186)
-GOLD = (222, 176, 82)
-GOLD_DEEP = (138, 92, 34)
-MOON = (232, 216, 178)
-MOON_DARK = (150, 132, 98)
-# Cloud bodies are silver, but a *warm* silver: measured on the POCO screenshot
-# the cool-grey palette produced icons that read as stock Android artwork (only
-# 0-4% of pixels warm). Warming the greys and adding a gold underlight below is
-# what pulls the set into the same Black & Gold language as the digits.
-# Iteration 8: the body itself was re-silvered. Measuring the rendered 104dp
-# tile, iteration 7 came out at 53.4% strong gold / 33.7% neutral silver - the
-# warm mid-tones pushed the whole cloud onto the gold side of the scale. The
-# warmth is now carried by the rim and the underlight only, so the mass of the
-# body reads as metal again while it still sits inside the Black & Gold palette.
-CLOUD_TOP = (252, 250, 246)
-CLOUD_MID = (202, 202, 205)
-CLOUD_BOT = (94, 90, 84)
-RAIN = (214, 176, 104)
-SNOW = (234, 228, 214)
+GOLD_HI = (253, 226, 146)
+GOLD = (240, 168, 44)
+GOLD_DEEP = (146, 86, 16)
+MOON = (240, 224, 178)
+MOON_DARK = (156, 130, 84)
+# Cloud bodies are "white/silver" per spec section 8, but the reference picture
+# is warmer than that word suggests. Measured on the mockup inside the icon box
+# (320,532,560,672), band by band:
+#   cloud zone, L 200-256  R 239 G 216 B 180   (R-B 60)
+#   cloud zone, L 140-200  R 199 G 167 B 125   (R-B 74)
+#   cloud zone, L  60-140  R 122 G  99 B  71   (R-B 51)
+# so the lit top is a warm white and only the shadowed base is grey-brown. The
+# previous cool silver (202,202,205 -> R-B -3) is what kept the whole icon at
+# 11.9% gold against the mockup's 49.8%, and it read as stock Android artwork.
+# These three stops are the mockup's own bands, rounded; the top is still light
+# enough to be called white.
+CLOUD_TOP = (246, 236, 214)
+CLOUD_MID = (206, 190, 164)
+CLOUD_BOT = (104, 88, 66)
+RAIN = (224, 176, 92)
+SNOW = (238, 232, 218)
 LIGHTNING = (255, 226, 150)
-FOG = (176, 160, 132)
+FOG = (198, 170, 120)
 
 
 def blank():
@@ -113,21 +115,64 @@ def sun(base, cx, cy, r, glow=True, rays=True, glow_scale=3.4):
     base = over(base, radial(r * 0.78, r * 1.07, GOLD, GOLD_DEEP, a_in=255,
                              a_out=255, cx=cx, cy=cy, hard=True))
     # Hot core, wide enough to survive being scaled down to 104dp on AMOLED.
-    base = over(base, radial(0, r * 0.80, (255, 253, 240), GOLD_HI, a_in=255, a_out=0, cx=cx, cy=cy))
-    base = over(base, radial(0, r * 0.42, (255, 255, 250), (255, 250, 226), a_in=225, a_out=0, cx=cx, cy=cy))
+    # Not white: the mockup's brightest sun pixels are R252 G224 B141, so a
+    # near-white core flattened the disc into a pale bulb.
+    base = over(base, radial(0, r * 0.80, (255, 240, 190), GOLD_HI, a_in=255, a_out=0, cx=cx, cy=cy))
+    base = over(base, radial(0, r * 0.42, (255, 234, 172), (255, 226, 150), a_in=225, a_out=0, cx=cx, cy=cy))
     return base
+
+
+def star(base, cx, cy, r):
+    """A four-point sparkle: a blurred cross plus a hot core."""
+    lay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    d.line([(cx - r * 2.6, cy), (cx + r * 2.6, cy)], fill=GOLD_HI + (200,), width=int(r * 0.5))
+    d.line([(cx, cy - r * 2.6), (cx, cy + r * 2.6)], fill=GOLD_HI + (200,), width=int(r * 0.5))
+    base = Image.alpha_composite(base, lay.filter(ImageFilter.GaussianBlur(r * 0.55)))
+    return over(base, radial(0, r, (255, 246, 224), GOLD_HI, a_in=255, cx=cx, cy=cy, hard=True))
 
 
 def moon(base, cx, cy, r):
-    base = over(base, radial(0, r * 2.6, GOLD, (255, 217, 120), a_in=130, a_out=0, cx=cx, cy=cy))
-    base = over(base, radial(0, r * 1.07, MOON, MOON_DARK, a_in=255, cx=cx, cy=cy, hard=True))
-    # crescent bite
+    """Full moon: a warm disc with a shaded limb, three maria and a gold glow.
+
+    A crescent was built first and failed on the real screen. On a black card
+    the eye completes the concave cut into a circle, so "clear night" read as
+    an eclipse - a dark disc with one bright edge (see the device capture in
+    docs/review/icons/). A lit disc cannot be misread, fills the 104dp tile the
+    way the sun does, and is the same shape language the reference uses for its
+    day icon.
+    """
     yy, xx = grid()
-    bite = ((xx - (cx + r * 0.62)) ** 2 + (yy - (cy - r * 0.30)) ** 2) < (r * 0.92) ** 2
-    a = np.asarray(base).copy()
-    a[bite, 3] = 0
-    base = Image.fromarray(a, "RGBA")
-    return base
+    d = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
+    # Explicit disc mask. radial(hard=True) fades from r_in outward, so with
+    # r_in=0 - the form the sun uses, where a second opaque ring supplies the
+    # edge - it is a linear falloff everywhere and the moon came out as a soft
+    # ball with no limb.
+    disc = np.zeros((S, S, 4), np.float32)
+    disc[..., :3] = np.array(MOON, np.float32)
+    disc[..., 3] = np.clip((r * 1.04 - d) / (r * 0.10), 0, 1) * 255.0
+    # Limb darkening only in the outer quarter of the radius: a ramp across the
+    # whole disc turns the moon brown.
+    edge = np.clip((d - r * 0.74) / (r * 0.30), 0, 1)[..., None]
+    disc[..., :3] = disc[..., :3] * (1 - edge) + np.array(MOON_DARK, np.float32) * edge
+    # Maria, off-centre, so the disc is not a coin.
+    for mx, my, mr, md in ((-0.26, -0.20, 0.26, 0.22), (0.20, 0.06, 0.20, 0.17),
+                           (0.00, 0.44, 0.16, 0.14), (-0.34, 0.30, 0.13, 0.12)):
+        patch = np.clip(1.0 - np.sqrt((xx - (cx + mx * r)) ** 2
+                                     + (yy - (cy + my * r)) ** 2) / (mr * r), 0, 1) ** 1.5
+        disc[..., :3] *= (1.0 - md * patch[..., None])
+    # Near-side highlight, upper left: the same light direction as the sun.
+    hot = np.clip(1.0 - np.sqrt((xx - (cx - r * 0.30)) ** 2
+                                + (yy - (cy - r * 0.34)) ** 2) / (r * 0.85), 0, 1) ** 1.6
+    disc[..., :3] = (disc[..., :3] * (1 - 0.30 * hot[..., None])
+                     + np.array((255, 252, 240), np.float32) * (0.30 * hot[..., None]))
+    disc = disc.clip(0, 255).astype(np.uint8)
+    glow = np.asarray(Image.fromarray(disc, "RGBA").filter(ImageFilter.GaussianBlur(r * 0.46)),
+                      np.float32)
+    glow[..., :3] = np.array(GOLD, np.float32)
+    glow[..., 3] *= 0.62
+    base = over(base, glow.clip(0, 255).astype(np.uint8))
+    return over(base, disc)
 
 
 def cloud(base, cx, cy, scale, tint=None, dim=0.0):
@@ -318,11 +363,15 @@ def icon_fog():
 
 
 def icon_clear_night():
-    return moon(blank(), S * 0.52, S * 0.50, S * 0.195)
+    b = moon(blank(), S * 0.47, S * 0.47, S * 0.225)
+    for sx, sy, sr in ((0.795, 0.235, 0.020), (0.205, 0.700, 0.015), (0.775, 0.735, 0.012)):
+        b = star(b, S * sx, S * sy, S * sr)
+    return b
 
 
 def icon_night_cloudy():
-    b = moon(blank(), S * 0.36, S * 0.33, S * 0.135)
+    b = moon(blank(), S * 0.34, S * 0.31, S * 0.165)
+    b = star(b, S * 0.775, S * 0.215, S * 0.016)
     return cloud(b, S * 0.55, S * 0.60, S * 0.235, dim=0.10)
 
 
