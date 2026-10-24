@@ -61,7 +61,6 @@ fun WidgetPreview(
     // disagree with what lands on the home screen about what "brighter" means.
     val goldFactor = settings.goldFactor
     val gold = Color(GoldPalette.scaleBrightness(GoldPalette.GOLD_LIGHT, goldFactor))
-    val goldDim = Color(GoldPalette.scaleBrightness(GoldPalette.GOLD_DIM, goldFactor))
     val ampm = DateTimeUtils.ampmLabel(digits.ampm)
 
     BoxWithConstraints(
@@ -112,7 +111,7 @@ fun WidgetPreview(
                     if (settings.showDate) {
                         TextGold(
                             text = DateTimeUtils.dateLine(calendar),
-                            size = 12.sp,
+                            size = 10.5.sp,
                             color = Color(GoldPalette.TEXT_PRIMARY),
                             fontWeight = FontWeight.Bold,
                         )
@@ -123,8 +122,8 @@ fun WidgetPreview(
                         Spacer(Modifier.height(2.dp))
                         TextGold(
                             text = city,
-                            size = 11.sp,
-                            color = goldDim,
+                            size = 8.sp,
+                            color = Color(GoldPalette.TEXT_MUTED),
                             letterSpacing = 1.2.sp,
                         )
                     }
@@ -159,7 +158,7 @@ fun WidgetPreview(
                                     if (settings.useFahrenheit) R.string.temp_value_f else R.string.temp_value,
                                     settings.temperature(weather.temperatureC),
                                 ),
-                                size = 22.sp,
+                                size = 26.sp,
                                 color = gold,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -172,15 +171,15 @@ fun WidgetPreview(
                                     Modifier
                                         .padding(start = 5.dp, end = 6.dp)
                                         .width(1.dp)
-                                        .height(24.dp)
+                                        .height(20.dp)
                                         .background(Color(GoldPalette.TEXT_MUTED)),
                                 )
                                 Column(horizontalAlignment = Alignment.End) {
                                     high?.let {
-                                        TextGold(it, 10.sp, Color(GoldPalette.TEXT_PRIMARY))
+                                        TextGold(it, 7.5.sp, Color(GoldPalette.TEXT_PRIMARY))
                                     }
                                     low?.let {
-                                        TextGold(it, 10.sp, Color(GoldPalette.TEXT_PRIMARY))
+                                        TextGold(it, 7.5.sp, Color(GoldPalette.TEXT_PRIMARY))
                                     }
                                 }
                             }
@@ -189,8 +188,8 @@ fun WidgetPreview(
                         if (settings.showWeatherDesc && !isShort) {
                             TextGold(
                                 stringResource(WeatherCodeMapper.style(weather.weatherCode, weather.isDay).descriptionRes),
-                                10.sp,
-                                Color(GoldPalette.TEXT_SECONDARY),
+                                8.sp,
+                                Color(GoldPalette.TEXT_PRIMARY),
                             )
                         }
                     } else {

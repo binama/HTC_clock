@@ -114,7 +114,7 @@ object WidgetRenderer {
         )
 
         // Gold intensity and brightness reach the home screen here. Both sliders
-        // multiply into one scale, applied to the three gold texts; the digits
+        // multiply into one scale, applied to the gold texts; the digits
         // themselves are pre-rendered metal and are swapped as a set instead
         // (ClockAssets.digit), because RemoteViews has no tint that could keep a
         // gradient. The cream date and the grey secondary lines are not gold and
@@ -123,11 +123,12 @@ object WidgetRenderer {
         //
         // [Settings.goldFactor] holds the ceiling and the floor and the reason
         // for them, because the preview has to scale its gold the same way.
+        //
+        // The city used to be a third target. Measured on the reference it is a
+        // neutral grey (mean RGB 139,138,138; our text_muted is 138,130,120),
+        // not gold, and the spec's own rule is that black should dominate and
+        // nothing should be "всё ярко-жёлтым". It is a fixed grey now.
         val goldFactor = s.goldFactor
-        views.setTextColor(
-            R.id.city_text,
-            GoldPalette.scaleBrightness(context.getColor(R.color.gold_dim), goldFactor),
-        )
         views.setTextColor(
             R.id.temp_text,
             GoldPalette.scaleBrightness(context.getColor(R.color.gold_light), goldFactor),

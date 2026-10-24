@@ -198,7 +198,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/widget_placeholder_date"
                     android:textColor="@color/text_primary"
-                    android:textSize="21sp"
+                    android:textSize="15sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.04"
                     android:ellipsize="end"
@@ -210,8 +210,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="@string/widget_placeholder_city"
-                    android:textColor="@color/gold_dim"
-                    android:textSize="17sp"
+                    android:textColor="@color/text_muted"
+                    android:textSize="11sp"
                     android:letterSpacing="0.10"
                     android:ellipsize="end"
                     android:maxLines="1" />
@@ -246,7 +246,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/widget_placeholder_temp"
                         android:textColor="@color/gold_light"
-                        android:textSize="32sp"
+                        android:textSize="42sp"
                         android:textStyle="bold"
                         android:ellipsize="end"
                         android:maxLines="1" />
@@ -273,7 +273,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/widget_placeholder_high"
                             android:textColor="@color/text_primary"
-                            android:textSize="15sp"
+                            android:textSize="12sp"
                             android:ellipsize="end"
                             android:maxLines="1" />
 
@@ -283,7 +283,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/widget_placeholder_low"
                             android:textColor="@color/text_primary"
-                            android:textSize="15sp"
+                            android:textSize="12sp"
                             android:ellipsize="end"
                             android:maxLines="1" />
                     </LinearLayout>
@@ -294,8 +294,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/widget_placeholder_desc"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="10sp"
                     android:ellipsize="end"
                     android:maxLines="1" />
             </LinearLayout>
