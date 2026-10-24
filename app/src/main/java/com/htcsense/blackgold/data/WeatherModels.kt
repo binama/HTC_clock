@@ -31,6 +31,11 @@ data class Weather(
     val sunriseAt: Long? = null,
     /** Epoch millis of today's sunset at the city, null when the feed had none. */
     val sunsetAt: Long? = null,
+    /**
+     * The short forecast, oldest first (clock.md §38). Empty until a reading
+     * carries it, including every reading cached before that field existed.
+     */
+    val hourly: List<HourPoint> = emptyList(),
 ) {
     val isStale: Boolean
         get() = System.currentTimeMillis() - fetchedAt > STALE_AFTER_MS
@@ -39,6 +44,15 @@ data class Weather(
         const val STALE_AFTER_MS = 3 * 60 * 60 * 1000L
     }
 }
+
+/** One hour of the short forecast, already resolved to a displayable point. */
+data class HourPoint(
+    /** Epoch millis of the start of the hour, so the row can be cut at "now". */
+    val at: Long,
+    val temperatureC: Double,
+    val weatherCode: Int,
+    val isDay: Boolean,
+)
 
 // --------------------------- Open-Meteo wire models ---------------------------
 
@@ -49,6 +63,7 @@ data class ForecastResponse(
     val timezone: String? = null,
     val current: CurrentDto? = null,
     val daily: DailyDto? = null,
+    val hourly: HourlyDto? = null,
 )
 
 @kotlinx.serialization.Serializable
@@ -66,6 +81,18 @@ data class DailyDto(
     val sunrise: List<Long?>? = null,
     /** Epoch seconds, asked for as `unixtime` (see [WeatherApi.forecast]). */
     val sunset: List<Long?>? = null,
+)
+
+@kotlinx.serialization.Serializable
+data class HourlyDto(
+    /**
+     * Epoch seconds of each hour's start. Comes back without asking for it,
+     * which is what makes the arrays joinable by index.
+     */
+    val time: List<Long?>? = null,
+    val temperature_2m: List<Double?>? = null,
+    val weather_code: List<Int?>? = null,
+    val is_day: List<Int?>? = null,
 )
 
 @kotlinx.serialization.Serializable

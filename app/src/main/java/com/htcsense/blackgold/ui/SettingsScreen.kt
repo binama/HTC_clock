@@ -241,6 +241,13 @@ fun SettingsScreen(
                 checked = settings.showSunTimes,
             ) { scope.launch { repository.setShowSunTimes(it); repaint() } }
         }
+        item {
+            ToggleRow(
+                title = stringResource(R.string.pref_show_hourly),
+                subtitle = stringResource(R.string.pref_show_hourly_summary),
+                checked = settings.showHourlyForecast,
+            ) { scope.launch { repository.setShowHourlyForecast(it); repaint() } }
+        }
 
         // ---------------- lock screen ----------------
         item { SectionLabel(stringResource(R.string.settings_section_lock_screen)) }

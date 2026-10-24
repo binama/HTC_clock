@@ -222,6 +222,7 @@ object WidgetRenderer {
         )
 
         renderWeather(context, views, state)
+        renderHourly(context, views, state)
         // The updated row collapsed to an empty string whenever there is no
         // weather, yet it still reserved a full 33px line inside the strip and
         // squeezed the high/low values down to a 2px sliver. It is only given
@@ -281,6 +282,45 @@ object WidgetRenderer {
 
         views.setTextViewText(R.id.desc_text, context.getString(style.descriptionRes))
         views.setViewVisibility(R.id.desc_text, if (state.showDescription) View.VISIBLE else View.GONE)
+    }
+
+    /**
+     * The next-hours row (clock.md §38).
+     *
+     * Five slots are written out in the layout because RemoteViews cannot create
+     * views, so the renderer fills them by index and asks for the row only when
+     * all five have an hour - an empty column at the end of a forecast reads as
+     * a rendering fault, the same reason the divider follows the high/low pair.
+     *
+     * The row lives in the Luxury tree only - [WidgetState.showHourly] carries
+     * that, so every action here is gated and the compact layout has no ids to
+     * address.
+     */
+    private fun renderHourly(context: Context, views: RemoteViews, state: WidgetState) {
+        val show = state.showHourly
+        views.setViewVisibility(R.id.hourly_row, if (show) View.VISIBLE else View.GONE)
+        if (!show) return
+
+        val s = state.settings
+        val locale = context.resources.configuration.locales[0]
+        val slot = intArrayOf(R.id.hour_slot_0, R.id.hour_slot_1, R.id.hour_slot_2, R.id.hour_slot_3, R.id.hour_slot_4)
+        val time = intArrayOf(R.id.hour_time_0, R.id.hour_time_1, R.id.hour_time_2, R.id.hour_time_3, R.id.hour_time_4)
+        val icon = intArrayOf(R.id.hour_icon_0, R.id.hour_icon_1, R.id.hour_icon_2, R.id.hour_icon_3, R.id.hour_icon_4)
+        val temp = intArrayOf(R.id.hour_temp_0, R.id.hour_temp_1, R.id.hour_temp_2, R.id.hour_temp_3, R.id.hour_temp_4)
+
+        for (i in 0 until WidgetState.HOURLY_SLOTS) {
+            val point = state.hourlyPoints[i]
+            views.setTextViewText(
+                time[i],
+                DateTimeUtils.hourLabel(point.at, s.use24Hour, locale),
+            )
+            views.setImageViewResource(
+                icon[i],
+                WeatherCodeMapper.style(point.weatherCode, point.isDay).iconRes,
+            )
+            views.setTextViewText(temp[i], temperature(context, s, point.temperatureC))
+            views.setViewVisibility(slot[i], View.VISIBLE)
+        }
     }
 
     /**

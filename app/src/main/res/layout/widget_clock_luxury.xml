@@ -447,6 +447,212 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- ============ next hours (clock.md §38) ============
+          Opt-in and gone by default, for the same reason the sun row is: the
+          composition the mockup was judged against has to stay what a fresh
+          install draws. A GONE child takes no part in the weight split, so
+          hiding this row leaves the cards and the strip exactly where they were
+          measured.
+
+          Its height is wrap_content, not a weight: a weighted band was measured
+          clipping the temperature line off the bottom of the row and pushing the
+          weather caption out of the strip above it. Taking its own height costs
+          the cards exactly what the row needs instead of whatever a fixed share
+          of the widget happens to be.
+
+          RemoteViews cannot create views at runtime, so the five slots are
+          written out and WidgetRenderer fills them by index. -->
+        <LinearLayout
+            android:id="@+id/hourly_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:paddingLeft="10dp"
+            android:paddingRight="16dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/hour_slot_0"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+
+                <TextView
+                    android:id="@+id/hour_time_0"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_placeholder_hour"
+                    android:textColor="@color/text_muted"
+                    android:textSize="10sp"
+                    android:letterSpacing="0.06"
+                    android:maxLines="1" />
+
+                <ImageView
+                    android:id="@+id/hour_icon_0"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_partly" />
+
+                <TextView
+                    android:id="@+id/hour_temp_0"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_placeholder_temp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:maxLines="1" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/hour_slot_1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+
+                <TextView
+                    android:id="@+id/hour_time_1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_placeholder_hour"
+                    android:textColor="@color/text_muted"
+                    android:textSize="10sp"
+                    android:letterSpacing="0.06"
+                    android:maxLines="1" />
+
+                <ImageView
+                    android:id="@+id/hour_icon_1"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_partly" />
+
+                <TextView
+                    android:id="@+id/hour_temp_1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_placeholder_temp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:maxLines="1" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/hour_slot_2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+
+                <TextView
+                    android:id="@+id/hour_time_2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_placeholder_hour"
+                    android:textColor="@color/text_muted"
+                    android:textSize="10sp"
+                    android:letterSpacing="0.06"
+                    android:maxLines="1" />
+
+                <ImageView
+                    android:id="@+id/hour_icon_2"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_partly" />
+
+                <TextView
+                    android:id="@+id/hour_temp_2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_placeholder_temp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:maxLines="1" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/hour_slot_3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+
+                <TextView
+                    android:id="@+id/hour_time_3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_placeholder_hour"
+                    android:textColor="@color/text_muted"
+                    android:textSize="10sp"
+                    android:letterSpacing="0.06"
+                    android:maxLines="1" />
+
+                <ImageView
+                    android:id="@+id/hour_icon_3"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_partly" />
+
+                <TextView
+                    android:id="@+id/hour_temp_3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_placeholder_temp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:maxLines="1" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/hour_slot_4"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+
+                <TextView
+                    android:id="@+id/hour_time_4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_placeholder_hour"
+                    android:textColor="@color/text_muted"
+                    android:textSize="10sp"
+                    android:letterSpacing="0.06"
+                    android:maxLines="1" />
+
+                <ImageView
+                    android:id="@+id/hour_icon_4"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_partly" />
+
+                <TextView
+                    android:id="@+id/hour_temp_4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_placeholder_temp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:maxLines="1" />
+            </LinearLayout>
+        </LinearLayout>
+
+
         <TextView
             android:id="@+id/updated_text"
             android:layout_width="match_parent"

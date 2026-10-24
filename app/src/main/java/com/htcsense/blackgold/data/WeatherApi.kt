@@ -12,8 +12,13 @@ import retrofit2.http.Query
 /**
  * Open-Meteo forecast endpoint. Free tier, no API key, no account.
  *
- * Only one call per refresh carries `current` + `daily` for a single day, which
- * keeps the response tiny and the data path cheap (spec section 7).
+ * Only one call per refresh carries `current` + `daily` + `hourly`, which
+ * keeps the data path cheap: one request per half hour, not one per minute
+ * (spec section 7).
+ *
+ * `forecast_days=2` is for the hourly array. One day ends at local midnight,
+ * so an evening widget would have nothing left to show; two days cost 48 tiny
+ * numbers and keep the row alive through the night.
  *
  * `timeformat=unixtime` matters for the sun times: they are epoch seconds, so
  * the app can compare them against `System.currentTimeMillis()` without
@@ -29,8 +34,9 @@ interface WeatherApi {
         @Query("longitude") longitude: Double,
         @Query("current") current: String = "temperature_2m,weather_code,is_day",
         @Query("daily") daily: String = "temperature_2m_max,temperature_2m_min,sunrise,sunset",
+        @Query("hourly") hourly: String = "temperature_2m,weather_code,is_day",
         @Query("timezone") timezone: String = "auto",
-        @Query("forecast_days") forecastDays: Int = 1,
+        @Query("forecast_days") forecastDays: Int = 2,
         @Query("timeformat") timeFormat: String = "unixtime",
     ): ForecastResponse
 }

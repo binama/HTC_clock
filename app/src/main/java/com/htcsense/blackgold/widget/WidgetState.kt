@@ -1,5 +1,6 @@
 package com.htcsense.blackgold.widget
 
+import com.htcsense.blackgold.data.HourPoint
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
 import java.util.Calendar
@@ -29,7 +30,6 @@ data class WidgetState(
     /** Below this width the high/low row is dropped. */
     val isNarrow: Boolean get() = minWidthPx in 1 until NARROW_WIDTH_PX
 
-    val showDescription: Boolean get() = settings.showWeatherDesc && !isShort && isLuxury
     val showHighLow: Boolean get() = settings.showHighLow && !isShort && !isNarrow
     val showCity: Boolean get() = settings.showCity && !isShort
     val showDate: Boolean get() = settings.showDate
@@ -43,8 +43,41 @@ data class WidgetState(
         get() = settings.showSunTimes && !isShort &&
             weather?.let { it.sunriseAt != null && it.sunsetAt != null } == true
 
+    /**
+     * The next [HOURLY_SLOTS] whole hours, oldest first.
+     *
+     * Cut here rather than in the repository so the row follows the clock: a
+     * reading can sit in the cache for half an hour, and an hour that had not
+     * started when it was fetched must not still be on screen afterwards. The
+     * calendar is the one the digits are drawn from, so the two cannot disagree.
+     */
+    val hourlyPoints: List<HourPoint>
+        get() = weather?.hourly
+            ?.filter { it.at > calendar.timeInMillis }
+            ?.take(HOURLY_SLOTS)
+            .orEmpty()
+
+    /** The forecast row: a slot for every hour, or no row at all. */
+    val showHourly: Boolean
+        get() = settings.showHourlyForecast && !isShort && !isNarrow && isLuxury &&
+            hourlyPoints.size == HOURLY_SLOTS
+
+    /**
+     * The caption yields to the forecast row.
+     *
+     * Both live in the strip's right column, and the row takes its own height
+     * from the weighted area: measured with both on, the strip ended above the
+     * caption and the caption was clipped out of existence. A rule the user can
+     * read beats a line that silently disappears behind a neighbour.
+     */
+    val showDescription: Boolean
+        get() = settings.showWeatherDesc && !isShort && isLuxury && !showHourly
+
     companion object {
         const val SHORT_HEIGHT_PX = 150
         const val NARROW_WIDTH_PX = 250
+
+        /** Hours the forecast row shows; the Luxury layout has exactly this many slots. */
+        const val HOURLY_SLOTS = 5
     }
 }

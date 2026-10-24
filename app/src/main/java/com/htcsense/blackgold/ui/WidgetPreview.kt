@@ -40,6 +40,7 @@ import com.htcsense.blackgold.design.ClockAssets
 import com.htcsense.blackgold.design.GoldPalette
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
+import com.htcsense.blackgold.widget.WidgetState
 import java.util.Calendar
 
 /**
@@ -101,6 +102,17 @@ fun WidgetPreview(
                     Modifier.weight(1f),
                 )
             }
+
+            // ---------- next hours ----------
+            // Same cut and same all-or-nothing rule as WidgetState.hourlyPoints,
+            // computed here because the caption has to know whether the row is
+            // taking its space.
+            val hours = weather?.hourly
+                ?.filter { it.at > calendar.timeInMillis }
+                ?.take(WidgetState.HOURLY_SLOTS)
+                .orEmpty()
+            val showHours = settings.showHourlyForecast && !isShort && !isNarrow &&
+                hours.size == WidgetState.HOURLY_SLOTS
 
             // ---------- weather strip ----------
             Row(
@@ -202,7 +214,7 @@ fun WidgetPreview(
                             }
                         }
 
-                        if (settings.showWeatherDesc && !isShort) {
+                        if (settings.showWeatherDesc && !isShort && !showHours) {
                             TextGold(
                                 stringResource(WeatherCodeMapper.style(weather.weatherCode, weather.isDay).descriptionRes),
                                 8.sp,
@@ -211,6 +223,44 @@ fun WidgetPreview(
                         }
                     } else {
                         TextGold("—", 18.sp, Color(GoldPalette.TEXT_MUTED))
+                    }
+                }
+            }
+
+            // ---------- next hours ----------
+            if (showHours) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                ) {
+                    hours.forEach { point ->
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            TextGold(
+                                DateTimeUtils.hourLabel(point.at, settings.use24Hour),
+                                6.sp,
+                                Color(GoldPalette.TEXT_MUTED),
+                            )
+                            Image(
+                                painter = painterResource(
+                                    WeatherCodeMapper.style(point.weatherCode, point.isDay).iconRes,
+                                ),
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            TextGold(
+                                stringResource(
+                                    if (settings.useFahrenheit) R.string.temp_value_f else R.string.temp_value,
+                                    settings.temperature(point.temperatureC),
+                                ),
+                                7.sp,
+                                Color(GoldPalette.TEXT_PRIMARY),
+                            )
+                        }
                     }
                 }
             }

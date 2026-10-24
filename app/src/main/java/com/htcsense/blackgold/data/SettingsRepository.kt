@@ -46,6 +46,11 @@ data class Settings(
      */
     val showSunTimes: Boolean = false,
     /**
+     * Next-hours forecast row (clock.md §38, V3). Also off by default, for the
+     * same reason as the sun row - and because it costs the cards height.
+     */
+    val showHourlyForecast: Boolean = false,
+    /**
      * Split-flap transition when a digit changes (clock.md §5). Off by default:
      * the same section forbids constant animation, and a transition nobody
      * asked for costs the user a redraw they cannot turn off.
@@ -130,6 +135,7 @@ class SettingsRepository(private val context: Context) {
         val SHOW_HIGH_LOW = booleanPreferencesKey("show_high_low")
         val SHOW_DESC = booleanPreferencesKey("show_desc")
         val SHOW_SUN = booleanPreferencesKey("show_sun")
+        val SHOW_HOURLY = booleanPreferencesKey("show_hourly")
         val FLIP_ANIM = booleanPreferencesKey("flip_anim")
         val LANGUAGE = stringPreferencesKey("language_tag")
     }
@@ -156,6 +162,7 @@ class SettingsRepository(private val context: Context) {
             showHighLow = p[Keys.SHOW_HIGH_LOW] ?: true,
             showWeatherDesc = p[Keys.SHOW_DESC] ?: true,
             showSunTimes = p[Keys.SHOW_SUN] ?: false,
+            showHourlyForecast = p[Keys.SHOW_HOURLY] ?: false,
             flipAnimation = p[Keys.FLIP_ANIM] ?: false,
             languageTag = p[Keys.LANGUAGE].orEmpty(),
         )
@@ -173,6 +180,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setShowHighLow(v: Boolean) = put { it[Keys.SHOW_HIGH_LOW] = v }
     suspend fun setShowWeatherDesc(v: Boolean) = put { it[Keys.SHOW_DESC] = v }
     suspend fun setShowSunTimes(v: Boolean) = put { it[Keys.SHOW_SUN] = v }
+    suspend fun setShowHourlyForecast(v: Boolean) = put { it[Keys.SHOW_HOURLY] = v }
     suspend fun setFlipAnimation(v: Boolean) = put { it[Keys.FLIP_ANIM] = v }
 
     /** Pass an empty tag to follow the system locale again. */

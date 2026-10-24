@@ -99,6 +99,20 @@ object DateTimeUtils {
     }
 
     /**
+     * Hour label for one forecast slot: "04" in 24-hour mode, "4" in 12-hour.
+     *
+     * No AM/PM marker: five consecutive hours ascend, so the sequence already
+     * says which half of the day it is, and a marker would cost a third of the
+     * width of a slot.
+     */
+    fun hourLabel(millis: Long, use24Hour: Boolean, locale: Locale = Locale.getDefault()): String {
+        val cal = Calendar.getInstance().apply { timeInMillis = millis }
+        val raw = cal.get(Calendar.HOUR_OF_DAY)
+        val hours = if (use24Hour) raw else ((raw + 11) % 12) + 1
+        return String.format(locale, if (use24Hour) "%02d" else "%d", hours)
+    }
+
+    /**
      * The next whole minute, used to schedule the next clock tick.
      * Returns absolute epoch millis.
      */

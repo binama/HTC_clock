@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import com.htcsense.blackgold.data.HourPoint
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
 import com.htcsense.blackgold.widget.ClockWidgetProvider
@@ -83,12 +84,14 @@ class SampleWeatherReceiver : BroadcastReceiver() {
             // rather than a placeholder the eye cannot measure against.
             sunriseAt = today(6, 12),
             sunsetAt = today(19, 45),
+            hourly = hours(isDay = true),
         )
 
         /** Same numbers, sun down: the night icon is the only thing that should move. */
         val NIGHT_SAMPLE = DAY_SAMPLE.copy(
             weatherCode = WMO_CLEAR,
             isDay = false,
+            hourly = hours(isDay = false),
         )
 
         val TWELVE_HOUR_SETTINGS = Settings(use24Hour = false)
@@ -101,5 +104,28 @@ class SampleWeatherReceiver : BroadcastReceiver() {
                 set(Calendar.SECOND, 0)
                 set(Calendar.MILLISECOND, 0)
             }.timeInMillis
+
+        /**
+         * The next [WidgetState.HOURLY_SLOTS] whole hours, cooling one degree an
+         * hour: enough of the live shape to judge the row's width and type
+         * without a response, and exactly the count the layout has slots for.
+         */
+        private fun hours(isDay: Boolean): List<HourPoint> {
+            val hour = Calendar.getInstance().apply {
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+                add(Calendar.HOUR_OF_DAY, 1)
+            }
+            return (0 until WidgetState.HOURLY_SLOTS).map {
+                hour.add(Calendar.HOUR_OF_DAY, if (it == 0) 0 else 1)
+                HourPoint(
+                    at = hour.timeInMillis,
+                    temperatureC = 24.0 - it,
+                    weatherCode = if (it < 2) WMO_PARTLY_CLOUDY else WMO_CLEAR,
+                    isDay = isDay,
+                )
+            }
+        }
     }
 }
