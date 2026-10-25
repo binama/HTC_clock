@@ -39,14 +39,16 @@ import com.htcsense.blackgold.theme.ui.screens.AboutScreen
 import com.htcsense.blackgold.theme.ui.screens.ConfirmApplyScreen
 import com.htcsense.blackgold.theme.ui.screens.IconPackScreen
 import com.htcsense.blackgold.theme.ui.screens.PresetsScreen
+import com.htcsense.blackgold.theme.ui.screens.ThemePreviewScreen
 import com.htcsense.blackgold.theme.ui.screens.WallpaperDetailScreen
 import com.htcsense.blackgold.theme.ui.components.StatusBanner
 import com.htcsense.blackgold.theme.ui.screens.WallpapersScreen
 
-/** Where the app can be: four tabs, plus two screens that only exist on top of them. */
+/** Where the app can be: five tabs, plus two screens that only exist on top of them. */
 sealed interface Screen {
     data object Wallpapers : Screen
     data object Presets : Screen
+    data object Preview : Screen
     data object IconPack : Screen
     data object About : Screen
 
@@ -61,10 +63,11 @@ sealed interface Screen {
     data class ConfirmApply(val wallpaperKey: String, val presetKey: String?, val origin: Screen) : Screen
 }
 
-/** The four bottom-bar destinations, in bar order. */
+/** The five bottom-bar destinations, in bar order. */
 private enum class Tab(val screen: Screen, val titleRes: Int) {
     WALLPAPERS(Screen.Wallpapers, R.string.tab_wallpapers),
     PRESETS(Screen.Presets, R.string.tab_presets),
+    PREVIEW(Screen.Preview, R.string.tab_preview),
     ICON_PACK(Screen.IconPack, R.string.tab_icon_pack),
     ABOUT(Screen.About, R.string.tab_about),
 }
@@ -237,6 +240,8 @@ fun ThemeAppRoot(
                     },
                 )
 
+                Screen.Preview -> ThemePreviewScreen(state = state)
+
                 Screen.IconPack -> IconPackScreen()
 
                 Screen.About -> AboutScreen(
@@ -319,6 +324,7 @@ private val ScreenSaver = Saver<Screen, String>(
                     if (screen.origin == Screen.Presets) "presets" else "wallpapers"
             Screen.Wallpapers -> "tab:wallpapers"
             Screen.Presets -> "tab:presets"
+            Screen.Preview -> "tab:preview"
             Screen.IconPack -> "tab:icons"
             Screen.About -> "tab:about"
         }
@@ -337,6 +343,7 @@ private val ScreenSaver = Saver<Screen, String>(
             )
             "tab" -> when (parts.getOrNull(1)) {
                 "presets" -> Screen.Presets
+                "preview" -> Screen.Preview
                 "icons" -> Screen.IconPack
                 "about" -> Screen.About
                 else -> Screen.Wallpapers

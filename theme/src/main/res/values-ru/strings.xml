@@ -66,7 +66,7 @@
 
     <!-- Детальный экран -->
     <string name="detail_widget_preview">С виджетом часов</string>
-    <string name="detail_widget_preview_body">Рисунок виджета в его настоящих пропорциях и в его собственной палитре. Сам виджет — отдельное замороженное приложение, здесь он не отрисовывается.</string>
+    <string name="detail_widget_preview_body">Виджет нарисован в его настоящих пропорциях из файлов самого приложения часов. Его показания — фиксированный пример; живой виджет — отдельное замороженное приложение.</string>
     <string name="detail_widget_on">Виджет показан поверх обоев</string>
     <string name="detail_widget_off">Виджет скрыт</string>
     <string name="detail_role">Роль в пакете</string>
@@ -102,6 +102,25 @@
     <string name="preset_carbon_body">Спокойный вариант по умолчанию. Почти без яркости, поэтому OLED-панель гасит пиксели, которые должны быть выключены.</string>
     <string name="preset_tech_title">Black Gold Tech</string>
     <string name="preset_tech_body">Строгий вариант: тонкие золотые линии и жёсткие углы вместо текстуры. По критерию золота из аудита здесь 0,8 % пикселей против 9,9 % у Luxury, — поэтому сначала читается геометрия, а потом металл.</string>
+
+    <!-- Theme Preview (§53) -->
+    <string name="tab_preview">Макет</string>
+    <string name="preview_title">Макет домашнего экрана</string>
+    <string name="preview_chip_classic">Классика</string>
+    <string name="preview_chip_amoled">AMOLED Minimal</string>
+    <string name="preview_chip_luxury">Luxury</string>
+    <string name="preview_chip_tech">Техно</string>
+    <string name="preview_classic_title">HTC Black Gold Classic</string>
+    <string name="preview_classic_body">Спокойное золото на простом тёмном фоне и классические перекидные часы с минимальным свечением.</string>
+    <string name="preview_amoled_title">Black Gold AMOLED</string>
+    <string name="preview_amoled_body">Максимум настоящего чёрного и более тёмный набор цифр. Меньше всего ярких участков — панель гасит то, что должно быть выключено.</string>
+    <string name="preview_luxury_title">Black Gold Luxury</string>
+    <string name="preview_luxury_body">Металлические цифры на самых насыщенных обоях и мягкое золотое свечение пакета. Основной вид.</string>
+    <string name="preview_tech_title">Black Gold Tech</string>
+    <string name="preview_tech_body">Набора цифр Tech нет, поэтому здесь показан набор AMOLED. Всё остальное — тонкие золотые линии и строгая геометрия.</string>
+    <string name="preview_note">Это рисунок, а не снимок экрана: время, дата и погода — фиксированный пример, а переключатель ничего не применяет. В доке — иконки самого пакета, так, как они выглядели бы в лаунчере с поддержкой icon pack; штатный HyperOS их не показывает.</string>
+    <string name="preview_clock_missing">Приложение часов (HTC Sense Black &amp; Gold) не установлено, поэтому на месте часов показана заглушка. Это отдельная установка.</string>
+    <string name="preview_mock_cd">Рисунок домашнего экрана POCO X6 Pro с выбранным пресетом</string>
 
     <!-- Icon pack -->
     <string name="iconpack_title">Icon pack</string>
@@ -144,8 +163,13 @@
     <string name="about_limit_fallback">Непокрытые приложения сохраняют свои иконки. Возможность перекрасить всё намеренно выключена, пока это не будет оценено на живом лаунчере.</string>
     <string name="about_frozen_title">Замороженные ресурсы</string>
     <string name="about_frozen_body">Восемь обоев и 18 иконок утверждены и не меняются без дефекта, найденного на устройстве. Этот экран и поисковый виджет — то, что ещё дорабатывается.</string>
-    <!-- Макет виджета (предпросмотр). Служебный текст тоже локализуется. -->
+    <!-- Макет виджета (детальный экран и макет домашнего экрана). Пример показаний. -->
     <string name="mock_date">ВС, 5 ОКТ.</string>
     <string name="mock_city">БИШКЕК</string>
-    <string name="mock_disclaimer">предпросмотр виджета, не живой виджет</string>
+    <string name="mock_temp">24°</string>
+    <string name="mock_high">В: 32°</string>
+    <string name="mock_low">Н: 21°</string>
+    <string name="mock_desc">ОБЛАЧНО</string>
+    <string name="mock_battery">78%</string>
+    <string name="mock_clock_name">HTC SENSE BLACK &amp; GOLD</string>
 </resources>

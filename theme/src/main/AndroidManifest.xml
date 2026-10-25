@@ -32,6 +32,15 @@
             <action android:name="org.adw.launcher.THEMES" />
             <category android:name="android.intent.category.DEFAULT" />
         </intent>
+
+        <!--
+          The Theme Preview assembles the clock widget from the separate clock
+          app's own drawables, resolved by name at runtime. Android 11 package
+          visibility hides other apps from getPackageInfo and the package
+          context unless they are declared, and the names live in another APK
+          because the two modules deliberately share no R.
+        -->
+        <package android:name="com.htcsense.blackgold" />
     </queries>
 
     <application

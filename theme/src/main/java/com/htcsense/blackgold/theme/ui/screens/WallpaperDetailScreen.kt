@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.htcsense.blackgold.theme.R
 import com.htcsense.blackgold.theme.catalog.WallpaperRole
+import com.htcsense.blackgold.theme.preview.clockLookFor
 import com.htcsense.blackgold.theme.ui.AmoledBlack
 import com.htcsense.blackgold.theme.ui.Gold
 import com.htcsense.blackgold.theme.ui.GoldDim
@@ -95,7 +97,11 @@ fun WallpaperDetailScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Box(
+            // BoxWithConstraints because the widget's offset is a fraction of the
+            // phone's width, not a fixed dp: on the POCO it sits 55 dp below the
+            // screen top at 406.67 dp wide, and the same ratio has to hold when
+            // this preview is drawn at another width.
+            BoxWithConstraints(
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(1220f / 2712f),
@@ -108,10 +114,11 @@ fun WallpaperDetailScreen(
                 )
                 if (showWidget) {
                     WidgetMock(
-                        Modifier
+                        look = clockLookFor(wallpaper.key),
+                        modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .fillMaxWidth(0.92f)
-                            .padding(top = 40.dp),
+                            .fillMaxWidth(1042f / 1220f)
+                            .padding(top = maxWidth * 0.1353f),
                     )
                 }
             }

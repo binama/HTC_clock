@@ -29,6 +29,18 @@ val GoldDeep = Color(0xFFA07030)
 val GoldBorder = Color(0xFFA87838)
 val CardFace = Color(0xFF10100F)
 val CardSeam = Color(0xFF060504)
+
+/**
+ * The widget housing's three stops, mirroring `@color/housing_*` in `:app`.
+ *
+ * Used only by drawings that stand in for the widget before its own drawables
+ * are decoded. They are duplicated here, rather than pulled across packages,
+ * because this is the fallback's flat colour and must render even when the clock
+ * app is not installed at all.
+ */
+val HousingTop = Color(0xFF0F0D09)
+val HousingMid = Color(0xFF080705)
+val HousingBottom = Color(0xFF120F0A)
 val TextPrimary = Color(0xFFF1ECE1)
 val TextSecondary = Color(0xFFB9B2A5)
 val TextMuted = Color(0xFF8A8278)

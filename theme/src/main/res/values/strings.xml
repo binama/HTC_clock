@@ -65,7 +65,7 @@
 
     <!-- Detail -->
     <string name="detail_widget_preview">With the clock widget</string>
-    <string name="detail_widget_preview_body">A drawing of the widget at its real proportions, in the widget\'s own palette. The widget itself is a separate frozen app and is not rendered here.</string>
+    <string name="detail_widget_preview_body">The widget drawn at its real proportions from the clock app\'s own files. Its readings are fixed samples; the live widget is a separate frozen app.</string>
     <string name="detail_widget_on">Widget shown over the wallpaper</string>
     <string name="detail_widget_off">Widget hidden</string>
     <string name="detail_role">Role in the pack</string>
@@ -101,6 +101,25 @@
     <string name="preset_carbon_body">The calm default. Almost no luminance, so an OLED panel keeps the pixels that are meant to be off, off.</string>
     <string name="preset_tech_title">Black Gold Tech</string>
     <string name="preset_tech_body">The strict one: thin gold lines and hard angles instead of texture. Under the audit\'s gold test its pixels carry 0.8 percent, where Luxury has 9.9, so the geometry reads before the metal does.</string>
+
+    <!-- Theme Preview (§53) -->
+    <string name="tab_preview">Preview</string>
+    <string name="preview_title">Home screen preview</string>
+    <string name="preview_chip_classic">Classic</string>
+    <string name="preview_chip_amoled">AMOLED Minimal</string>
+    <string name="preview_chip_luxury">Luxury</string>
+    <string name="preview_chip_tech">Tech</string>
+    <string name="preview_classic_title">HTC Black Gold Classic</string>
+    <string name="preview_classic_body">Calm gold on a plain dark wallpaper, with the classic flip clock and the least glow.</string>
+    <string name="preview_amoled_title">Black Gold AMOLED</string>
+    <string name="preview_amoled_body">Maximum true black and the darker digit set. The fewest bright areas, so idle pixels stay off.</string>
+    <string name="preview_luxury_title">Black Gold Luxury</string>
+    <string name="preview_luxury_body">Metallic digits on the richest piece, with the pack\'s soft gold glow. The default look.</string>
+    <string name="preview_tech_title">Black Gold Tech</string>
+    <string name="preview_tech_body">There is no Tech digit set, so this look uses the AMOLED digits. Everything else is thin gold lines and strict geometry.</string>
+    <string name="preview_note">A drawing, not a screenshot: the time, date and weather are fixed samples, and switching presets applies nothing. The dock uses the pack\'s own icons, shown as they would look in a launcher that supports icon packs — the stock HyperOS launcher cannot display them.</string>
+    <string name="preview_clock_missing">The clock app (HTC Sense Black &amp; Gold) is not installed, so the clock area shows a placeholder. It is a separate install.</string>
+    <string name="preview_mock_cd">Drawing of the POCO X6 Pro home screen with the selected preset</string>
 
     <!-- Icon pack -->
     <string name="iconpack_title">Icon pack</string>
@@ -143,8 +162,13 @@
     <string name="about_limit_fallback">Uncovered apps keep their own icons. The option to re-skin everything is deliberately off until it is judged on a real launcher.</string>
     <string name="about_frozen_title">Frozen assets</string>
     <string name="about_frozen_body">The eight wallpapers and the 18 icons are approved and will not change without a defect found on a device. This screen and the search widget are the parts still being built.</string>
-    <!-- Widget mock (detail preview). Service text, so it is localised too. -->
+    <!-- Widget mock (detail and home screen preview). Sample readings, localised. -->
     <string name="mock_date">SUN, 5 OCT</string>
     <string name="mock_city">BISHKEK</string>
-    <string name="mock_disclaimer">widget preview, not the live widget</string>
+    <string name="mock_temp">24°</string>
+    <string name="mock_high">H: 32°</string>
+    <string name="mock_low">L: 21°</string>
+    <string name="mock_desc">PARTLY CLOUDY</string>
+    <string name="mock_battery">78%</string>
+    <string name="mock_clock_name">HTC SENSE BLACK &amp; GOLD</string>
 </resources>
