@@ -64,6 +64,11 @@
     <string name="pref_units_celsius">Celsius</string>
     <string name="pref_units_fahrenheit">Fahrenheit</string>
     <string name="pref_theme">Style</string>
+    <string name="pref_day_night">Day / night</string>
+    <string name="pref_day_night_summary">Night dims the digits, the temperature and the secondary rows. Auto follows the sunrise and sunset of the shown city, and falls back to 21:00–07:00 when a reading has no sun times.</string>
+    <string name="day_night_day">Day</string>
+    <string name="day_night_night">Night</string>
+    <string name="day_night_auto">Auto</string>
     <string name="pref_flip_animation">Flip transition</string>
     <string name="pref_flip_animation_summary">The cards turn over at the seam when the minute changes. Off by default.</string>
     <string name="pref_gold_intensity">Gold intensity</string>

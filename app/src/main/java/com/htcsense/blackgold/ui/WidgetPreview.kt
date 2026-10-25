@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -62,8 +63,17 @@ fun WidgetPreview(
     val digits = DateTimeUtils.timeDigits(calendar, settings.use24Hour)
     // The same Settings.goldFactor WidgetRenderer applies, so a preview cannot
     // disagree with what lands on the home screen about what "brighter" means.
-    val goldFactor = settings.goldFactor
+    // Night multiplies its own factor on top; WidgetRenderer does the identical
+    // arithmetic and the compose tree below applies the same row alphas.
+    val night = settings.dayNight.isNight(
+        calendar.timeInMillis,
+        weather?.sunriseAt,
+        weather?.sunsetAt,
+    )
+    val goldFactor = settings.goldFactor * if (night) WidgetState.NIGHT_GOLD_FACTOR else 1f
     val gold = Color(GoldPalette.scaleBrightness(GoldPalette.GOLD_LIGHT, goldFactor))
+    val digitAlpha = settings.digitAlpha * if (night) WidgetState.NIGHT_DIGIT_ALPHA else 1f
+    val textAlpha = if (night) WidgetState.NIGHT_TEXT_ALPHA else 1f
     val ampm = DateTimeUtils.ampmLabel(digits.ampm)
 
     BoxWithConstraints(
@@ -95,12 +105,12 @@ fun WidgetPreview(
             ) {
                 FlipCard(
                     digits.hourTens, digits.hourOnes, settings.theme,
-                    settings.useBrightDigits, settings.digitAlpha,
+                    settings.useBrightDigits, digitAlpha,
                     Modifier.weight(1f), ampm, gold,
                 )
                 FlipCard(
                     digits.minuteTens, digits.minuteOnes, settings.theme,
-                    settings.useBrightDigits, settings.digitAlpha,
+                    settings.useBrightDigits, digitAlpha,
                     Modifier.weight(1f),
                 )
             }
@@ -123,7 +133,7 @@ fun WidgetPreview(
                     .padding(top = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f).alpha(textAlpha)) {
                     if (settings.showDate) {
                         TextGold(
                             text = DateTimeUtils.dateLine(calendar),
@@ -223,7 +233,8 @@ fun WidgetPreview(
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .size(40.dp)
-                        .padding(horizontal = 6.dp),
+                        .padding(horizontal = 6.dp)
+                        .alpha(textAlpha),
                 )
 
                 Column(horizontalAlignment = Alignment.End) {
@@ -262,10 +273,16 @@ fun WidgetPreview(
                                 )
                                 Column(horizontalAlignment = Alignment.End) {
                                     high?.let {
-                                        TextGold(it, 7.5.sp, Color(GoldPalette.TEXT_PRIMARY))
+                                        TextGold(
+                                            it, 7.5.sp, Color(GoldPalette.TEXT_PRIMARY),
+                                            modifier = Modifier.alpha(textAlpha),
+                                        )
                                     }
                                     low?.let {
-                                        TextGold(it, 7.5.sp, Color(GoldPalette.TEXT_PRIMARY))
+                                        TextGold(
+                                            it, 7.5.sp, Color(GoldPalette.TEXT_PRIMARY),
+                                            modifier = Modifier.alpha(textAlpha),
+                                        )
                                     }
                                 }
                             }
@@ -276,6 +293,7 @@ fun WidgetPreview(
                                 stringResource(WeatherCodeMapper.style(weather.weatherCode, weather.isDay).descriptionRes),
                                 8.sp,
                                 Color(GoldPalette.TEXT_PRIMARY),
+                                modifier = Modifier.alpha(textAlpha),
                             )
                         }
                     } else {
@@ -289,7 +307,8 @@ fun WidgetPreview(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 2.dp),
+                        .padding(top = 2.dp)
+                        .alpha(textAlpha),
                 ) {
                     hours.forEach { point ->
                         Column(

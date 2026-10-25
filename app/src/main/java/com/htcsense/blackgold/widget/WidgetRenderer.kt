@@ -99,8 +99,13 @@ object WidgetRenderer {
         // follows the slider past the colour ceiling, setAlpha follows it below
         // the floor. setAlpha is a @RemotableViewMethod on View, so the dim end
         // costs an action instead of a third asset set.
+        //
+        // Night spends the same alpha as extra dimming rather than forcing the
+        // normal bucket: the bright/normal choice is the user's, and darkening
+        // it is reversible without rewriting that choice.
+        val night = state.isNight
         val bright = s.useBrightDigits
-        val alpha = s.digitAlpha
+        val alpha = s.digitAlpha * if (night) WidgetState.NIGHT_DIGIT_ALPHA else 1f
 
         // Each digit is a ViewFlipper holding two copies of the ImageView. The
         // new metal goes into the copy nobody can see, and only then does the
@@ -226,7 +231,9 @@ object WidgetRenderer {
         // neutral grey (mean RGB 139,138,138; our text_muted is 138,130,120),
         // not gold, and the spec's own rule is that black should dominate and
         // nothing should be "всё ярко-жёлтым". It is a fixed grey now.
-        val goldFactor = s.goldFactor
+        // Night multiplies its own factor on top of the sliders, so the phase
+        // change never writes back to the settings the user chose.
+        val goldFactor = s.goldFactor * if (night) WidgetState.NIGHT_GOLD_FACTOR else 1f
         views.setTextColor(
             R.id.temp_text,
             GoldPalette.scaleBrightness(context.getColor(R.color.gold_light), goldFactor),
@@ -235,6 +242,19 @@ object WidgetRenderer {
             R.id.ampm_text,
             GoldPalette.scaleBrightness(context.getColor(R.color.gold_light), goldFactor),
         )
+
+        // Night dims the secondary rows as groups rather than text by text: one
+        // action per row, and the icons inside those rows follow the same
+        // light. The values are always set, so leaving Night restores the
+        // daytime look on the same paint that unfreezes it.
+        val secondaryAlpha = if (night) WidgetState.NIGHT_TEXT_ALPHA else 1f
+        views.setFloat(R.id.date_group, "setAlpha", secondaryAlpha)
+        views.setFloat(R.id.weather_icon, "setAlpha", secondaryAlpha)
+        views.setFloat(R.id.high_text, "setAlpha", secondaryAlpha)
+        views.setFloat(R.id.low_text, "setAlpha", secondaryAlpha)
+        views.setFloat(R.id.desc_text, "setAlpha", secondaryAlpha)
+        views.setFloat(R.id.hourly_row, "setAlpha", secondaryAlpha)
+        views.setFloat(R.id.updated_text, "setAlpha", secondaryAlpha)
 
         renderWeather(context, views, state)
         renderHourly(context, views, state)

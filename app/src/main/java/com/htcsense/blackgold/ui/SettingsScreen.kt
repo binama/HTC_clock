@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.htcsense.blackgold.data.City
+import com.htcsense.blackgold.data.DayNightMode
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.SettingsRepository
 import com.htcsense.blackgold.data.WeatherRepository
@@ -126,6 +127,20 @@ fun SettingsScreen(
                 options = WidgetTheme.entries.map { stringResource(it.labelRes) to it },
                 selected = settings.theme,
             ) { scope.launch { repository.setTheme(it); repaint() } }
+        }
+        item {
+            ChoiceRow(
+                title = stringResource(R.string.pref_day_night),
+                options = DayNightMode.entries.map { stringResource(it.labelRes) to it },
+                selected = settings.dayNight,
+            ) { scope.launch { repository.setDayNight(it); repaint() } }
+        }
+        item {
+            Text(
+                stringResource(R.string.pref_day_night_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         item {
             ToggleRow(

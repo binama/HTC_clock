@@ -37,6 +37,21 @@ data class WidgetState(
     /** Below this width the high/low row is dropped. */
     val isNarrow: Boolean get() = minWidthPx in 1 until NARROW_WIDTH_PX
 
+    /**
+     * Night styling for the moment the digits are drawn (clock.md §38).
+     *
+     * Resolved here rather than in the renderer so the preview reaches the same
+     * answer from the same three inputs. The minute tick rebuilds the state, so
+     * the phase changes on the first tick after sunset with no extra alarm and
+     * no refetch of the reading the sun times came from.
+     */
+    val isNight: Boolean
+        get() = settings.dayNight.isNight(
+            calendar.timeInMillis,
+            weather?.sunriseAt,
+            weather?.sunsetAt,
+        )
+
     val showHighLow: Boolean get() = settings.showHighLow && !isShort && !isNarrow
     val showCity: Boolean get() = settings.showCity && !isShort
     val showDate: Boolean get() = settings.showDate
@@ -127,5 +142,19 @@ data class WidgetState(
 
         /** Hours the forecast row shows; the Luxury layout has exactly this many slots. */
         const val HOURLY_SLOTS = 5
+
+        /**
+         * Night keeps every element where it is and lowers what it emits: the
+         * digits lose a third of their alpha, the gold texts are scaled down,
+         * and the secondary rows dim as whole groups. Nothing is swapped for a
+         * night asset set, so clock.md:409's ban on rebuilding bitmaps holds and
+         * the approved composition survives the phase change.
+         *
+         * 0.62 keeps the metal readable on AMOLED black - below roughly half the
+         * glyphs stop reading as metal and start reading as smudges.
+         */
+        const val NIGHT_DIGIT_ALPHA = 0.62f
+        const val NIGHT_GOLD_FACTOR = 0.75f
+        const val NIGHT_TEXT_ALPHA = 0.78f
     }
 }

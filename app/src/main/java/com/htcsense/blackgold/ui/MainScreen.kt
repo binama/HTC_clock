@@ -98,10 +98,16 @@ fun MainScreen(
         Spacer(Modifier.height(24.dp))
 
         // ---------- live widget preview ----------
+        // The frame follows the tall shape the widget was measured in, not a
+        // 4x2 rectangle. With the sun row and the next-hours row on, a 2.1-wide
+        // frame gave the weather strip more intrinsic height than the column
+        // had left, and the cards - the clock itself - were flattened to a
+        // sliver. The tall layout is 1042x817 px, which is 1.27; 1.3 keeps that
+        // proportion and still leaves the preview inside one screen.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(2.1f),
+                .aspectRatio(1.3f),
         ) {
             WidgetPreview(
                 settings = settings,

@@ -30,6 +30,13 @@ data class Settings(
     val use24Hour: Boolean = true,
     val useFahrenheit: Boolean = false,
     val theme: WidgetTheme = WidgetTheme.LUXURY,
+    /**
+     * Day/night styling (clock.md §38). Day by default, like every other V3
+     * addition: the reference mockup has no night look, so a fresh install has
+     * to draw the composition the mockup pass was judged against. Auto is the
+     * "automatic" half of the requirement and Night is the variant itself.
+     */
+    val dayNight: DayNightMode = DayNightMode.DAY,
     val city: City? = null,
     val useAutoLocation: Boolean = false,
     val backgroundAlphaPct: Int = 100,
@@ -130,6 +137,7 @@ class SettingsRepository(private val context: Context) {
         val TIME_24H = booleanPreferencesKey("time_24h")
         val FAHRENHEIT = booleanPreferencesKey("fahrenheit")
         val THEME = stringPreferencesKey("theme")
+        val DAY_NIGHT = stringPreferencesKey("day_night")
         val CITY_NAME = stringPreferencesKey("city_name")
         val CITY_COUNTRY = stringPreferencesKey("city_country")
         val CITY_ADMIN = stringPreferencesKey("city_admin")
@@ -159,6 +167,7 @@ class SettingsRepository(private val context: Context) {
             use24Hour = p[Keys.TIME_24H] ?: true,
             useFahrenheit = p[Keys.FAHRENHEIT] ?: false,
             theme = WidgetTheme.fromKey(p[Keys.THEME]),
+            dayNight = DayNightMode.fromKey(p[Keys.DAY_NIGHT]),
             city = if (name != null && lat != null && lon != null) {
                 City(name, p[Keys.CITY_COUNTRY].orEmpty(), p[Keys.CITY_ADMIN].orEmpty(), lat, lon)
             } else {
@@ -184,6 +193,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun set24Hour(value: Boolean) = put { it[Keys.TIME_24H] = value }
     suspend fun setFahrenheit(value: Boolean) = put { it[Keys.FAHRENHEIT] = value }
     suspend fun setTheme(theme: WidgetTheme) = put { it[Keys.THEME] = theme.key }
+    suspend fun setDayNight(mode: DayNightMode) = put { it[Keys.DAY_NIGHT] = mode.key }
     suspend fun setAutoLocation(value: Boolean) = put { it[Keys.AUTO_LOCATION] = value }
     suspend fun setBackgroundAlpha(pct: Int) = put { it[Keys.BG_ALPHA] = pct.coerceIn(0, 100) }
     suspend fun setGoldIntensity(v: Float) = put { it[Keys.GOLD_INTENSITY] = v.coerceIn(0.5f, 1.5f) }

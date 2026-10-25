@@ -57,6 +57,11 @@
     <string name="pref_units_celsius">Цельсий</string>
     <string name="pref_units_fahrenheit">Фаренгейт</string>
     <string name="pref_theme">Стиль</string>
+    <string name="pref_day_night">День и ночь</string>
+    <string name="pref_day_night_summary">Ночью цифры, температура и второстепенные строки приглушаются. «Авто» следует за восходом и закатом показанного города, а без них — окну 21:00–07:00.</string>
+    <string name="day_night_day">День</string>
+    <string name="day_night_night">Ночь</string>
+    <string name="day_night_auto">Авто</string>
     <string name="pref_flip_animation">Переворот карточек</string>
     <string name="pref_flip_animation_summary">Карточки поворачиваются через разрез, когда меняется минута. По умолчанию выключено.</string>
     <string name="pref_gold_intensity">Насыщенность золота</string>
