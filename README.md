@@ -23,6 +23,7 @@ adb install -r apk/app-debug.apk
 adb install -r apk/theme-debug.apk
 ```
 
-Текущая стабильная версия виджета: `luxury-visual-pass-stable` (функциональная база —
-`v2-widget-functional-stable`, визуал пересмотрен Luxury Visual Pass'ом). Theme Pack
-собран и проверен на устройстве; его состояние и ограничения — в `STATUS.md`.
+Текущая стабильная точка: `v3-widget-stable` — виджет V3 (солнце, почасовой ряд,
+заряд/будильник, день/ночь, переворот) и Theme Pack с макетом, экспортом профиля
+и разделом «Применить тему». Проверено на устройстве; состояние и ограничения —
+в `STATUS.md`.
