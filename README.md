@@ -1,6 +1,8 @@
 # HTC_clock
 
-Android Home Screen Widget «HTC Sense Black & Gold» (flip clock) для POCO X6 Pro / HyperOS.
+Android Home Screen Widget «HTC Sense Black & Gold» (flip clock) для POCO X6 Pro / HyperOS
+и отдельный Theme Pack: обои, icon pack, поисковый виджет, макет домашнего экрана,
+экспорт профиля и раздел «Применить тему».
 
 - **[STATUS.md](STATUS.md)** — стабильные точки проекта, что гарантирует каждый тег,
   замороженная область и известные ограничения. Читать первым.
@@ -18,7 +20,9 @@ LOG_DIR=docs/review/thermal INTERVAL=1 STOP=85 RESUME=68 HARD=92 WATCH=$$ \
 systemd-run --user --scope -p CPUQuota=150% --nice=5 \
   ./gradlew assembleDebug --max-workers=2
 adb install -r apk/app-debug.apk
+adb install -r apk/theme-debug.apk
 ```
 
-Текущая стабильная версия: `luxury-visual-pass-stable` (функциональная база —
-`v2-widget-functional-stable`, визуал пересмотрен Luxury Visual Pass'ом).
+Текущая стабильная версия виджета: `luxury-visual-pass-stable` (функциональная база —
+`v2-widget-functional-stable`, визуал пересмотрен Luxury Visual Pass'ом). Theme Pack
+собран и проверен на устройстве; его состояние и ограничения — в `STATUS.md`.
