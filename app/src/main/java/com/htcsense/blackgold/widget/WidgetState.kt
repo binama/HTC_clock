@@ -1,5 +1,6 @@
 package com.htcsense.blackgold.widget
 
+import com.htcsense.blackgold.data.DeviceInfo
 import com.htcsense.blackgold.data.HourPoint
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
@@ -23,6 +24,12 @@ data class WidgetState(
      * Compact height, so this only becomes true after a manual resize.
      */
     val isLuxury: Boolean = false,
+    /**
+     * Battery and next alarm, read at paint time. Null on the provider's first
+     * frame, which must stay free of system calls, so the row simply appears one
+     * paint later.
+     */
+    val device: DeviceInfo? = null,
 ) {
     /** Below this height the weather description row is dropped. */
     val isShort: Boolean get() = minHeightPx in 1 until SHORT_HEIGHT_PX
@@ -61,6 +68,47 @@ data class WidgetState(
     val showHourly: Boolean
         get() = settings.showHourlyForecast && !isShort && !isNarrow && isLuxury &&
             hourlyPoints.size == HOURLY_SLOTS
+
+    /**
+     * Lines the left column already spends, in the order they appear.
+     *
+     * The column is date, city, sun row, then the device row; the strip it sits
+     * in is a weighted 38% of the body, not a wrap_content box, so the budget is
+     * measured in lines rather than in pixels RemoteViews cannot measure.
+     */
+    private val leftLinesUsed: Int
+        get() = (if (showDate) 1 else 0) + (if (showCity) 1 else 0) +
+            (if (showSunTimes) 1 else 0)
+
+    /**
+     * Three lines fit while the forecast row takes its height from the same
+     * body; four only when it does not. Measured on the device: with the row on,
+     * date/city/sun filled the column exactly and the fourth line was clipped to
+     * nothing at the strip's bottom edge.
+     */
+    private val leftLinesAvailable: Int get() = if (showHourly) 3 else 4
+
+    /**
+     * Charge chip: the setting, a line left in the column, and a battery that is
+     * actually reporting. -1 is not "empty", it is "unknown", and showing it
+     * would be a lie.
+     *
+     * Luxury-only for the same measured reason the city line is.
+     */
+    val showBattery: Boolean
+        get() = settings.showBattery && isLuxury && !isShort &&
+            leftLinesUsed < leftLinesAvailable && (device?.batteryLevel ?: -1) >= 0
+
+    /**
+     * Alarm chip. Null is the common case - most phones have no alarm set - so
+     * this half disappears on its own without touching the charge half.
+     */
+    val showAlarm: Boolean
+        get() = settings.showNextAlarm && isLuxury && !isShort &&
+            leftLinesUsed < leftLinesAvailable && device?.nextAlarmAt != null
+
+    /** The row exists only to hold at least one of the two chips. */
+    val showDeviceRow: Boolean get() = showBattery || showAlarm
 
     /**
      * The caption yields to the forecast row.

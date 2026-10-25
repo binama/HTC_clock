@@ -248,6 +248,20 @@ fun SettingsScreen(
                 checked = settings.showHourlyForecast,
             ) { scope.launch { repository.setShowHourlyForecast(it); repaint() } }
         }
+        item {
+            ToggleRow(
+                title = stringResource(R.string.pref_show_battery),
+                subtitle = stringResource(R.string.pref_show_battery_summary),
+                checked = settings.showBattery,
+            ) { scope.launch { repository.setShowBattery(it); repaint() } }
+        }
+        item {
+            ToggleRow(
+                title = stringResource(R.string.pref_show_alarm),
+                subtitle = stringResource(R.string.pref_show_alarm_summary),
+                checked = settings.showNextAlarm,
+            ) { scope.launch { repository.setShowNextAlarm(it); repaint() } }
+        }
 
         // ---------------- lock screen ----------------
         item { SectionLabel(stringResource(R.string.settings_section_lock_screen)) }

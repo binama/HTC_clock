@@ -70,7 +70,11 @@
     <string name="pref_show_sun">Показывать восход и закат</string>
     <string name="pref_show_sun_summary">Нужен высокий виджет и загруженная погода.</string>
     <string name="pref_show_hourly">Показывать ближайшие часы</string>
-    <string name="pref_show_hourly_summary">Пять часов под погодой. Карточки сожмутся, а описание погоды уступит ей место.</string>
+    <string name="pref_show_hourly_summary">Пять часов под погодой. Карточки сожмутся, а описание погоды и строка заряда уступят ей место.</string>
+    <string name="pref_show_battery">Показывать заряд батареи</string>
+    <string name="pref_show_battery_summary">Процент заряда на виджете, с молнией при зарядке. Прячется, пока показаны ближайшие часы.</string>
+    <string name="pref_show_alarm">Показывать следующий будильник</string>
+    <string name="pref_show_alarm_summary">Ближайший будильник, о котором знает система. Если его нет или показаны ближайшие часы — строки нет.</string>
     <string name="pref_auto_location">Использовать текущее местоположение</string>
     <string name="pref_auto_location_desc">Если нет разрешения, используется город, выбранный ниже.</string>
     <string name="pref_city_search">Найти город</string>
@@ -132,6 +136,8 @@
     <!-- A11y -->
     <string name="cd_widget_preview">Предпросмотр виджета</string>
     <string name="cd_weather_icon">Погодные условия</string>
+    <string name="cd_battery">Заряд батареи</string>
+    <string name="cd_alarm">Следующий будильник</string>
 
     <!-- Formatted values -->
     <string name="temp_value">%1$d°</string>

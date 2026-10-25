@@ -1,0 +1,17 @@
+<!-- Battery silhouette for the widget's charge chip (clock.md §38, V3).
+     Deliberately empty inside: the percentage sits next to it, and a filled bar
+     would be a second, staler claim about the same number. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M3,9h13v6h-13z"
+        android:fillColor="#00000000"
+        android:strokeColor="@color/text_muted"
+        android:strokeWidth="1.6" />
+    <path
+        android:pathData="M17.4,11h1.8v2h-1.8z"
+        android:fillColor="@color/text_muted" />
+</vector>

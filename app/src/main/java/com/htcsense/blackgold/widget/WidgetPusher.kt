@@ -3,11 +3,14 @@ package com.htcsense.blackgold.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import com.htcsense.blackgold.HTCApp
+import com.htcsense.blackgold.data.DeviceRepository
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.util.LocaleUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 /**
  * Pushes a resolved state to every placed widget instance.
@@ -48,6 +51,10 @@ object WidgetPusher {
         val renderContext = LocaleUtils.localized(appContext, settings.languageTag)
 
         val weather = HTCApp.graph(appContext).weatherRepository.cached()
+        // A sticky-broadcast read and one call into AlarmManagerService. Both
+        // are cheap, but this path also runs from the activity on Dispatchers.Main,
+        // and a binder round trip does not belong there.
+        val device = withContext(Dispatchers.Default) { DeviceRepository.read(appContext) }
         lastSettings = settings
         lastWeather = weather
         for (id in ids) {
@@ -60,6 +67,7 @@ object WidgetPusher {
                 minHeightPx = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0),
                 // OPTION_APPWIDGET_MIN_HEIGHT is already in dp, which is what
                 // ModeResolver expects.
+                device = device,
                 isLuxury = ModeResolver.isLuxury(
                     appContext,
                     id,

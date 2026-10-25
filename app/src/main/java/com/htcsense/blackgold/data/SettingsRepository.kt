@@ -51,6 +51,15 @@ data class Settings(
      */
     val showHourlyForecast: Boolean = false,
     /**
+     * Battery charge (clock.md §38, V3). Off by default like every other V3
+     * row, and separate from the alarm half: the charge is always known, the
+     * next alarm usually is not, and one switch for both would hide a working
+     * reading behind a missing one.
+     */
+    val showBattery: Boolean = false,
+    /** Next alarm the user set, from the framework's own notion of it. */
+    val showNextAlarm: Boolean = false,
+    /**
      * Split-flap transition when a digit changes (clock.md §5). Off by default:
      * the same section forbids constant animation, and a transition nobody
      * asked for costs the user a redraw they cannot turn off.
@@ -136,6 +145,8 @@ class SettingsRepository(private val context: Context) {
         val SHOW_DESC = booleanPreferencesKey("show_desc")
         val SHOW_SUN = booleanPreferencesKey("show_sun")
         val SHOW_HOURLY = booleanPreferencesKey("show_hourly")
+        val SHOW_BATTERY = booleanPreferencesKey("show_battery")
+        val SHOW_ALARM = booleanPreferencesKey("show_alarm")
         val FLIP_ANIM = booleanPreferencesKey("flip_anim")
         val LANGUAGE = stringPreferencesKey("language_tag")
     }
@@ -163,6 +174,8 @@ class SettingsRepository(private val context: Context) {
             showWeatherDesc = p[Keys.SHOW_DESC] ?: true,
             showSunTimes = p[Keys.SHOW_SUN] ?: false,
             showHourlyForecast = p[Keys.SHOW_HOURLY] ?: false,
+            showBattery = p[Keys.SHOW_BATTERY] ?: false,
+            showNextAlarm = p[Keys.SHOW_ALARM] ?: false,
             flipAnimation = p[Keys.FLIP_ANIM] ?: false,
             languageTag = p[Keys.LANGUAGE].orEmpty(),
         )
@@ -181,6 +194,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setShowWeatherDesc(v: Boolean) = put { it[Keys.SHOW_DESC] = v }
     suspend fun setShowSunTimes(v: Boolean) = put { it[Keys.SHOW_SUN] = v }
     suspend fun setShowHourlyForecast(v: Boolean) = put { it[Keys.SHOW_HOURLY] = v }
+    suspend fun setShowBattery(v: Boolean) = put { it[Keys.SHOW_BATTERY] = v }
+    suspend fun setShowNextAlarm(v: Boolean) = put { it[Keys.SHOW_ALARM] = v }
     suspend fun setFlipAnimation(v: Boolean) = put { it[Keys.FLIP_ANIM] = v }
 
     /** Pass an empty tag to follow the system locale again. */

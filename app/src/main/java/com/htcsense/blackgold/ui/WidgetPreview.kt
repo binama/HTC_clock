@@ -37,6 +37,7 @@ import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
 import com.htcsense.blackgold.data.WidgetTheme
 import com.htcsense.blackgold.design.ClockAssets
+import com.htcsense.blackgold.data.DeviceInfo
 import com.htcsense.blackgold.design.GoldPalette
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
@@ -56,6 +57,7 @@ fun WidgetPreview(
     weather: Weather?,
     calendar: Calendar,
     modifier: Modifier = Modifier,
+    device: DeviceInfo? = null,
 ) {
     val digits = DateTimeUtils.timeDigits(calendar, settings.use24Hour)
     // The same Settings.goldFactor WidgetRenderer applies, so a preview cannot
@@ -155,6 +157,61 @@ fun WidgetPreview(
                             color = Color(GoldPalette.TEXT_MUTED),
                             letterSpacing = 1.2.sp,
                         )
+                    }
+                    // ---------- charge and next alarm ----------
+                    // Same checks as WidgetState.showBattery / showAlarm, including
+                    // the line budget: the column holds four lines, or three while
+                    // the forecast row takes its height from the same body.
+                    val previewCity = weather?.cityName?.takeIf { it.isNotBlank() }
+                        ?: settings.city?.shortName.orEmpty()
+                    val leftLinesUsed = (if (settings.showDate) 1 else 0) +
+                        (if (settings.showCity && !isShort && previewCity.isNotBlank()) 1 else 0) +
+                        (if (settings.showSunTimes && !isShort && sunrise != null && sunset != null) 1 else 0)
+                    val deviceRoom = leftLinesUsed < if (showHours) 3 else 4
+                    val batteryLevel = device?.batteryLevel ?: -1
+                    val nextAlarmAt = device?.nextAlarmAt
+                    val showBattery = settings.showBattery && !isShort && deviceRoom &&
+                        batteryLevel >= 0
+                    val showAlarm = settings.showNextAlarm && !isShort && deviceRoom &&
+                        nextAlarmAt != null
+                    if (showBattery || showAlarm) {
+                        Spacer(Modifier.height(2.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (showBattery) {
+                                Image(
+                                    painter = painterResource(
+                                        if (device?.charging == true) R.drawable.ic_battery_charging
+                                        else R.drawable.ic_battery,
+                                    ),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(9.dp),
+                                )
+                                Spacer(Modifier.width(2.dp))
+                                TextGold(
+                                    text = stringResource(R.string.widget_battery_percent, batteryLevel),
+                                    size = 8.sp,
+                                    color = Color(GoldPalette.TEXT_MUTED),
+                                    letterSpacing = 1.2.sp,
+                                )
+                            }
+                            if (showAlarm && nextAlarmAt != null) {
+                                if (showBattery) Spacer(Modifier.width(8.dp))
+                                Image(
+                                    painter = painterResource(R.drawable.ic_alarm),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(9.dp),
+                                )
+                                Spacer(Modifier.width(2.dp))
+                                TextGold(
+                                    text = DateTimeUtils.timeLine(nextAlarmAt, settings.use24Hour),
+                                    size = 8.sp,
+                                    color = Color(GoldPalette.TEXT_MUTED),
+                                    letterSpacing = 1.2.sp,
+                                )
+                            }
+                        }
                     }
                 }
 

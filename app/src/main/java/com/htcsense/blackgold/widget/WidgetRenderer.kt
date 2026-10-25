@@ -136,11 +136,26 @@ object WidgetRenderer {
                 views.setInt(flipper[i], "setDisplayedChild", 1 - shownChild)
                 next[i] = 1 - shownChild
             } else {
-                views.setImageViewResource(if (shownChild == 0) childA[i] else childB[i], metal[i])
+                // Both copies, always. The host owns this view tree between
+                // paints and this map dies with the process, so the copy the
+                // flipper is showing is not something a fresh process can know.
+                // Painting only the assumed copy left the digits frozen on the
+                // home screen after every restart - the clock kept ticking, the
+                // rest of the widget kept updating, and the wheels stood still
+                // until the host re-inflated the layout.
+                views.setImageViewResource(childA[i], metal[i])
+                views.setImageViewResource(childB[i], metal[i])
                 next[i] = shownChild
             }
             next[4 + i] = glyph[i]
             views.setFloat(flipper[i], "setAlpha", alpha)
+            if (s.flipAnimation && last == null) {
+                // With the transition on, the child index has to be true for the
+                // next turn to point at the right copy. Park the flipper on the
+                // copy this map will assume; both copies already carry the same
+                // digit, so the single fold replays no change.
+                views.setInt(flipper[i], "setDisplayedChild", 0)
+            }
         }
         flipState[widgetId] = next
 
@@ -223,6 +238,7 @@ object WidgetRenderer {
 
         renderWeather(context, views, state)
         renderHourly(context, views, state)
+        renderDevice(context, views, state)
         // The updated row collapsed to an empty string whenever there is no
         // weather, yet it still reserved a full 33px line inside the strip and
         // squeezed the high/low values down to a 2px sliver. It is only given
@@ -320,6 +336,47 @@ object WidgetRenderer {
             )
             views.setTextViewText(temp[i], temperature(context, s, point.temperatureC))
             views.setViewVisibility(slot[i], View.VISIBLE)
+        }
+    }
+
+    /**
+     * Charge and next alarm - clock.md §38, the two device readings.
+     *
+     * Each chip answers to its own switch, so the row carries whichever of them
+     * are on and knowable and collapses entirely when neither is. Setting a
+     * group to GONE takes it out of the weight split, which is what lets one
+     * chip sit alone with no gap where its missing neighbour would have been.
+     */
+    private fun renderDevice(context: Context, views: RemoteViews, state: WidgetState) {
+        val showBattery = state.showBattery
+        val showAlarm = state.showAlarm
+        views.setViewVisibility(
+            R.id.device_row,
+            if (state.showDeviceRow) View.VISIBLE else View.GONE,
+        )
+        views.setViewVisibility(R.id.battery_group, if (showBattery) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.alarm_group, if (showAlarm) View.VISIBLE else View.GONE)
+
+        val device = state.device ?: return
+        val s = state.settings
+        val locale = context.resources.configuration.locales[0]
+
+        if (showBattery) {
+            views.setTextViewText(
+                R.id.battery_text,
+                context.getString(R.string.widget_battery_percent, device.batteryLevel),
+            )
+            views.setImageViewResource(
+                R.id.battery_icon,
+                if (device.charging) R.drawable.ic_battery_charging else R.drawable.ic_battery,
+            )
+        }
+        val nextAlarmAt = device.nextAlarmAt
+        if (showAlarm && nextAlarmAt != null) {
+            views.setTextViewText(
+                R.id.alarm_text,
+                DateTimeUtils.timeLine(nextAlarmAt, s.use24Hour, locale),
+            )
         }
     }
 

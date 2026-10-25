@@ -32,9 +32,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.htcsense.blackgold.data.DeviceInfo
+import com.htcsense.blackgold.data.DeviceRepository
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
 import com.htcsense.blackgold.design.GoldPalette
@@ -62,6 +65,18 @@ fun MainScreen(
         while (true) {
             now = Calendar.getInstance()
             kotlinx.coroutines.delay(1_000)
+        }
+    }
+    // The same reading the widget takes on every paint, at a rate that matches
+    // how often it actually changes rather than the clock's one second.
+    val context = LocalContext.current
+    var device by remember { mutableStateOf<DeviceInfo?>(null) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            device = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                DeviceRepository.read(context.applicationContext)
+            }
+            kotlinx.coroutines.delay(30_000)
         }
     }
 
@@ -93,6 +108,7 @@ fun MainScreen(
                 weather = weather,
                 calendar = now,
                 modifier = Modifier.fillMaxSize(),
+                device = device,
             )
         }
 

@@ -13,6 +13,11 @@
     <string name="widget_placeholder_low">L: --°</string>
     <string name="widget_placeholder_sun" translatable="false">↑ --:--  ↓ --:--</string>
     <string name="widget_placeholder_hour" translatable="false">00</string>
+    <string name="widget_placeholder_battery" translatable="false">--%</string>
+    <string name="widget_placeholder_alarm" translatable="false">--:--</string>
+    <!-- No locale form: "84%" needs no word, and the chip sits in a column whose
+         width the city line already spends. -->
+    <string name="widget_battery_percent" translatable="false">%1$d%%</string>
     <string name="widget_no_weather">No data</string>
     <string name="widget_weather_pending">Weather pending</string>
     <string name="widget_refresh">Refresh weather</string>
@@ -72,7 +77,11 @@
     <string name="pref_show_sun">Show sunrise / sunset</string>
     <string name="pref_show_sun_summary">Needs the tall widget size and a weather reading.</string>
     <string name="pref_show_hourly">Show next hours</string>
-    <string name="pref_show_hourly_summary">Five hours under the weather. The cards shrink to make room, and the weather caption gives way to it.</string>
+    <string name="pref_show_hourly_summary">Five hours under the weather. The cards shrink to make room, and the weather caption and the battery line give way to it.</string>
+    <string name="pref_show_battery">Show battery</string>
+    <string name="pref_show_battery_summary">Charge on the widget, with a bolt when the phone is plugged in. Drops out while the next hours are shown.</string>
+    <string name="pref_show_alarm">Show next alarm</string>
+    <string name="pref_show_alarm_summary">The next alarm the system knows about. Nothing shows when none is set, or while the next hours are shown.</string>
     <string name="pref_auto_location">Use current location</string>
     <string name="pref_auto_location_desc">Falls back to the city below when permission is missing.</string>
     <string name="pref_city_search">Search a city</string>
@@ -134,6 +143,8 @@
     <!-- A11y -->
     <string name="cd_widget_preview">Widget preview</string>
     <string name="cd_weather_icon">Weather conditions</string>
+    <string name="cd_battery">Battery</string>
+    <string name="cd_alarm">Next alarm</string>
 
     <!-- Formatted values -->
     <string name="temp_value">%1$d°</string>
