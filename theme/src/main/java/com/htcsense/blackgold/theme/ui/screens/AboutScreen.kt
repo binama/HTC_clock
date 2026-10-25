@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.htcsense.blackgold.theme.R
+import com.htcsense.blackgold.theme.catalog.APPLY_THEME_STEPS
 import com.htcsense.blackgold.theme.catalog.ICON_GLYPHS
 import com.htcsense.blackgold.theme.catalog.PRESETS
 import com.htcsense.blackgold.theme.catalog.WALLPAPERS
@@ -51,6 +52,7 @@ import com.htcsense.blackgold.theme.ui.TextPrimary
 import com.htcsense.blackgold.theme.ui.ThemeAppState
 import com.htcsense.blackgold.theme.ui.LocaleSupport
 import com.htcsense.blackgold.theme.ui.components.InfoRow
+import com.htcsense.blackgold.theme.ui.components.NumberedStep
 import com.htcsense.blackgold.theme.ui.components.Panel
 import com.htcsense.blackgold.theme.ui.components.SectionLabel
 import kotlinx.coroutines.launch
@@ -112,6 +114,9 @@ fun AboutScreen(
         )
 
         Spacer(Modifier.height(22.dp))
+        ApplyThemeSection()
+
+        Spacer(Modifier.height(22.dp))
         ProfileExportSection(state)
 
         Spacer(Modifier.height(22.dp))
@@ -137,6 +142,33 @@ fun AboutScreen(
                 color = TextMuted,
             )
         }
+    }
+}
+
+/**
+ * The full assembly order from clock.md section 55.
+ *
+ * Every step names who performs it: the app for the wallpaper, the launcher or
+ * the clock app for everything else. The list refuses to imply that widgets,
+ * icons or the dock are applied from here, because Android gives an ordinary
+ * app no way to do it and the stock HyperOS launcher exposes no hook either.
+ */
+@Composable
+private fun ApplyThemeSection() {
+    SectionLabel(stringResource(R.string.about_apply_theme))
+    Spacer(Modifier.height(8.dp))
+    Text(
+        text = stringResource(R.string.about_apply_theme_body),
+        style = MaterialTheme.typography.bodySmall,
+        color = TextMuted,
+    )
+    Spacer(Modifier.height(8.dp))
+    APPLY_THEME_STEPS.forEachIndexed { index, step ->
+        NumberedStep(
+            number = index + 1,
+            title = stringResource(step.titleKey),
+            body = stringResource(step.bodyKey),
+        )
     }
 }
 

@@ -27,17 +27,21 @@
     <string name="wallpaper_flow">Black Gold Flow — smooth warped gold ribbons.</string>
     <string name="wallpaper_luxury">Black Gold Luxury — the richest piece, tuned to sit under the widget.</string>
 
-    <!-- Setup guidance -->
-    <string name="section_setup">Dock and folders</string>
-    <string name="section_setup_body">These steps are done by hand: no ordinary app is allowed to rearrange a launcher\'s dock or create its folders, so the app shows the layout rather than claiming to apply it.</string>
-    <string name="step_dock_title">Dock</string>
-    <string name="step_dock_body">Keep the dock to the four apps you actually open. Phone, Messages, Camera and the clock widget read best on a near-black wallpaper.</string>
-    <string name="step_folder_title">Folders</string>
-    <string name="step_folder_body">One folder for tools, one for media. Leave the rest of the grid empty — the gold reads as an accent only when there is black around it.</string>
+    <!-- Apply Theme (§55) -->
+    <string name="step_wallpaper_title">Wallpaper</string>
+    <string name="step_wallpaper_body">Wallpapers tab: pick one, tap Apply and confirm. This is the only step the app performs for you, through the system WallpaperManager.</string>
     <string name="step_widget_title">Clock widget</string>
-    <string name="step_widget_body">Install Black &amp; Gold Clock separately, then place it at the top. Every wallpaper keeps that area quiet so the gold digits stay legible.</string>
+    <string name="step_widget_body">Install Black &amp; Gold Clock separately. Add the HTC Sense Black &amp; Gold widget: long-press the home screen, then Widgets. Every wallpaper keeps that area quiet so the gold digits stay legible.</string>
     <string name="step_search_title">Search widget</string>
-    <string name="step_search_body">Long-press the home screen, choose Widgets and add Black &amp; Gold Search above the app grid.</string>
+    <string name="step_search_body">Long-press the home screen, choose Widgets and add Black &amp; Gold Search above the app grid. The widget is already part of this pack.</string>
+    <string name="step_iconpack_title">Icon pack</string>
+    <string name="step_iconpack_body">If your launcher supports icon packs, apply Black &amp; Gold in its appearance settings. The Icons tab shows whether the current launcher supports this pack.</string>
+    <string name="step_launcher_title">Compatible launcher</string>
+    <string name="step_launcher_body">If the Icons tab says the pack is unavailable, install a compatible launcher (Nova, Lawnchair, Smart Launcher, Niagara) and make it the home app. This app never replaces the launcher itself.</string>
+    <string name="step_dock_title">Dock</string>
+    <string name="step_dock_body">Keep only the apps you open every day in the dock. On a near-black wallpaper the gold reads as an accent when there is black around it.</string>
+    <string name="step_preview_title">Preview</string>
+    <string name="step_preview_body">Preview tab: choose a preset and check how the clock, search and dock look together. The mock is a drawing; it applies nothing.</string>
     <string name="search_hint">Search</string>
     <string name="cd_search_icon">Search</string>
     <!-- Navigation -->
@@ -155,6 +159,8 @@
     <string name="lang_system">System</string>
     <string name="lang_ru">Русский</string>
     <string name="lang_en">English</string>
+    <string name="about_apply_theme">Apply the theme</string>
+    <string name="about_apply_theme_body">The order in which the theme comes together on HyperOS. The app applies wallpapers and draws the preview; widgets, icons and the dock go through the launcher\'s own screens, because Android does not allow an ordinary app to change them programmatically.</string>
     <string name="about_profile">Theme profile</string>
     <string name="about_profile_body">Saves the preset, the selected and applied wallpapers, the icon style, the language and, when the clock app is installed, its settings including the saved city. The file is written wherever you choose in the system picker; nothing is uploaded.</string>
     <string name="about_profile_export">Save theme-profile.json</string>

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.htcsense.blackgold.theme.ui.AmoledBlack
 import com.htcsense.blackgold.theme.ui.Danger
 import com.htcsense.blackgold.theme.ui.Gold
 import com.htcsense.blackgold.theme.ui.GoldDim
@@ -139,6 +140,56 @@ fun Tag(
             .background(accent.copy(alpha = 0.14f))
             .padding(horizontal = 9.dp, vertical = 4.dp),
     )
+}
+
+/**
+ * One numbered instruction: a gold disc, a bold title and the body beneath.
+ *
+ * Shared by the icon-pack how-to and the apply-theme guide so both read as the
+ * same sequence instead of two hand-built copies.
+ */
+@Composable
+fun NumberedStep(
+    number: Int,
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(Gold),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = number.toString(),
+                color = AmoledBlack,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = TextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodySmall,
+                color = TextMuted,
+            )
+        }
+    }
 }
 
 /** Horizontal label/value row, used by the About and status screens. */

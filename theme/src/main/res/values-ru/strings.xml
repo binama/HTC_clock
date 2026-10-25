@@ -27,17 +27,21 @@
     <string name="wallpaper_flow">Black Gold Flow — плавные золотые ленты.</string>
     <string name="wallpaper_luxury">Black Gold Luxury — самый насыщенный вариант, настроенный под виджет.</string>
 
-    <!-- Рекомендации -->
-    <string name="section_setup">Док и папки</string>
-    <string name="section_setup_body">Эти шаги делаются вручную: обычному приложению не дано переставлять док лаунчера и создавать папки, поэтому приложение показывает раскладку, а не берёт её на себя.</string>
-    <string name="step_dock_title">Док</string>
-    <string name="step_dock_body">Оставьте в доке четыре приложения, которыми пользуетесь чаще всего. Телефон, Сообщения, Камера и виджет часов лучше всего читаются на почти чёрном фоне.</string>
-    <string name="step_folder_title">Папки</string>
-    <string name="step_folder_body">Одна папка для инструментов, одна для медиа. Остальную сетку оставьте пустой — золото читается как акцент, только когда вокруг чёрное.</string>
+    <!-- Применение темы (§55) -->
+    <string name="step_wallpaper_title">Обои</string>
+    <string name="step_wallpaper_body">Вкладка «Обои»: выберите обои, нажмите «Применить» и подтвердите. Это единственный шаг, который приложение выполняет за вас — через системный WallpaperManager.</string>
     <string name="step_widget_title">Виджет часов</string>
-    <string name="step_widget_body">Установите Black &amp; Gold Clock отдельно и поставьте его сверху. Во всех обоях эта область оставлена спокойной, чтобы золотые цифры оставались читаемыми.</string>
+    <string name="step_widget_body">Установите Black &amp; Gold Clock отдельно. Добавьте виджет «HTC Sense Black &amp; Gold»: длинное нажатие на главном экране, затем «Виджеты». Во всех обоях эта область оставлена спокойной, чтобы золотые цифры читались.</string>
     <string name="step_search_title">Поисковый виджет</string>
-    <string name="step_search_body">Долгое нажатие на рабочий стол, Виджеты, затем добавьте Black &amp; Gold Search над сеткой приложений.</string>
+    <string name="step_search_body">Долгое нажатие на рабочий стол, «Виджеты», затем добавьте Black &amp; Gold Search над сеткой приложений. Виджет уже входит в пакет.</string>
+    <string name="step_iconpack_title">Icon pack</string>
+    <string name="step_iconpack_body">Если лаунчер поддерживает icon pack, примените «Black &amp; Gold» в его настройках оформления. Вкладка «Иконки» показывает, поддерживает ли текущий лаунчер этот пакет.</string>
+    <string name="step_launcher_title">Совместимый лаунчер</string>
+    <string name="step_launcher_body">Если на вкладке «Иконки» пакет недоступен, установите совместимый лаунчер (Nova, Lawnchair, Smart Launcher, Niagara) и выберите его домашним приложением. Само приложение лаунчер не заменяет.</string>
+    <string name="step_dock_title">Док</string>
+    <string name="step_dock_body">Оставьте в доке только приложения, которые открываете каждый день. На почти чёрных обоях золото работает как акцент, когда вокруг него есть чёрное.</string>
+    <string name="step_preview_title">Проверка</string>
+    <string name="step_preview_body">Вкладка «Макет»: выберите пресет и проверьте, как часы, поиск и док смотрятся вместе. Макет — рисунок, он ничего не применяет.</string>
 
     <string name="search_hint">Поиск</string>
     <string name="cd_search_icon">Поиск</string>
@@ -156,6 +160,8 @@
     <string name="lang_system">Системный</string>
     <string name="lang_ru">Русский</string>
     <string name="lang_en">English</string>
+    <string name="about_apply_theme">Применить тему</string>
+    <string name="about_apply_theme_body">Порядок, в котором тема собирается на HyperOS. Приложение применяет обои и рисует макет; виджеты, иконки и док настраиваются в штатных экранах лаунчера, потому что Android не даёт обычному приложению менять их программно.</string>
     <string name="about_profile">Профиль темы</string>
     <string name="about_profile_body">Сохраняет пресет, выбранные и применённые обои, стиль иконок, язык и, если приложение часов установлено, его настройки вместе с сохранённым городом. Файл пишется туда, куда вы укажете в системном окне; приложение ничего не отправляет.</string>
     <string name="about_profile_export">Сохранить theme-profile.json</string>

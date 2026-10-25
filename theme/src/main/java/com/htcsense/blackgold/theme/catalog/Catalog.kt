@@ -116,21 +116,25 @@ val WALLPAPERS: List<Wallpaper> = listOf(
 )
 
 /**
- * Dock and folder layout guidance.
+ * The order in which the theme is assembled on the phone (clock.md section 55).
  *
- * This is advice, not automation: changing the launcher's dock or creating
- * folders needs launcher-specific privileged APIs that no ordinary app is
- * granted, and the stock MIUI launcher exposes none. Presenting it as a
- * numbered list the user follows is honest; pretending to do it automatically
- * would be a promise the platform will not keep.
+ * Only the wallpaper and the preview are performed by this app. Widgets, the
+ * icon pack and the dock belong to the launcher: adding a widget or changing a
+ * dock needs privileged APIs no ordinary app is granted, and the stock MIUI
+ * launcher exposes none. A numbered guide the user follows is honest;
+ * pretending to do those steps automatically would be a promise the platform
+ * will not keep. Every step names the screen or system surface that performs it.
  */
 data class SetupStep(val titleKey: Int, val bodyKey: Int)
 
-val DOCK_AND_FOLDER_STEPS: List<SetupStep> = listOf(
-    SetupStep(R.string.step_dock_title, R.string.step_dock_body),
-    SetupStep(R.string.step_folder_title, R.string.step_folder_body),
+val APPLY_THEME_STEPS: List<SetupStep> = listOf(
+    SetupStep(R.string.step_wallpaper_title, R.string.step_wallpaper_body),
     SetupStep(R.string.step_widget_title, R.string.step_widget_body),
     SetupStep(R.string.step_search_title, R.string.step_search_body),
+    SetupStep(R.string.step_iconpack_title, R.string.step_iconpack_body),
+    SetupStep(R.string.step_launcher_title, R.string.step_launcher_body),
+    SetupStep(R.string.step_dock_title, R.string.step_dock_body),
+    SetupStep(R.string.step_preview_title, R.string.step_preview_body),
 )
 
 /**

@@ -48,6 +48,7 @@ import com.htcsense.blackgold.theme.ui.GoldLight
 import com.htcsense.blackgold.theme.ui.SurfaceLevel2
 import com.htcsense.blackgold.theme.ui.TextMuted
 import com.htcsense.blackgold.theme.ui.TextPrimary
+import com.htcsense.blackgold.theme.ui.components.NumberedStep
 import com.htcsense.blackgold.theme.ui.components.Panel
 import com.htcsense.blackgold.theme.ui.components.SectionLabel
 import com.htcsense.blackgold.theme.ui.components.Tag
@@ -170,9 +171,21 @@ fun IconPackScreen() {
         Spacer(Modifier.height(22.dp))
         SectionLabel(stringResource(R.string.iconpack_howto))
         Spacer(Modifier.height(8.dp))
-        HowToStep(1, R.string.iconpack_step1_title, R.string.iconpack_step1_body)
-        HowToStep(2, R.string.iconpack_step2_title, R.string.iconpack_step2_body)
-        HowToStep(3, R.string.iconpack_step3_title, R.string.iconpack_step3_body)
+        NumberedStep(
+            1,
+            stringResource(R.string.iconpack_step1_title),
+            stringResource(R.string.iconpack_step1_body),
+        )
+        NumberedStep(
+            2,
+            stringResource(R.string.iconpack_step2_title),
+            stringResource(R.string.iconpack_step2_body),
+        )
+        NumberedStep(
+            3,
+            stringResource(R.string.iconpack_step3_title),
+            stringResource(R.string.iconpack_step3_body),
+        )
 
         Spacer(Modifier.height(14.dp))
         Button(
@@ -192,44 +205,5 @@ fun IconPackScreen() {
             style = MaterialTheme.typography.bodySmall,
             color = TextMuted,
         )
-    }
-}
-
-@Composable
-private fun HowToStep(number: Int, titleRes: Int, bodyRes: Int) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(22.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(Gold),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = number.toString(),
-                color = AmoledBlack,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = stringResource(titleRes),
-                color = TextPrimary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = stringResource(bodyRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = TextMuted,
-            )
-        }
     }
 }
