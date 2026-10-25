@@ -155,6 +155,13 @@
     <string name="lang_system">System</string>
     <string name="lang_ru">Русский</string>
     <string name="lang_en">English</string>
+    <string name="about_profile">Theme profile</string>
+    <string name="about_profile_body">Saves the preset, the selected and applied wallpapers, the icon style, the language and, when the clock app is installed, its settings including the saved city. The file is written wherever you choose in the system picker; nothing is uploaded.</string>
+    <string name="about_profile_export">Save theme-profile.json</string>
+    <string name="about_profile_saved">Profile saved.</string>
+    <string name="about_profile_saved_no_clock">Profile saved without clock settings: the clock app is not installed.</string>
+    <string name="about_profile_saved_unreadable">Profile saved without clock settings: they could not be read.</string>
+    <string name="about_profile_failed">Could not save the profile.</string>
     <string name="about_limits">What this app does not do</string>
     <string name="about_limit_wallpaper">These eight wallpapers have been approved on a contact sheet and by measurement. None of them has been seen on a screen yet.</string>
     <string name="about_limit_icons">The icons have never rendered in a launcher, because the stock one cannot show them. Their geometry is measured, their appearance is not verified on device.</string>

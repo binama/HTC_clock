@@ -11,6 +11,15 @@
         android:name="android.hardware.location"
         android:required="false" />
 
+    <!--
+      Lets the separately installed Theme Pack read these settings for its
+      theme-profile.json export. Signature-level: only an app signed with the
+      same key can hold it, and the exported city coordinates require that.
+    -->
+    <permission
+        android:name="com.htcsense.blackgold.permission.READ_CLOCK_SETTINGS"
+        android:protectionLevel="signature" />
+
     <!-- Exact minute ticks so the clock stays honest without a running service. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -93,6 +102,17 @@
                 <action android:name="android.intent.action.USER_PRESENT" />
             </intent-filter>
         </receiver>
+
+        <!--
+          The Theme Pack reads one JSON document with the current settings from
+          here, under the signature permission above. Read-only by design: this
+          app is the owner of the settings and the only writer.
+        -->
+        <provider
+            android:name=".data.ClockProfileProvider"
+            android:authorities="com.htcsense.blackgold.profile"
+            android:exported="true"
+            android:readPermission="com.htcsense.blackgold.permission.READ_CLOCK_SETTINGS" />
 
         <!--
           Handles taps that need an Activity to open.

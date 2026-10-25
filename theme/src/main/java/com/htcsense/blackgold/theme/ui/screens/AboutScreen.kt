@@ -1,5 +1,8 @@
 package com.htcsense.blackgold.theme.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,12 +17,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -28,7 +39,9 @@ import com.htcsense.blackgold.theme.R
 import com.htcsense.blackgold.theme.catalog.ICON_GLYPHS
 import com.htcsense.blackgold.theme.catalog.PRESETS
 import com.htcsense.blackgold.theme.catalog.WALLPAPERS
+import com.htcsense.blackgold.theme.export.ThemeProfileExporter
 import com.htcsense.blackgold.theme.ui.AmoledBlack
+import com.htcsense.blackgold.theme.ui.Danger
 import com.htcsense.blackgold.theme.ui.Gold
 import com.htcsense.blackgold.theme.ui.GoldDim
 import com.htcsense.blackgold.theme.ui.GoldLight
@@ -40,6 +53,7 @@ import com.htcsense.blackgold.theme.ui.LocaleSupport
 import com.htcsense.blackgold.theme.ui.components.InfoRow
 import com.htcsense.blackgold.theme.ui.components.Panel
 import com.htcsense.blackgold.theme.ui.components.SectionLabel
+import kotlinx.coroutines.launch
 
 /**
  * What this app is, what it contains, and what it will not do.
@@ -98,6 +112,9 @@ fun AboutScreen(
         )
 
         Spacer(Modifier.height(22.dp))
+        ProfileExportSection(state)
+
+        Spacer(Modifier.height(22.dp))
         SectionLabel(stringResource(R.string.about_limits))
         Spacer(Modifier.height(8.dp))
         LimitRow(R.string.about_limit_wallpaper)
@@ -120,6 +137,88 @@ fun AboutScreen(
                 color = TextMuted,
             )
         }
+    }
+}
+
+/**
+ * Saves the whole user setup as `theme-profile.json` (clock.md section 59).
+ *
+ * The picker is used instead of a fixed path so the file goes where the user
+ * expects and no storage permission is needed. The button is disabled while the
+ * picker is open, because two overlapping saves would race on the same name.
+ */
+@Composable
+private fun ProfileExportSection(state: ThemeAppState) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var outcome by remember { mutableStateOf<ThemeProfileExporter.Result?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { target ->
+        if (target == null) {
+            busy = false
+        } else {
+            scope.launch {
+                outcome = ThemeProfileExporter.export(
+                    context = context,
+                    target = target,
+                    selection = ThemeProfileExporter.Selection(
+                        presetKey = state.presetKey,
+                        selectedWallpaperKey = state.selectedKey,
+                        appliedWallpaperKey = state.appliedKey,
+                        language = state.language,
+                    ),
+                )
+                busy = false
+            }
+        }
+    }
+
+    SectionLabel(stringResource(R.string.about_profile))
+    Spacer(Modifier.height(8.dp))
+    Text(
+        text = stringResource(R.string.about_profile_body),
+        style = MaterialTheme.typography.bodySmall,
+        color = TextMuted,
+    )
+    Spacer(Modifier.height(12.dp))
+    OutlinedButton(
+        onClick = {
+            busy = true
+            launcher.launch(ThemeProfileExporter.FILE_NAME)
+        },
+        enabled = !busy,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, GoldDim),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold),
+    ) {
+        Text(
+            text = stringResource(R.string.about_profile_export),
+            fontWeight = FontWeight.Bold,
+        )
+    }
+
+    val result = outcome
+    if (result != null) {
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(
+                when (result) {
+                    ThemeProfileExporter.Result.Failed -> R.string.about_profile_failed
+                    is ThemeProfileExporter.Result.Saved -> when (result.clock) {
+                        ThemeProfileExporter.ClockStatus.INCLUDED -> R.string.about_profile_saved
+                        ThemeProfileExporter.ClockStatus.NOT_INSTALLED ->
+                            R.string.about_profile_saved_no_clock
+                        ThemeProfileExporter.ClockStatus.UNREADABLE ->
+                            R.string.about_profile_saved_unreadable
+                    }
+                },
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (result is ThemeProfileExporter.Result.Failed) Danger else GoldLight,
+        )
     }
 }
 

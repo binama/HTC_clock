@@ -23,6 +23,12 @@
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
 
     <!--
+      Held only by apps sharing the clock app's signature. Grants read access to
+      its settings provider for the theme-profile.json export.
+    -->
+    <uses-permission android:name="com.htcsense.blackgold.permission.READ_CLOCK_SETTINGS" />
+
+    <!--
       Detect a launcher that can actually apply the icon pack, so the UI can
       show the icon-pack tier only when it would work. resolveActivity on
       org.adw.launcher.THEMES answers this without guessing at package names.
@@ -41,6 +47,9 @@
           because the two modules deliberately share no R.
         -->
         <package android:name="com.htcsense.blackgold" />
+
+        <!-- The read-only settings provider used by the profile export. -->
+        <provider android:authorities="com.htcsense.blackgold.profile" />
     </queries>
 
     <application
