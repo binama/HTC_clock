@@ -3,9 +3,21 @@ package com.htcsense.blackgold.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -13,14 +25,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.htcsense.blackgold.R
 import com.htcsense.blackgold.data.WidgetTheme
 import com.htcsense.blackgold.design.MaterialSpec
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -169,6 +186,45 @@ fun Modifier.dsControl(m: Material, shape: Shape = Ds.radiusTile): Modifier =
     this.background(m.controlMetal, shape)
 
 /**
+ * The theme's own toggle.
+ *
+ * Material3's Switch was left tinted by `colorScheme.primary`, which is the
+ * bright accent: on Carbon that made every switch look platinum, the exact
+ * failure the review called out. The track here uses the control metal, so a
+ * Carbon switch is dark gunmetal with a light knob, and only Luxury and
+ * Platinum get a bright one.
+ */
+@Composable
+fun DsSwitch(
+    m: Material,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val track = if (checked) m.controlMetal else Brush.verticalGradient(listOf(m.panelSunk, m.panelSunk))
+    val thumb = if (checked) m.onControl else m.textMuted
+    Box(
+        modifier = modifier
+            .size(width = 46.dp, height = 26.dp)
+            .clip(CircleShape)
+            .background(track)
+            .border(1.dp, if (checked) Color.Transparent else m.divider, CircleShape)
+            .clickable(enabled = enabled) { onCheckedChange(!checked) },
+    ) {
+        Box(
+            modifier = Modifier
+                .align(if (checked) Alignment.CenterEnd else Alignment.CenterStart)
+                .padding(3.dp)
+                .size(20.dp)
+                .shadow(2.dp, CircleShape, clip = false)
+                .clip(CircleShape)
+                .background(thumb),
+        )
+    }
+}
+
+/**
  * The screen field: a deep base with one wide, off-centre light from the top.
  *
  * This is the layer that makes a theme read as lit rather than as coloured
@@ -189,8 +245,7 @@ fun Modifier.dsScreen(m: Material): Modifier = this
     }
 
 /**
- * Draws the content smaller while laying it out at its real size.
- *
+ * Draws the content smaller while laying it out at its real size. *
  * Needed for the Home clock preview. Shrinking the box instead clips it: the
  * preview is a faithful picture of the widget, and the widget sizes its digits
  * in fixed sp, so a narrower box keeps the same text in less room. Here the
@@ -210,5 +265,48 @@ fun Modifier.dsPresentationScale(scale: Float): Modifier = layout { measurable, 
             scaleX = scale
             scaleY = scale
         }
+    }
+}
+
+/**
+ * Screen header for the secondary screens: back, title, settings gear.
+ *
+ * The gear is not decoration. Widget taps land on these screens directly, so
+ * without it the only way back to Settings would be through the widget again.
+ */
+@Composable
+fun DsTopBar(
+    m: Material,
+    title: String,
+    onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .dsSunk(m)
+                .clickable(onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("‹", color = m.accent, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Text(
+            text = title.uppercase(Locale.getDefault()),
+            style = Ds.title.copy(letterSpacing = 2.4.sp, fontWeight = FontWeight.Bold),
+            color = m.textPrimary,
+            modifier = Modifier.weight(1f).padding(start = 12.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Icon(
+            painter = painterResource(id = R.drawable.ic_gear),
+            contentDescription = stringResource(R.string.action_settings),
+            tint = m.accent,
+            modifier = Modifier.size(30.dp).clickable(onClick = onOpenSettings),
+        )
     }
 }

@@ -61,6 +61,9 @@
     <string name="alarm_dismiss">Выключить</string>
     <string name="alarm_snooze">Отложить</string>
     <string name="alarm_next_fire">След.: %1$s</string>
+    <string name="alarm_in">через %1$d ч %2$d мин</string>
+    <string name="alarm_soon">меньше чем через минуту</string>
+    <string name="alarm_snooze_duration">Длительность отсрочки</string>
     <string name="alarm_notification_permission">Разрешите уведомления, чтобы будильник звонил поверх экрана блокировки.</string>
     <string name="alarm_allow">Разрешить</string>
     <string name="calendar_title">Календарь</string>
@@ -69,6 +72,7 @@
     <string name="unit_kmh">%1$s км/ч</string>
     <string name="unit_hpa">%1$s гПа</string>
     <string name="unit_km">%1$s км</string>
+    <string name="unit_minutes">%1$d мин</string>
     <string name="main_hint_taps">Нажмите на часы, чтобы открыть будильник, на дату — чтобы открыть календарь.</string>
     <string name="nav_home">Главная</string>
     <string name="nav_weather">Погода</string>

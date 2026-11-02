@@ -168,8 +168,17 @@ class MainActivity : AppCompatActivity() {
                     Screen.Alarm -> AlarmScreen(
                         settings = settings,
                         repository = app.alarmRepository,
+                        weather = weather,
                         onBack = { screen = Screen.Main },
                         onOpenSettings = { screen = Screen.Settings },
+                        onNavigate = { tab ->
+                            screen = when (tab) {
+                                RootTab.Home -> Screen.Main
+                                RootTab.Weather -> Screen.Details
+                                RootTab.Calendar -> Screen.Calendar
+                                RootTab.Alarm -> Screen.Alarm
+                            }
+                        },
                     )
                 }
             }

@@ -1,6 +1,7 @@
 package com.htcsense.blackgold.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.RingtoneManager
@@ -8,8 +9,6 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,17 +20,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,46 +37,65 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.htcsense.blackgold.R
+import com.htcsense.blackgold.alarms.AlarmRingingActivity
 import com.htcsense.blackgold.data.Alarm
 import com.htcsense.blackgold.data.AlarmRepository
 import com.htcsense.blackgold.data.Settings
+import com.htcsense.blackgold.data.Weather
 import java.time.DayOfWeek
 import java.time.format.TextStyle
+import java.util.Calendar
 import java.util.Locale
 import kotlin.math.max
-import kotlin.math.min
+
+private val DAY_ORDER = listOf(
+    DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY,
+    DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY,
+)
 
 /**
- * The app's own alarms (reference §3 clock identity). List, toggle, add/edit,
- * delete; each row shows the time, an optional label, repeat days and when it
- * will next ring.
+ * The app's own alarms, on the Design System Pass layout.
  *
- * Alarms are stored and scheduled by the app, not the system clock — the system
- * list is unreadable on modern Android, so a themed list that also rings has to
- * be our own. Notifications permission is requested because the fired alarm
- * reaches the user as a full-screen notification.
+ * The soonest scheduled alarm is the hero: one big time, how far off it is, what
+ * it repeats on, and the switch that silences it. The rest are cards below, and
+ * the hero alarm is not repeated among them — one alarm shown twice on the same
+ * screen reads as two alarms.
+ *
+ * Alarms are stored and scheduled here rather than in the system clock app:
+ * modern Android does not let an app read that list, so a themed list that also
+ * rings has to own its data. Notifications permission is asked for because a
+ * fired alarm reaches the user as a full-screen notification.
  */
 @Composable
 fun AlarmScreen(
     settings: Settings,
     repository: AlarmRepository,
+    weather: Weather?,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
+    onNavigate: (RootTab) -> Unit,
 ) {
-    val c = LocalAppColors.current
     val context = LocalContext.current
     val alarms by repository.alarms.collectAsState()
     var editing by remember { mutableStateOf<Alarm?>(null) }
     var creating by remember { mutableStateOf(false) }
+
+    val night = settings.dayNight.isNight(
+        nowMs = Calendar.getInstance().timeInMillis,
+        sunriseAt = weather?.sunriseAt,
+        sunsetAt = weather?.sunsetAt,
+    )
+    val m = remember(settings.theme, night) { materialFor(settings.theme, night) }
 
     val notificationsGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
@@ -91,76 +105,148 @@ fun AlarmScreen(
     }
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(c.background)
-            .padding(20.dp),
-    ) {
-        AppTopBar(stringResource(R.string.alarm_title), onBack, onOpenSettings)
-        Spacer(Modifier.height(8.dp))
+    val nextAlarm = alarms.filter { it.enabled }
+        .mapNotNull { alarm -> AlarmRepository.nextFireMillis(alarm)?.let { alarm to it } }
+        .minByOrNull { it.second }
+    val others = alarms.filterNot { it.id == nextAlarm?.first?.id }
 
-        if (!notificationsGranted) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(c.surface)
-                    .border(1.dp, c.border.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.alarm_notification_permission),
-                    color = c.textSecondary,
-                    fontSize = 13.sp,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(10.dp))
-                TextButton(onClick = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    Column(modifier = Modifier.fillMaxSize().dsScreen(m)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp),
+        ) {
+            DsTopBar(
+                m = m,
+                title = stringResource(R.string.alarm_title),
+                onBack = onBack,
+                onOpenSettings = onOpenSettings,
+            )
+
+            if (!notificationsGranted) {
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .dsSunk(m)
+                        .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.alarm_notification_permission),
+                        style = Ds.secondary,
+                        color = m.textSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }) {
+                        Text(
+                            stringResource(R.string.alarm_allow),
+                            color = m.accent,
+                            style = Ds.value,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
-                }) { Text(stringResource(R.string.alarm_allow), color = c.accent) }
+                }
             }
-        }
 
-        if (alarms.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 40.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(stringResource(R.string.alarm_none), color = c.textMuted, textAlign = TextAlign.Center)
-            }
-        } else {
-            LazyColumn(modifier = Modifier.weight(1f)) {
-                items(alarms, key = { it.id }) { alarm ->
-                    AlarmRow(
-                        alarm = alarm,
-                        use24Hour = settings.use24Hour,
-                        onToggle = { repository.toggle(alarm.id, it) },
-                        onClick = { editing = alarm },
+            if (alarms.isEmpty()) {
+                Spacer(Modifier.height(14.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .dsPrimary(m)
+                        .padding(horizontal = 20.dp, vertical = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        stringResource(R.string.alarm_none),
+                        style = Ds.value,
+                        color = m.textSecondary,
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
+
+            nextAlarm?.let { (alarm, firesAt) ->
+                Spacer(Modifier.height(14.dp))
+                NextAlarmHero(
+                    m = m,
+                    settings = settings,
+                    alarm = alarm,
+                    firesAt = firesAt,
+                    onToggle = { repository.toggle(alarm.id, it) },
+                    onEdit = { editing = alarm },
+                )
+            }
+
+            if (others.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                others.forEach { alarm ->
+                    AlarmCard(
+                        m = m,
+                        settings = settings,
+                        alarm = alarm,
+                        onToggle = { repository.toggle(alarm.id, it) },
+                        onClick = { editing = alarm },
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
+
+            Spacer(Modifier.height(4.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .dsControl(m, Ds.radiusSunk)
+                    .clickable { creating = true }
+                    .padding(vertical = 15.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.alarm_add).uppercase(Locale.getDefault()),
+                    style = Ds.value.copy(letterSpacing = 0.4.sp, fontWeight = FontWeight.Bold),
+                    color = m.onControl,
+                )
+            }
+
+            // Read-only: the service snoozes this long and there is no control
+            // to change it yet. A row that looks editable but is not is worse
+            // than a row that plainly states the fact.
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .dsSunk(m)
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.alarm_snooze_duration).uppercase(Locale.getDefault()),
+                    style = Ds.caption,
+                    color = m.textCaption,
+                )
+                Text(
+                    stringResource(R.string.unit_minutes, (AlarmRingingActivity.SNOOZE_MS / 60_000L).toInt()),
+                    style = Ds.value,
+                    color = m.textSecondary,
+                )
+            }
+            Spacer(Modifier.height(20.dp))
         }
 
-        Spacer(Modifier.height(12.dp))
-        Button(
-            onClick = { creating = true },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
-            shape = RoundedCornerShape(14.dp),
-        ) {
-            Text(stringResource(R.string.alarm_add), fontWeight = FontWeight.Bold)
-        }
+        AppBottomBar(selected = RootTab.Alarm, material = m, onSelect = onNavigate)
     }
 
     if (creating) {
         AlarmEditor(
+            m = m,
             initial = null,
             onDismiss = { creating = false },
             onSave = { hour, minute, label, days, sound ->
@@ -172,10 +258,19 @@ fun AlarmScreen(
     }
     editing?.let { alarm ->
         AlarmEditor(
+            m = m,
             initial = alarm,
             onDismiss = { editing = null },
             onSave = { hour, minute, label, days, sound ->
-                repository.update(alarm.copy(hour = hour, minute = minute, label = label, repeatDays = days, soundUri = sound))
+                repository.update(
+                    alarm.copy(
+                        hour = hour,
+                        minute = minute,
+                        label = label,
+                        repeatDays = days,
+                        soundUri = sound,
+                    )
+                )
                 editing = null
             },
             onDelete = {
@@ -186,82 +281,190 @@ fun AlarmScreen(
     }
 }
 
+// ---------- hero: the next signal ----------
+
 @Composable
-private fun AlarmRow(
+private fun NextAlarmHero(
+    m: Material,
+    settings: Settings,
     alarm: Alarm,
-    use24Hour: Boolean,
+    firesAt: Long,
     onToggle: (Boolean) -> Unit,
-    onClick: () -> Unit,
+    onEdit: () -> Unit,
 ) {
-    val c = LocalAppColors.current
     val locale = Locale.getDefault()
-    val next = AlarmRepository.nextFireMillis(alarm)
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(c.surface)
-            .border(1.dp, c.border.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .dsHero(m)
+            .clickable(onClick = onEdit)
+            .padding(16.dp),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.home_next_alarm).uppercase(locale),
+                    style = Ds.caption,
+                    color = m.textCaption,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = alarm.timeLabel(settings.use24Hour),
+                    style = Ds.hero.copy(brush = m.heroMetal),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            // The switch sits inside the tappable card, so its own click must
+            // not also open the editor.
+            DsSwitch(m = m, checked = alarm.enabled, onCheckedChange = onToggle)
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
             Text(
-                alarm.timeLabel(use24Hour),
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (alarm.enabled) c.textPrimary else c.textMuted,
+                text = countdown(firesAt),
+                style = Ds.value.copy(fontWeight = FontWeight.SemiBold),
+                color = m.textPrimary,
+                maxLines = 1,
+                modifier = Modifier.weight(1f, fill = false),
             )
-            if (alarm.label.isNotBlank()) {
-                Text(alarm.label, color = c.textSecondary, fontSize = 13.sp)
-            }
-            val repeat = if (alarm.repeatDays.isEmpty()) {
-                stringResource(R.string.alarm_once)
-            } else {
-                alarm.repeatDays.sorted().joinToString(" ") {
-                    it.getDisplayName(TextStyle.NARROW, locale)
-                }
-            }
+            Spacer(Modifier.width(10.dp))
             Text(
-                if (alarm.enabled && next != null) {
-                    stringResource(R.string.alarm_next_fire, formatNext(next, locale))
-                } else {
-                    repeat
-                },
-                color = c.textMuted,
-                fontSize = 11.sp,
+                text = repeatLabel(alarm, locale),
+                style = Ds.caption,
+                color = m.textCaption,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        Switch(
-            checked = alarm.enabled,
-            onCheckedChange = onToggle,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = c.onAccent,
-                checkedTrackColor = c.accent,
-                uncheckedThumbColor = c.textMuted,
-                uncheckedTrackColor = c.surfaceDark,
-                uncheckedBorderColor = c.border,
-            ),
-        )
+        if (alarm.label.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                alarm.label,
+                style = Ds.secondary,
+                color = m.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
-private fun formatNext(millis: Long, locale: Locale): String {
-    val zdt = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault())
-    val day = zdt.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
-    return "$day ${String.format("%02d:%02d", zdt.hour, zdt.minute)}"
+// ---------- one alarm ----------
+
+@Composable
+private fun AlarmCard(
+    m: Material,
+    settings: Settings,
+    alarm: Alarm,
+    onToggle: (Boolean) -> Unit,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (alarm.enabled) 1f else 0.45f)
+            .dsPrimary(m)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = alarm.timeLabel(settings.use24Hour),
+                    style = Ds.title.copy(fontSize = 30.sp, letterSpacing = (-0.8).sp),
+                    color = m.textPrimary,
+                    maxLines = 1,
+                )
+                if (alarm.label.isNotBlank()) {
+                    Text(
+                        alarm.label,
+                        style = Ds.secondary,
+                        color = m.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            DsSwitch(m = m, checked = alarm.enabled, onCheckedChange = onToggle)
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            DayChips(
+                m = m,
+                days = alarm.repeatDays,
+                onToggle = null,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                soundTitle(context, alarm.soundUri).uppercase(Locale.getDefault()),
+                style = Ds.caption,
+                color = m.textCaption,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
+
+/**
+ * Repeat days.
+ *
+ * Read-only in the list (tapping a day there must not silently edit the alarm),
+ * interactive in the editor. The "Once" caption is only ever shown on its own:
+ * seven chips plus a word did not fit one row and wrapped the label onto two
+ * lines.
+ */
+@Composable
+private fun DayChips(
+    m: Material,
+    days: Set<DayOfWeek>,
+    onToggle: ((DayOfWeek) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val locale = Locale.getDefault()
+    if (days.isEmpty() && onToggle == null) {
+        Text(
+            stringResource(R.string.alarm_once).uppercase(locale),
+            style = Ds.caption,
+            color = m.textCaption,
+            modifier = modifier,
+        )
+        return
+    }
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        DAY_ORDER.forEach { dow ->
+            val on = days.contains(dow)
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .then(if (on) Modifier.dsControl(m, CircleShape) else Modifier.dsSunk(m, CircleShape))
+                    .then(if (onToggle != null) Modifier.clickable { onToggle(dow) } else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    dow.getDisplayName(TextStyle.NARROW, locale),
+                    style = Ds.caption.copy(fontSize = 10.sp, letterSpacing = 0.sp),
+                    color = if (on) m.onControl else m.textCaption,
+                )
+            }
+        }
+    }
+}
+
+// ---------- editor ----------
 
 @Composable
 private fun AlarmEditor(
+    m: Material,
     initial: Alarm?,
     onDismiss: () -> Unit,
     onSave: (hour: Int, minute: Int, label: String, days: Set<DayOfWeek>, soundUri: String?) -> Unit,
     onDelete: (() -> Unit)?,
 ) {
-    val c = LocalAppColors.current
     val context = LocalContext.current
     var hour by remember { mutableStateOf(initial?.hour ?: 7) }
     var minute by remember { mutableStateOf(initial?.minute ?: 0) }
@@ -269,7 +472,6 @@ private fun AlarmEditor(
     var days by remember { mutableStateOf(initial?.repeatDays ?: emptySet<DayOfWeek>()) }
     // null => system default alarm sound; SOUND_SILENT => no sound; else a URI.
     var soundUri by remember { mutableStateOf(initial?.soundUri) }
-    val locale = Locale.getDefault()
 
     val ringtonePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -302,17 +504,21 @@ private fun AlarmEditor(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(c.surface)
-                .border(1.dp, c.border.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
-                .padding(24.dp),
+                .dsPrimary(m)
+                .padding(20.dp),
         ) {
             // Two stepper rows instead of one cramped line: the first version
             // pushed the minute arrows off the right edge of the dialog on a
             // narrow phone, where they were unreadable and hard to hit.
-            StepperRow(stringResource(R.string.alarm_hours), "%02d".format(hour), onMinus = { hour = (hour + 23) % 24 }, onPlus = { hour = (hour + 1) % 24 })
+            StepperRow(
+                m, stringResource(R.string.alarm_hours), "%02d".format(hour),
+                onMinus = { hour = (hour + 23) % 24 }, onPlus = { hour = (hour + 1) % 24 },
+            )
             Spacer(Modifier.height(8.dp))
-            StepperRow(stringResource(R.string.alarm_minutes), "%02d".format(minute), onMinus = { minute = (minute + 55) % 60 }, onPlus = { minute = (minute + 5) % 60 })
+            StepperRow(
+                m, stringResource(R.string.alarm_minutes), "%02d".format(minute),
+                onMinus = { minute = (minute + 55) % 60 }, onPlus = { minute = (minute + 5) % 60 },
+            )
 
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(
@@ -324,80 +530,74 @@ private fun AlarmEditor(
                 shape = RoundedCornerShape(12.dp),
             )
 
-            Spacer(Modifier.height(12.dp))
-            val soundTitle = when {
-                soundUri == null -> stringResource(R.string.alarm_sound_default)
-                soundUri == Alarm.SOUND_SILENT -> stringResource(R.string.alarm_sound_silent)
-                else -> runCatching {
-                    RingtoneManager.getRingtone(context, Uri.parse(soundUri))?.getTitle(context)
-                }.getOrNull() ?: stringResource(R.string.alarm_sound_default)
-            }
+            Spacer(Modifier.height(14.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(c.background)
-                    .border(1.dp, c.border.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                    .dsSunk(m)
                     .clickable { openRingtonePicker() }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.alarm_sound), color = c.textMuted, fontSize = 13.sp)
-                Text(soundTitle, color = c.textPrimary, fontSize = 14.sp, maxLines = 1)
+                Text(
+                    stringResource(R.string.alarm_sound).uppercase(Locale.getDefault()),
+                    style = Ds.caption,
+                    color = m.textCaption,
+                )
+                Text(
+                    soundTitle(context, soundUri),
+                    style = Ds.value,
+                    color = m.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 10.dp),
+                )
             }
 
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.alarm_repeat), color = c.textMuted, fontSize = 13.sp)
+            Text(
+                stringResource(R.string.alarm_repeat).uppercase(Locale.getDefault()),
+                style = Ds.caption,
+                color = m.textCaption,
+            )
             Spacer(Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val order = listOf(
-                    DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY,
-                    DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY,
-                )
-                order.forEach { dow ->
-                    val on = days.contains(dow)
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(if (on) c.accent else c.background)
-                            .border(1.dp, c.border.copy(alpha = 0.4f), CircleShape)
-                            .clickable {
-                                days = if (on) days - dow else days + dow
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            dow.getDisplayName(TextStyle.NARROW, locale),
-                            color = if (on) c.onAccent else c.textSecondary,
-                            fontSize = 12.sp,
-                        )
-                    }
-                }
-            }
+            DayChips(m = m, days = days, onToggle = { dow ->
+                days = if (days.contains(dow)) days - dow else days + dow
+            })
 
             Spacer(Modifier.height(20.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onDelete != null) {
                     TextButton(onClick = onDelete) {
-                        Text(stringResource(R.string.alarm_delete), color = c.textMuted)
+                        Text(stringResource(R.string.alarm_delete), color = m.textMuted, style = Ds.value)
                     }
                 } else {
                     Spacer(Modifier.width(1.dp))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.alarm_cancel), color = c.textSecondary)
+                        Text(stringResource(R.string.alarm_cancel), color = m.textSecondary, style = Ds.value)
                     }
-                    Button(
-                        onClick = { onSave(hour, minute, label.trim(), days, soundUri) },
-                        colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
-                        shape = RoundedCornerShape(12.dp),
-                    ) { Text(stringResource(R.string.alarm_save)) }
+                    Box(
+                        modifier = Modifier
+                            .dsControl(m, Ds.radiusSunk)
+                            .clickable { onSave(hour, minute, label.trim(), days, soundUri) }
+                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.alarm_save),
+                            style = Ds.value.copy(fontWeight = FontWeight.Bold),
+                            color = m.onControl,
+                        )
+                    }
                 }
             }
         }
@@ -406,42 +606,75 @@ private fun AlarmEditor(
 
 @Composable
 private fun StepperRow(
+    m: Material,
     label: String,
     value: String,
     onMinus: () -> Unit,
     onPlus: () -> Unit,
 ) {
-    val c = LocalAppColors.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, color = c.textMuted, fontSize = 13.sp, modifier = Modifier.width(72.dp))
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label.uppercase(Locale.getDefault()),
+            style = Ds.caption,
+            color = m.textCaption,
+            modifier = Modifier.width(76.dp),
+        )
         Spacer(Modifier.weight(1f))
-        Stepper("−", onMinus)
+        Stepper(m, "−", onMinus)
         Text(
             value,
-            fontSize = 34.sp,
-            fontWeight = FontWeight.Bold,
-            color = c.textPrimary,
-            modifier = Modifier.padding(horizontal = 20.dp),
+            style = Ds.hero.copy(fontSize = 40.sp, lineHeight = 40.sp, brush = m.heroMetal),
+            modifier = Modifier.padding(horizontal = 18.dp),
         )
-        Stepper("+", onPlus)
+        Stepper(m, "+", onPlus)
     }
 }
 
 @Composable
-private fun Stepper(symbol: String, onClick: () -> Unit) {
-    val c = LocalAppColors.current
+private fun Stepper(m: Material, symbol: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(48.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(c.background)
-            .border(1.dp, c.border.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+            .size(44.dp)
+            .dsSunk(m, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(symbol, color = c.accent, fontSize = 22.sp)
+        Text(symbol, color = m.accent, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+// ---------- shared labels ----------
+
+@Composable
+private fun soundTitle(context: Context, soundUri: String?): String = when {
+    soundUri == null -> stringResource(R.string.alarm_sound_default)
+    soundUri == Alarm.SOUND_SILENT -> stringResource(R.string.alarm_sound_silent)
+    else -> runCatching {
+        RingtoneManager.getRingtone(context, Uri.parse(soundUri))?.getTitle(context)
+    }.getOrNull() ?: stringResource(R.string.alarm_sound_default)
+}
+
+@Composable
+private fun repeatLabel(alarm: Alarm, locale: Locale): String =
+    if (alarm.repeatDays.isEmpty()) {
+        stringResource(R.string.alarm_once).uppercase(locale)
+    } else {
+        alarm.repeatDays.sorted().joinToString(" ") { it.getDisplayName(TextStyle.NARROW, locale) }
+            .uppercase(locale)
+    }
+
+/**
+ * How far off the next ring is. Under an hour names minutes only - "in 0 h 45
+ * min" is noise - and under a minute says so rather than "in 0 min".
+ */
+@Composable
+private fun countdown(firesAt: Long): String {
+    val totalMin = max(0, ((firesAt - System.currentTimeMillis()) / 60_000L).toInt())
+    val hours = totalMin / 60
+    val minutes = totalMin % 60
+    return when {
+        totalMin < 1 -> stringResource(R.string.alarm_soon)
+        hours == 0 -> stringResource(R.string.unit_minutes, minutes)
+        else -> stringResource(R.string.alarm_in, hours, minutes)
     }
 }
