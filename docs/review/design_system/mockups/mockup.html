@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<!--
+  Design System Pass — PROPOSED mockups.
+  Review artifact only: NOT production code, not shipped in either APK.
+
+  Geometry lives in the shared classes below and is identical for every theme.
+  A theme may only change CSS custom properties: palette, metal gradient, light,
+  texture, glow. That is how the "same layout, different material" rule is
+  enforced by construction instead of by promise.
+
+  Render: ./render.sh  (same folder)
+-->
+<html lang="en"><head><meta charset="utf-8">
+<style>
+  :root{
+    /* ---- shared geometry (never theme-dependent) ---- */
+    --w: 420px;
+    --pad: 18px;
+    --r-lg: 22px;
+    --r-md: 16px;
+    --r-sm: 11px;
+    --gap: 12px;
+    --fs-hero: 76px;
+    --fs-alarm: 60px;
+    --fs-title: 19px;
+    --fs-value: 16px;
+    --fs-secondary: 13px;
+    --fs-caption: 10px;
+    --nav-h: 66px;
+  }
+
+  /* ================= LUXURY GOLD ================= */
+  [data-theme="luxury"]{
+    --bg0:#040302;
+    --vignette: radial-gradient(120% 70% at 50% -8%, rgba(150,100,28,.20), rgba(0,0,0,0) 62%);
+    --panel:#15120a;      --panel-lift:#1c1810;   --panel-sunk:#0d0b06;
+    --hair: linear-gradient(180deg,#f6dda0,#8d6a2a 55%,#d9b25f);
+    --divider: rgba(236,205,140,.10);
+    --accent:#eec981;     --accent-ink:#1a1405;
+    /* hero metal — the brightest thing on the screen */
+    --metal: linear-gradient(178deg,#fff1c4 4%,#e9bd6c 34%,#a8792c 56%,#f4d791 78%,#c99a44 100%);
+    /* control metal: buttons, switches, chips. Kept below the hero in brightness */
+    --ctrl: linear-gradient(180deg,#f7e3b4,#c69a4b);
+    --ctrl-ink:#1a1405;
+    --text:#f8f2e6;       --text2:#cfc2a6;        --muted:#8d8371;      --caption:#6d6553;
+    --glow: 0 0 46px rgba(236,182,92,.30);
+    --pill-glow: rgba(255,200,120,.35);
+    --shadow: 0 20px 44px rgba(0,0,0,.80);
+    --shadow-soft: 0 10px 24px rgba(0,0,0,.60);
+    --inner-hi: inset 0 1px 0 rgba(255,225,160,.10);
+    --grain: rgba(255,220,150,.035);
+  }
+  /* ================= PLATINUM SILVER =================
+     Clean, bright, cool. The metal runs close to white with a blue shadow side,
+     and the light on it is bluish. This is what separates it from Carbon, which
+     takes the same geometry through dark gunmetal and almost no light. */
+  [data-theme="platinum"]{
+    --bg0:#04070c;
+    --vignette: radial-gradient(120% 70% at 50% -8%, rgba(92,152,222,.26), rgba(0,0,0,0) 62%);
+    --panel:#1a2230;      --panel-lift:#232d3d;   --panel-sunk:#0d141d;
+    --hair: linear-gradient(180deg,#ffffff,#7c8da0 55%,#dceaf8);
+    --divider: rgba(198,222,248,.16);
+    --accent:#eaf3ff;     --accent-ink:#0a1017;
+    --metal: linear-gradient(178deg,#ffffff 4%,#eaf3fd 30%,#93a9c0 54%,#ffffff 76%,#bacfe4 100%);
+    --ctrl: linear-gradient(180deg,#f8fcff,#b8cde4);
+    --ctrl-ink:#0a1017;
+    --text:#f8fbff;       --text2:#cad8e8;        --muted:#8798ab;      --caption:#66788d;
+    --glow: 0 0 44px rgba(140,196,250,.26);
+    --pill-glow: rgba(170,212,252,.34);
+    --shadow: 0 20px 44px rgba(0,0,0,.80);
+    --shadow-soft: 0 10px 24px rgba(0,0,0,.60);
+    --inner-hi: inset 0 1px 0 rgba(216,236,255,.16);
+    --grain: rgba(190,220,255,.034);
+  }
+  /* ================= CARBON DARK =================
+     Graphite on near-black AMOLED. Flatter than Platinum on purpose: Platinum is
+     lit metal on a cool slate panel, Carbon is unlit graphite with a steel edge.
+     The hero keeps a steel gradient so it is still the brightest object, but
+     every control drops to dark gunmetal — a Carbon button must never read platinum. */
+  [data-theme="carbon"]{
+    --bg0:#000000;
+    --vignette: radial-gradient(120% 70% at 50% -8%, rgba(255,255,255,.04), rgba(0,0,0,0) 58%);
+    --panel:#0d0f11;      --panel-lift:#111416;   --panel-sunk:#040505;
+    --hair: linear-gradient(180deg,#6f767d,#262b30 55%,#4a5158);
+    --divider: rgba(180,190,200,.06);
+    --accent:#8b939b;     --accent-ink:#0a0c0d;
+    --metal: linear-gradient(178deg,#d5dbe1 4%,#8d969e 34%,#41474d 56%,#b4bcc4 78%,#5a6167 100%);
+    --ctrl: linear-gradient(180deg,#5c636a,#2f3438);
+    --ctrl-ink:#e4e9ee;
+    --text:#d3d8dd;       --text2:#8f979f;        --muted:#5c6268;      --caption:#454a50;
+    --glow: 0 0 22px rgba(180,192,205,.07);
+    --pill-glow: rgba(160,172,185,.12);
+    --shadow: 0 16px 34px rgba(0,0,0,.92);
+    --shadow-soft: 0 6px 16px rgba(0,0,0,.78);
+    --inner-hi: inset 0 1px 0 rgba(255,255,255,.04);
+    --grain: rgba(255,255,255,.016);
+  }
+
+  /* ---------- Day / Night: one axis, not a fourth theme ----------
+     Night is NOT a brightness overlay. It changes the relationships: the hero
+     keeps almost all of its luminance, the background and panels collapse,
+     captions fall hardest, and the glow drops far more than any surface — so the
+     light reads as local and directional rather than the whole screen turned
+     down. Geometry, metal identity and hierarchy never move. */
+  [data-night="1"]{
+    --bg0:#000000;
+    --shadow: 0 14px 32px rgba(0,0,0,.95);
+    --shadow-soft: 0 6px 14px rgba(0,0,0,.82);
+  }
+  [data-theme="luxury"][data-night="1"]{
+    --vignette: radial-gradient(110% 55% at 50% 0%, rgba(104,66,14,.12), rgba(0,0,0,0) 54%);
+    --panel:#0b0a06;      --panel-lift:#0f0d08;   --panel-sunk:#040403;
+    --hair: linear-gradient(180deg,#d9ae5c,#5d4315 55%,#a67f36);
+    --divider: rgba(214,170,84,.09);
+    /* hero stays bright, only deeper: the gold does not turn grey at night */
+    --metal: linear-gradient(178deg,#f7dd96 4%,#d3a04e 34%,#7d5717 56%,#e3c074 78%,#956c22 100%);
+    --ctrl: linear-gradient(180deg,#c9a45e,#7d5c22);
+    --accent:#d9b264;
+    --text:#e2d6bd;       --text2:#9b8f74;        --muted:#5f5847;      --caption:#463f2f;
+    --glow: 0 0 30px rgba(206,150,60,.13);
+    --pill-glow: rgba(214,164,74,.16);
+    --inner-hi: inset 0 1px 0 rgba(255,225,160,.05);
+  }
+  [data-theme="platinum"][data-night="1"]{
+    --vignette: radial-gradient(110% 55% at 50% 0%, rgba(62,110,176,.14), rgba(0,0,0,0) 54%);
+    --panel:#0a0f16;      --panel-lift:#0e141d;   --panel-sunk:#04070c;
+    --hair: linear-gradient(180deg,#d5e6f8,#4c5c70 55%,#93a9c2);
+    --divider: rgba(170,200,235,.11);
+    --metal: linear-gradient(178deg,#f2f9ff 4%,#c2d6ea 30%,#5f748c 54%,#e8f2fd 76%,#7f95ad 100%);
+    --ctrl: linear-gradient(180deg,#c2d5e9,#677d95);
+    --accent:#c3d7ee;
+    --text:#dce7f3;       --text2:#8fa2b8;        --muted:#5b6c80;      --caption:#3f4c5c;
+    --glow: 0 0 30px rgba(112,160,214,.12);
+    --pill-glow: rgba(150,190,235,.18);
+    --inner-hi: inset 0 1px 0 rgba(200,225,255,.06);
+  }
+  [data-theme="carbon"][data-night="1"]{
+    --vignette: radial-gradient(110% 55% at 50% 0%, rgba(255,255,255,.018), rgba(0,0,0,0) 50%);
+    --panel:#060708;      --panel-lift:#080a0b;   --panel-sunk:#010102;
+    --hair: linear-gradient(180deg,#4e555c,#171a1d 55%,#33383d);
+    --divider: rgba(160,170,180,.045);
+    --metal: linear-gradient(178deg,#b3bac1 4%,#6e767e 34%,#2e3337 56%,#98a1a9 78%,#3d4348 100%);
+    --ctrl: linear-gradient(180deg,#3f454b,#22262a);
+    --accent:#6d757d;
+    --text:#b9c0c7;       --text2:#6f767d;        --muted:#464b51;      --caption:#313539;
+    --glow: 0 0 16px rgba(160,172,185,.035);
+    --pill-glow: rgba(150,162,175,.07);
+    --inner-hi: inset 0 1px 0 rgba(255,255,255,.022);
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+  body{
+    width:var(--w); background:var(--bg0);
+    font-family:"Inter","DejaVu Sans",system-ui,sans-serif;
+    color:var(--text); position:relative; overflow:hidden;
+  }
+  body::before{content:"";position:absolute;inset:0;background:var(--vignette);pointer-events:none}
+  body::after{ /* fine texture: the one thing that keeps large fills from looking flat */
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:
+      repeating-linear-gradient(0deg,var(--grain) 0 1px,rgba(0,0,0,0) 1px 3px),
+      repeating-linear-gradient(90deg,var(--grain) 0 1px,rgba(0,0,0,0) 1px 3px);
+  }
+  .screen{display:none;position:relative;z-index:2}
+  body[data-screen="home"]      .s-home,
+  body[data-screen="alarm"]     .s-alarm,
+  body[data-screen="calendar"]  .s-calendar,
+  body[data-screen="settings"]  .s-settings{display:block}
+
+  /* ---------- typography hierarchy ---------- */
+  .t-hero{font-size:var(--fs-hero);line-height:.92;font-weight:700;letter-spacing:-2px}
+  .t-alarm{font-size:var(--fs-alarm);line-height:.94;font-weight:700;letter-spacing:-1.5px}
+  .t-title{font-size:var(--fs-title);font-weight:600;letter-spacing:.2px}
+  .t-value{font-size:var(--fs-value);font-weight:600}
+  .t-secondary{font-size:var(--fs-secondary);font-weight:500}
+  .t-caption{font-size:var(--fs-caption);font-weight:600;letter-spacing:1.6px;text-transform:uppercase;color:var(--caption)}
+  .metal{background:var(--metal);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .muted{color:var(--muted)} .sec{color:var(--text2)}
+
+  /* ---------- chrome ---------- */
+  .status{display:flex;justify-content:space-between;align-items:center;padding:12px var(--pad) 0;
+    font-size:12px;font-weight:600;color:var(--text2);letter-spacing:.3px}
+  .status .dots{display:flex;gap:5px;align-items:center}
+  .status .dots i{display:block;width:3px;background:var(--text2);border-radius:2px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px var(--pad) 6px}
+  .chev{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+    background:var(--panel);color:var(--accent);font-size:15px;box-shadow:var(--inner-hi)}
+  .gear{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--accent);font-size:15px}
+
+  /* ---------- surfaces ---------- */
+  .pad{padding:0 var(--pad)}
+  .stack{display:flex;flex-direction:column;gap:var(--gap)}
+  .panel{background:linear-gradient(180deg,var(--panel-lift),var(--panel));
+    border-radius:var(--r-lg);padding:14px 16px;box-shadow:var(--shadow-soft),var(--inner-hi)}
+  .panel-sunk{background:var(--panel-sunk);border-radius:var(--r-md);box-shadow:var(--inner-hi)}
+  /* the ONLY framed surface — hairline metal + glow, reserved for the hero */
+  .hero{position:relative;background:linear-gradient(180deg,var(--panel-lift),var(--panel));
+    border-radius:var(--r-lg);padding:16px;box-shadow:var(--shadow),var(--inner-hi),var(--glow)}
+  .hero::before{content:"";position:absolute;inset:0;border-radius:var(--r-lg);padding:1px;
+    background:var(--hair);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;opacity:.85;pointer-events:none}
+  .tile{background:linear-gradient(180deg,var(--panel-lift),var(--panel));
+    border-radius:var(--r-md);padding:12px 8px;text-align:center;box-shadow:var(--inner-hi)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:13px 16px;border-bottom:1px solid var(--divider)}
+  .row:last-child{border-bottom:0}
+  .row .l{font-size:var(--fs-value);font-weight:500;color:var(--text)}
+  .row .v{font-size:var(--fs-value);font-weight:600;color:var(--text2);display:flex;align-items:center;gap:8px}
+  .row .v::after{content:"›";color:var(--caption);font-size:15px}
+  .row.noch .v::after{content:""}
+  .sect{padding:0 var(--pad);display:flex;align-items:center;justify-content:space-between}
+  .pill{border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600;
+    background:var(--panel-sunk);color:var(--muted);box-shadow:var(--inner-hi)}
+  .pill.on{background:var(--ctrl);color:var(--ctrl-ink)}
+  .btn{display:block;text-align:center;border-radius:14px;padding:15px;font-size:15px;font-weight:700;
+    letter-spacing:.4px;background:var(--ctrl);color:var(--ctrl-ink);
+    box-shadow:var(--shadow-soft),inset 0 1px 0 rgba(255,255,255,.35)}
+  .switch{width:46px;height:26px;border-radius:999px;background:var(--panel-sunk);
+    box-shadow:var(--inner-hi);position:relative;flex:0 0 auto}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+    background:var(--muted)}
+  .switch.on{background:var(--ctrl)}
+  .switch.on::after{left:23px;background:var(--ctrl-ink)}
+
+  /* ---------- weather art (CSS, no bitmaps) ---------- */
+  .sun{position:absolute;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff4cf 0%,#ffcf6a 42%,#f0a233 72%,#c97c14 100%);
+    box-shadow:0 0 26px rgba(255,190,90,.55)}
+  .cloud{position:absolute;border-radius:50%;background:linear-gradient(180deg,#fdfdfd,#cfd4da 60%,#9aa1ab);
+    box-shadow:0 6px 14px rgba(0,0,0,.45)}
+  .art{position:relative;flex:0 0 auto}
+  .art.lg{width:104px;height:96px}
+  .art.lg .sun{width:56px;height:56px;left:34px;top:2px}
+  .art.lg .cloud{width:84px;height:34px;left:6px;top:56px;border-radius:20px}
+  .art.lg .cloud.b{width:52px;height:26px;left:34px;top:44px;border-radius:16px;opacity:.95}
+  .art.sm{width:52px;height:46px}
+  .art.sm .sun{width:26px;height:26px;left:16px;top:2px}
+  .art.sm .cloud{width:42px;height:17px;left:4px;top:26px;border-radius:12px}
+
+  /* ---------- flip clock preview ---------- */
+  .flip{display:flex;gap:8px;justify-content:center}
+  .flip .card{position:relative;flex:1;max-width:118px;border-radius:14px;padding:8px 0 6px;
+    background:linear-gradient(180deg,var(--panel-lift) 0%,var(--panel) 48%,var(--panel-sunk) 49%,var(--panel) 100%);
+    box-shadow:var(--shadow-soft),var(--inner-hi);overflow:hidden}
+  .flip .card .d{font-size:52px;font-weight:700;letter-spacing:1px;display:flex;justify-content:center;gap:2px}
+  .flip .card .seam{position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.85)}
+  .flip .card .seam::after{content:"";position:absolute;left:0;right:0;top:1px;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.14),transparent)}
+  .flip .card .pv{position:absolute;top:50%;width:7px;height:3px;border-radius:2px;
+    transform:translateY(-50%);background:var(--ctrl);opacity:.8}
+  .flip .card .pv.l{left:4px} .flip .card .pv.r{right:4px}
+
+  /* ---------- bottom nav ---------- */
+  .nav{position:relative;left:0;width:var(--w);height:var(--nav-h);z-index:5;
+    display:flex;align-items:center;justify-content:space-around;
+    background:linear-gradient(180deg,var(--panel-sunk),var(--bg0));
+    box-shadow:inset 0 1px 0 var(--divider)}
+  .nav .tab{display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--caption);font-size:9.5px;
+    letter-spacing:.6px;font-weight:600;width:72px;position:relative;padding:7px 0 15px}
+  .nav .tab .ic{width:20px;height:20px;display:grid;place-items:center;opacity:.5}
+  .nav .tab .ic svg{width:20px;height:20px;display:block;stroke:currentColor;fill:none;
+    stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .nav .tab.on{color:var(--accent)}
+  .nav .tab.on .ic{opacity:1}
+  /* active indicator: a short metal pill under the label, never a full-width bar */
+  .nav .tab.on::after{content:"";position:absolute;bottom:6px;width:22px;height:3px;border-radius:2px;
+    background:var(--hair);box-shadow:0 0 10px var(--pill-glow)}
+  [data-theme="platinum"] .nav .tab.on::after,[data-theme="carbon"] .nav .tab.on::after{
+    box-shadow:0 0 10px rgba(190,210,235,.28)}
+
+  /* ---------- screen-specific composition (shared across themes) ---------- */
+  .home-head{display:flex;align-items:flex-end;justify-content:space-between;padding:2px var(--pad) 0}
+  .home-head .wm{font-size:15px;font-weight:700;letter-spacing:3.4px}
+  .home-head .ed{font-size:9.5px;letter-spacing:2.2px;color:var(--caption);text-transform:uppercase;margin-top:3px}
+  .hero-in{display:flex;align-items:center;gap:10px}
+  .hero-in .side{margin-left:auto;text-align:right;display:flex;flex-direction:column;gap:3px}
+  .hero-sub{display:flex;align-items:baseline;gap:8px;margin-top:2px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .grid3 .t{font-size:10px;letter-spacing:1.4px;color:var(--caption);font-weight:700;text-transform:uppercase}
+  .grid3 .mx{font-size:22px;font-weight:700;margin-top:6px}
+  .grid3 .mn{font-size:12px;color:var(--muted);font-weight:600}
+  .strip{display:flex;justify-content:space-between;padding:11px 14px}
+  .strip .i{display:flex;flex-direction:column;gap:3px;align-items:center;min-width:62px}
+  .strip .i .k{font-size:9px;letter-spacing:1.1px;color:var(--caption);text-transform:uppercase;font-weight:700}
+  .strip .i .n{font-size:14px;font-weight:600;color:var(--text2)}
+  .strip .sep{width:1px;background:var(--divider)}
+
+  .alarm-card{display:flex;align-items:center;gap:12px}
+  .alarm-card .tm{font-size:34px;font-weight:700;letter-spacing:-1px}
+  .alarm-card .meta{display:flex;flex-direction:column;gap:5px;flex:1}
+  .days{display:flex;gap:5px}
+  .days b{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:700;
+    background:var(--panel-sunk);color:var(--caption)}
+  .days b.on{background:var(--ctrl);color:var(--ctrl-ink)}
+  .off{opacity:.42}
+
+  .mhead{display:flex;align-items:center;justify-content:space-between;padding:4px var(--pad) 10px}
+  .mhead .t{font-size:var(--fs-title);font-weight:700;letter-spacing:2.2px;text-transform:uppercase}
+  .wd{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:0 6px}
+  .wd span{text-align:center;font-size:9.5px;letter-spacing:.8px;color:var(--caption);font-weight:700}
+  .grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:6px}
+  .grid7 .c{height:38px;display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--text2);
+    border-radius:10px;position:relative}
+  .grid7 .c.dim{color:var(--caption)}
+  /* today and selected are two different marks: today is a ring, the selected
+     day carries the filled metal. One screen must not imply two selections. */
+  .grid7 .c.today span{color:var(--accent);font-weight:800}
+  .grid7 .c.today::before{content:"";position:absolute;inset:4px;border-radius:50%;
+    border:1.5px solid var(--accent);opacity:.75}
+  .grid7 .c.sel{color:var(--ctrl-ink);font-weight:800}
+  .grid7 .c.sel span{position:relative;z-index:1}
+  .grid7 .c.sel::before{content:"";position:absolute;inset:4px;border-radius:50%;
+    background:var(--ctrl);box-shadow:0 0 14px var(--pill-glow)}
+  .grid7 .c.ev::after{content:"";position:absolute;bottom:5px;width:4px;height:4px;border-radius:50%;
+    background:var(--accent)}
+  .grid7 .c.sel.ev::after{background:var(--ctrl-ink)}
+  .sel{display:flex;align-items:center;gap:12px}
+  .sel .tmp{font-size:40px;font-weight:700;letter-spacing:-1px;margin-left:auto}
+  .evrow{display:flex;gap:11px;align-items:flex-start;padding:11px 14px}
+  .evrow .bar{width:3px;height:30px;border-radius:2px;background:var(--hair)}
+  .evrow .tm{font-size:13px;font-weight:700;color:var(--accent)}
+  .evrow .ti{font-size:14px;font-weight:600;color:var(--text);margin-top:2px}
+
+  .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 var(--pad)}
+  .sw{border-radius:var(--r-md);padding:10px 8px 9px;text-align:center;position:relative;
+    background:linear-gradient(180deg,var(--panel-lift),var(--panel));box-shadow:var(--inner-hi)}
+  .sw .mini{height:38px;border-radius:9px;background:var(--panel-sunk);display:grid;place-items:center;
+    font-size:17px;font-weight:700;margin-bottom:8px;box-shadow:var(--inner-hi)}
+  .sw .nm{font-size:10.5px;font-weight:700;letter-spacing:.4px;color:var(--text2)}
+  .sw.sel{box-shadow:var(--inner-hi),var(--glow)}
+  .sw.sel::before{content:"";position:absolute;inset:0;border-radius:var(--r-md);padding:1px;
+    background:var(--hair);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude}
+  .seg{display:flex;gap:4px;background:var(--panel-sunk);border-radius:999px;padding:4px;box-shadow:var(--inner-hi)}
+  .seg span{flex:1;text-align:center;font-size:10.5px;font-weight:700;letter-spacing:.3px;color:var(--muted);
+    padding:7px 0;border-radius:999px;white-space:nowrap}
+  .seg span.on{background:var(--ctrl);color:var(--ctrl-ink)}
+  .extra{display:flex;gap:8px;padding:0 var(--pad);align-items:center}
+
+  /* Settings is reached through the gear, not through a root tab: it carries no
+     bottom bar, otherwise "Calendar" sits highlighted on a screen that is not
+     Calendar and reads as a broken state */
+  body[data-screen="settings"] .nav{display:none}
+
+  /* A theme swatch always paints with ITS OWN metal, never with the metal of the
+     theme the UI is currently rendered in. */
+  .sw .mini{color:transparent;-webkit-background-clip:text;background-clip:text}
+  .sw[data-m="luxury"]  .mini{background:linear-gradient(178deg,#fff1c4 4%,#e9bd6c 34%,#a8792c 56%,#f4d791 78%)}
+  .sw[data-m="platinum"] .mini{background:linear-gradient(178deg,#ffffff 4%,#e6eff8 30%,#8ea2b6 54%,#f9fcff 76%)}
+  .sw[data-m="carbon"]  .mini{background:linear-gradient(178deg,#dfe5ea 4%,#9aa3ab 34%,#4e555c 56%,#c2cad1 78%)}
+  .sw[data-m="luxury"]{--own-hair:linear-gradient(180deg,#f6dda0,#8d6a2a 55%,#d9b25f);--own-glow:0 0 30px rgba(236,182,92,.34);--own-panel:#15120a}
+  .sw[data-m="platinum"]{--own-hair:linear-gradient(180deg,#f2f8ff,#6c7c8e 55%,#cdd9e6);--own-glow:0 0 26px rgba(150,200,245,.26);--own-panel:#131820}
+  .sw[data-m="carbon"]{--own-hair:linear-gradient(180deg,#7f878f,#2f343a 55%,#5a6167);--own-glow:0 0 18px rgba(190,200,212,.10);--own-panel:#101214}
+  .sw.sel::before{background:var(--own-hair,var(--hair))}
+  .sw.sel{box-shadow:var(--inner-hi),var(--own-glow,var(--glow))}
+</style></head>
+<body>
+
+<!-- ============ 1. HOME / WEATHER ============ -->
+<section class="screen s-home">
+  <div class="status"><span>11:11</span><span class="dots"><i style="height:6px"></i><i style="height:9px"></i><i style="height:12px"></i><i style="height:15px"></i> <b style="font-size:11px">75%</b></span></div>
+  <div class="home-head" style="margin-top:8px">
+    <div><div class="wm metal">HTC SENSE</div><div class="ed">Black &amp; Gold Edition</div></div>
+    <div class="gear">⚙</div>
+  </div>
+
+  <div class="pad" style="margin-top:10px">
+    <div class="hero">
+      <div class="hero-in">
+        <div class="t-hero metal">24°</div>
+        <div class="art lg"><div class="sun"></div><div class="cloud b"></div><div class="cloud"></div></div>
+        <div class="side">
+          <div class="t-secondary sec">H 32°</div>
+          <div class="t-secondary muted">L 21°</div>
+        </div>
+      </div>
+      <div class="hero-sub">
+        <div class="t-value" style="letter-spacing:1.4px;text-transform:uppercase">Partly cloudy</div>
+        <div class="t-caption" style="margin-left:auto">Bangalore · 12:00</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad" style="margin-top:var(--gap)">
+    <div class="panel">
+      <div class="flip">
+        <div class="card"><div class="d metal"><span>1</span><span>2</span></div><div class="seam"></div><div class="pv l"></div><div class="pv r"></div></div>
+        <div class="card"><div class="d metal"><span>0</span><span>0</span></div><div class="seam"></div><div class="pv l"></div><div class="pv r"></div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:11px">
+        <div><div class="t-caption">Tue, 16 Apr</div><div class="t-secondary sec" style="margin-top:3px">Bangalore</div></div>
+        <div style="text-align:right"><div class="t-caption">Sunrise · Sunset</div><div class="t-secondary sec" style="margin-top:3px">07:36 · 17:53</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad" style="margin-top:var(--gap)">
+    <div class="grid3">
+      <div class="tile"><div class="t">Today</div><div class="art sm" style="margin:8px auto 6px"><div class="sun"></div><div class="cloud"></div></div><div class="mx sec">32°</div><div class="mn">21°</div></div>
+      <div class="tile"><div class="t">Wed</div><div class="art sm" style="margin:8px auto 6px"><div class="sun"></div><div class="cloud"></div></div><div class="mx sec">31°</div><div class="mn">20°</div></div>
+      <div class="tile"><div class="t">Thu</div><div class="art sm" style="margin:8px auto 6px"><div class="sun"></div><div class="cloud"></div></div><div class="mx sec">28°</div><div class="mn">19°</div></div>
+    </div>
+  </div>
+
+  <div class="pad" style="margin-top:var(--gap)">
+    <div class="panel-sunk strip">
+      <div class="i"><div class="k">Feels</div><div class="n">26°</div></div><div class="sep"></div>
+      <div class="i"><div class="k">Humidity</div><div class="n">58%</div></div><div class="sep"></div>
+      <div class="i"><div class="k">Wind</div><div class="n">12 km/h</div></div><div class="sep"></div>
+      <div class="i"><div class="k">UV</div><div class="n">6 High</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. ALARM ============ -->
+<section class="screen s-alarm">
+  <div class="status"><span>11:11</span><span class="dots"><b style="font-size:11px">75%</b></span></div>
+  <div class="topbar"><div class="chev">‹</div><div class="t-title" style="letter-spacing:2.4px;text-transform:uppercase">Alarms</div><div class="gear">⚙</div></div>
+
+  <div class="pad" style="margin-top:6px">
+    <div class="hero">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div>
+          <div class="t-caption" style="margin-bottom:6px">Next alarm</div>
+          <div class="t-hero metal">06:30</div>
+        </div>
+        <div class="switch on" style="margin-left:auto;transform:scale(1.15)"></div>
+      </div>
+      <div class="hero-sub" style="margin-top:10px">
+        <div class="t-value sec">in 7 h 19 min</div>
+        <div class="t-caption" style="margin-left:auto">Mon – Fri</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad" style="margin-top:var(--gap)">
+    <div class="panel">
+      <div class="alarm-card">
+        <div class="tm sec">08:15</div>
+        <div class="meta">
+          <div class="t-secondary" style="font-weight:600">Gym</div>
+          <div class="days"><b class="on">M</b><b>W</b><b class="on">F</b><b>S</b><b>S</b></div>
+          <div class="t-caption">Melody · Cascade</div>
+        </div>
+        <div class="switch on"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad" style="margin-top:10px">
+    <div class="panel off">
+      <div class="alarm-card">
+        <div class="tm sec">11:00</div>
+        <div class="meta">
+          <div class="t-secondary" style="font-weight:600">Weekend</div>
+          <div class="days"><b>S</b><b>S</b></div>
+          <div class="t-caption">Melody · Silent</div>
+        </div>
+        <div class="switch"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad" style="margin-top:14px"><a class="btn">+  ADD ALARM</a></div>
+
+  <div class="pad" style="margin-top:12px">
+    <div class="panel-sunk" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center">
+      <div class="t-caption">Snooze duration</div><div class="t-secondary sec">10 min</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. CALENDAR ============ -->
+<section class="screen s-calendar">
+  <div class="status"><span>11:11</span><span class="dots"><b style="font-size:11px">75%</b></span></div>
+  <div class="topbar"><div class="chev">‹</div><div class="t-title" style="letter-spacing:2.4px;text-transform:uppercase">Calendar</div><div class="gear">⚙</div></div>
+
+  <div class="mhead"><div class="chev">‹</div><div class="t metal">NOVEMBER 2026</div><div class="chev">›</div></div>
+
+  <div class="pad"><div class="panel" style="padding:10px 6px">
+    <div class="wd"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+    <div class="grid7">
+      <div class="c dim">26</div><div class="c dim">27</div><div class="c dim">28</div><div class="c dim">29</div><div class="c dim">30</div><div class="c dim">31</div><div class="c">1</div>
+      <div class="c today"><span>2</span></div><div class="c sel ev"><span>3</span></div><div class="c">4</div><div class="c">5</div><div class="c">6</div><div class="c">7</div><div class="c">8</div>
+      <div class="c">9</div><div class="c">10</div><div class="c">11</div><div class="c ev">12</div><div class="c">13</div><div class="c">14</div><div class="c">15</div>
+      <div class="c">16</div><div class="c">17</div><div class="c">18</div><div class="c">19</div><div class="c">20</div><div class="c">21</div><div class="c">22</div>
+      <div class="c">23</div><div class="c">24</div><div class="c">25</div><div class="c">26</div><div class="c">27</div><div class="c">28</div><div class="c">29</div>
+      <div class="c">30</div><div class="c dim">1</div><div class="c dim">2</div><div class="c dim">3</div><div class="c dim">4</div><div class="c dim">5</div><div class="c dim">6</div>
+    </div>
+  </div></div>
+
+  <div class="pad" style="margin-top:var(--gap)">
+    <div class="panel">
+      <div class="sel">
+        <div>
+          <div class="t-caption">Tue, 3 Nov · selected</div>
+          <div class="t-value sec" style="margin-top:5px">Partly cloudy</div>
+        </div>
+        <div class="art sm" style="margin-left:6px"><div class="sun"></div><div class="cloud"></div></div>
+        <div class="tmp metal">17°</div>
+      </div>
+      <div style="height:12px"></div>
+      <div class="panel-sunk">
+        <div class="evrow"><div class="bar"></div><div><div class="tm">10:00</div><div class="ti">Standup</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad" style="margin-top:var(--gap)">
+    <div class="t-caption" style="padding:0 4px 8px">Upcoming</div>
+    <div class="panel-sunk">
+      <div class="evrow"><div class="bar"></div><div><div class="tm">Thu 12 · 14:30</div><div class="ti">Design review</div></div></div>
+      <div class="evrow" style="border-top:1px solid var(--divider)"><div class="bar" style="opacity:.4"></div><div><div class="tm">Sat 14 · 09:00</div><div class="ti">Run in the park</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. SETTINGS ============ -->
+<section class="screen s-settings">
+  <div class="status"><span>11:11</span><span class="dots"><b style="font-size:11px">75%</b></span></div>
+  <div class="topbar"><div class="chev">‹</div><div class="t-title" style="letter-spacing:2.4px;text-transform:uppercase">Settings</div><div class="gear">⚙</div></div>
+
+  <div class="sect" style="padding-bottom:9px"><div class="t-caption">Theme</div><div class="t-caption" style="color:var(--accent)">3 primary</div></div>
+  <div class="themes">
+    <div class="sw sel" data-m="luxury"><div class="mini">12</div><div class="nm">Luxury Gold</div></div>
+    <div class="sw" data-m="platinum"><div class="mini">12</div><div class="nm">Platinum Silver</div></div>
+    <div class="sw" data-m="carbon"><div class="mini">12</div><div class="nm">Carbon Dark</div></div>
+  </div>
+
+  <div class="sect" style="padding:14px 0 8px"><div class="t-caption">Extra themes</div><div class="t-caption muted">legacy</div></div>
+  <div class="extra"><span class="pill">Black Gold Classic</span><span class="pill">Black Gold AMOLED</span></div>
+
+  <div class="pad" style="margin-top:16px">
+    <div class="panel" style="padding:2px 0">
+      <div class="row"><div class="l">Day &amp; night</div><div class="v noch" style="width:180px"><div class="seg"><span>Day</span><span>Night</span><span class="on">Auto</span></div></div></div>
+      <div class="row"><div class="l">Language</div><div class="v">Russian</div></div>
+      <div class="row"><div class="l">Time format</div><div class="v">24 h</div></div>
+      <div class="row"><div class="l">Units</div><div class="v">°C</div></div>
+      <div class="row"><div class="l">City</div><div class="v">Bishkek</div></div>
+      <div class="row"><div class="l">Weather provider</div><div class="v">Open-Meteo</div></div>
+      <div class="row"><div class="l">Update interval</div><div class="v">30 min</div></div>
+      <div class="row"><div class="l">Show seconds</div><div class="v noch"><div class="switch on"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- shared bottom navigation, 4 root tabs -->
+<nav class="nav">
+  <div class="tab on"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3.5 11.2 12 4l8.5 7.2"/><path d="M6 10.4V20h12v-9.6"/></svg></div>Home</div>
+  <div class="tab"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="16.6" cy="7.4" r="3.1"/><path d="M7.6 19.4h8.1a3.6 3.6 0 0 0 .5-7.2 5 5 0 0 0-9.6 1.1 3.1 3.1 0 0 0 1 6.1z"/></svg></div>Weather</div>
+  <div class="tab"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.6" r="6.5"/><path d="M12 10.5v3.3l2.3 1.7"/><path d="M5.1 4.6 3.2 6.5M18.9 4.6l1.9 1.9"/></svg></div>Alarm</div>
+  <div class="tab"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3.6" y="5.2" width="16.8" height="14.6" rx="2.4"/><path d="M3.6 9.6h16.8M8.2 3.6v3.2M15.8 3.6v3.2"/></svg></div>Calendar</div>
+</nav>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const theme = q.get('theme') || 'luxury';
+  const screen = q.get('screen') || 'home';
+  document.body.dataset.theme = theme;
+  document.body.dataset.screen = screen;
+  document.body.dataset.night = q.get('night') || '0';
+
+  // "Black & Gold Edition" cannot sit under a silver or a graphite UI — it names
+  // a theme other than the one being shown. The second line carries this
+  // theme's own name instead.
+  const EDITION = {luxury: 'Luxury Gold', platinum: 'Platinum Silver', carbon: 'Carbon Dark'};
+  const ed = document.querySelector('.home-head .ed');
+  if (ed) ed.textContent = EDITION[theme] || '';
+
+  // move the nav highlight to the tab that owns this screen
+  const map = {home: 0, calendar: 3, alarm: 2, settings: 3};
+  const tabs = document.querySelectorAll('.nav .tab');
+  tabs.forEach(t => t.classList.remove('on'));
+  (tabs[map[screen] ?? 0] || tabs[0]).classList.add('on');
+
+  if (q.get('measure')) {
+    // body.scrollHeight under-reports here (absolute overlays + collapsed
+    // margins), so take the real bottom edge of the last in-flow block.
+    // Settings carries no nav bar, so there the section itself is last.
+    const nav = document.querySelector('.nav');
+    const last = getComputedStyle(nav).display === 'none'
+      ? document.querySelector('.s-' + screen)
+      : nav;
+    const bottom = Math.ceil(last.getBoundingClientRect().bottom) + 12;
+    const probe = document.createElement('div');
+    probe.textContent = 'PROBE_H=' + bottom;
+    document.body.appendChild(probe);
+  }
+</script>
+</body></html>

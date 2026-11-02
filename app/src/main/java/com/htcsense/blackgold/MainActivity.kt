@@ -24,11 +24,16 @@ import androidx.lifecycle.lifecycleScope
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.SettingsRepository
 import com.htcsense.blackgold.ui.BlackGoldTheme
+import com.htcsense.blackgold.ui.CalendarScreen
+import com.htcsense.blackgold.ui.AlarmScreen
 import com.htcsense.blackgold.ui.MainScreen
+import com.htcsense.blackgold.ui.RootTab
 import com.htcsense.blackgold.ui.SettingsScreen
+import com.htcsense.blackgold.ui.WeatherDetailsScreen
 import com.htcsense.blackgold.util.LocationUtils
 import com.htcsense.blackgold.util.LocaleUtils
 import com.htcsense.blackgold.widget.WidgetPusher
+import com.htcsense.blackgold.widget.WidgetRenderer
 import com.htcsense.blackgold.widget.WidgetUpdater
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -36,6 +41,21 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
 
     private lateinit var settingsRepository: SettingsRepository
+
+    // Hoisted out of setContent so a widget tap that re-delivers the activity
+    // (onNewIntent, because MainActivity is singleTop) can move the visible
+    // screen without recreating it.
+    private val screen = mutableStateOf(Screen.Main)
+
+    /**
+     * Debug builds only. `am start --es debug_city "..." --ef debug_temp_c -18`
+     * renders a city name and a temperature the live feed does not currently
+     * produce, so the one-line ellipsis and the negative hero can be checked
+     * without rewriting the user's real settings. A release build carries no
+     * FLAG_DEBUGGABLE, so neither extra is ever read.
+     */
+    private val debugCity = mutableStateOf<String?>(null)
+    private val debugTempC = mutableStateOf<Float?>(null)
 
     private val locationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -54,6 +74,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val app = application as HTCApp
         settingsRepository = app.settingsRepository
+        applyDebugSamples(intent)
 
         // Re-apply the stored language before the first composition so the UI is
         // never rendered once in the wrong locale.
@@ -65,10 +86,18 @@ class MainActivity : AppCompatActivity() {
         // Make sure the minute alarm exists even if the widget was never resized.
         WidgetUpdater.scheduleNextTick(this)
 
+        // Re-arm the user's alarms: a force-stop on this launcher can drop
+        // pending wake-ups, and opening the app is a cheap chance to restore them.
+        com.htcsense.blackgold.alarms.AlarmScheduler.rescheduleAll(this, app.alarmRepository.current())
+
+        applyLaunchIntent(intent, freshLaunch = false)
+
         setContent {
-            BlackGoldTheme {
-                val settings by settingsRepository.settings
-                    .collectAsStateWithLifecycle(initialValue = Settings())
+            // Collected above the theme so the menu chrome follows the selected
+            // widget theme (silver for Platinum/Carbon), not a fixed gold.
+            val settings by settingsRepository.settings
+                .collectAsStateWithLifecycle(initialValue = Settings())
+            BlackGoldTheme(theme = settings.theme) {
                 val weather by app.weatherRepository.state
                     .collectAsStateWithLifecycle()
 
@@ -89,7 +118,7 @@ class MainActivity : AppCompatActivity() {
                     onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                 }
 
-                var screen by remember { mutableStateOf(Screen.Main) }
+                var screen by this@MainActivity.screen
 
                 when (screen) {
                     Screen.Main -> MainScreen(
@@ -101,6 +130,16 @@ class MainActivity : AppCompatActivity() {
                         onRequestLocation = ::enableAutoLocation,
                         onRequestExactAlarm = ::launchExactAlarmSettings,
                         onRefresh = { refreshWeather(force = true) },
+                        cityOverride = debugCity.value,
+                        tempOverride = debugTempC.value,
+                        onNavigate = { tab ->
+                            screen = when (tab) {
+                                RootTab.Weather -> Screen.Details
+                                RootTab.Alarm -> Screen.Alarm
+                                RootTab.Calendar -> Screen.Calendar
+                                RootTab.Home -> Screen.Main
+                            }
+                        },
                     )
 
                     Screen.Settings -> SettingsScreen(
@@ -111,6 +150,26 @@ class MainActivity : AppCompatActivity() {
                         onSettingsApplied = { refreshWeather(force = true) },
                         onLanguageChanged = ::onLanguageChanged,
                         onBack = { screen = Screen.Main },
+                    )
+
+                    Screen.Details -> WeatherDetailsScreen(
+                        settings = settings,
+                        weather = weather,
+                        onBack = { screen = Screen.Main },
+                        onOpenSettings = { screen = Screen.Settings },
+                    )
+
+                    Screen.Calendar -> CalendarScreen(
+                        settings = settings,
+                        onBack = { screen = Screen.Main },
+                        onOpenSettings = { screen = Screen.Settings },
+                    )
+
+                    Screen.Alarm -> AlarmScreen(
+                        settings = settings,
+                        repository = app.alarmRepository,
+                        onBack = { screen = Screen.Main },
+                        onOpenSettings = { screen = Screen.Settings },
                     )
                 }
             }
@@ -204,5 +263,49 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private enum class Screen { Main, Settings }
+    /**
+     * A widget tap on the weather block carries [WidgetRenderer.ACTION_OPEN_DETAILS]
+     * and lands on the details screen; any other launch opens the app home.
+     *
+     * MainActivity is singleTask, so a second launch does not recreate it - it
+     * arrives through onNewIntent while the previous screen is still showing.
+     * Without the reset below, tapping the weather and then the app icon left the
+     * user stranded on Details, and the settings taps that followed hit the wrong
+     * screen. [freshLaunch] distinguishes that warm re-entry (reset to Main) from
+     * a cold start (already Main, only Details if the action says so).
+     */
+    private fun applyLaunchIntent(intent: Intent?, freshLaunch: Boolean) {
+        val action = intent?.action
+        when {
+            action == WidgetRenderer.ACTION_OPEN_DETAILS -> screen.value = Screen.Details
+            action == WidgetRenderer.ACTION_OPEN_ALARM -> screen.value = Screen.Alarm
+            action == WidgetRenderer.ACTION_OPEN_CALENDAR -> screen.value = Screen.Calendar
+            freshLaunch -> screen.value = Screen.Main
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        applyDebugSamples(intent)
+        applyLaunchIntent(intent, freshLaunch = true)
+    }
+
+    /** Debug builds only — see [debugCity]. Missing extras clear the overrides. */
+    private fun applyDebugSamples(intent: Intent?) {
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) {
+            return
+        }
+        debugCity.value = intent?.getStringExtra(EXTRA_DEBUG_CITY)
+        debugTempC.value = intent?.getIntExtra(EXTRA_DEBUG_TEMP_C, Int.MIN_VALUE)
+            ?.takeIf { it != Int.MIN_VALUE }?.toFloat()
+    }
+
+    private enum class Screen { Main, Settings, Details, Calendar, Alarm }
+
+    companion object {
+        /** Debug-only intent extras; see [debugCity]. */
+        private const val EXTRA_DEBUG_CITY = "debug_city"
+        private const val EXTRA_DEBUG_TEMP_C = "debug_temp_c"
+    }
 }
