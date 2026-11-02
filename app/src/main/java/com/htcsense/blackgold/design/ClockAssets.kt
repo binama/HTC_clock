@@ -39,6 +39,20 @@ object ClockAssets {
         R.drawable.digit_9_luxury,
     )
 
+    private val PLATINUM = intArrayOf(
+        R.drawable.digit_0_platinum, R.drawable.digit_1_platinum, R.drawable.digit_2_platinum,
+        R.drawable.digit_3_platinum, R.drawable.digit_4_platinum, R.drawable.digit_5_platinum,
+        R.drawable.digit_6_platinum, R.drawable.digit_7_platinum, R.drawable.digit_8_platinum,
+        R.drawable.digit_9_platinum,
+    )
+
+    private val CARBON = intArrayOf(
+        R.drawable.digit_0_carbon, R.drawable.digit_1_carbon, R.drawable.digit_2_carbon,
+        R.drawable.digit_3_carbon, R.drawable.digit_4_carbon, R.drawable.digit_5_carbon,
+        R.drawable.digit_6_carbon, R.drawable.digit_7_carbon, R.drawable.digit_8_carbon,
+        R.drawable.digit_9_carbon,
+    )
+
     private val CLASSIC_BRIGHT = intArrayOf(
         R.drawable.digit_0_classic_bright, R.drawable.digit_1_classic_bright,
         R.drawable.digit_2_classic_bright, R.drawable.digit_3_classic_bright,
@@ -63,11 +77,29 @@ object ClockAssets {
         R.drawable.digit_8_luxury_bright, R.drawable.digit_9_luxury_bright,
     )
 
+    private val PLATINUM_BRIGHT = intArrayOf(
+        R.drawable.digit_0_platinum_bright, R.drawable.digit_1_platinum_bright,
+        R.drawable.digit_2_platinum_bright, R.drawable.digit_3_platinum_bright,
+        R.drawable.digit_4_platinum_bright, R.drawable.digit_5_platinum_bright,
+        R.drawable.digit_6_platinum_bright, R.drawable.digit_7_platinum_bright,
+        R.drawable.digit_8_platinum_bright, R.drawable.digit_9_platinum_bright,
+    )
+
+    private val CARBON_BRIGHT = intArrayOf(
+        R.drawable.digit_0_carbon_bright, R.drawable.digit_1_carbon_bright,
+        R.drawable.digit_2_carbon_bright, R.drawable.digit_3_carbon_bright,
+        R.drawable.digit_4_carbon_bright, R.drawable.digit_5_carbon_bright,
+        R.drawable.digit_6_carbon_bright, R.drawable.digit_7_carbon_bright,
+        R.drawable.digit_8_carbon_bright, R.drawable.digit_9_carbon_bright,
+    )
+
     fun digit(theme: WidgetTheme, value: Int, bright: Boolean): Int {
         val table = when (theme) {
             WidgetTheme.CLASSIC -> if (bright) CLASSIC_BRIGHT else CLASSIC
             WidgetTheme.AMOLED -> if (bright) AMOLED_BRIGHT else AMOLED
             WidgetTheme.LUXURY -> if (bright) LUXURY_BRIGHT else LUXURY
+            WidgetTheme.PLATINUM -> if (bright) PLATINUM_BRIGHT else PLATINUM
+            WidgetTheme.CARBON -> if (bright) CARBON_BRIGHT else CARBON
         }
         return table[value.coerceIn(0, 9)]
     }

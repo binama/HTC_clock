@@ -25,6 +25,28 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- The app's own alarm reaches the user as a full-screen-intent
+         notification, which on Android 13+ needs this runtime permission; the
+         alarm screen requests it. (The old SET_ALARM permission for launching
+         the system alarm tab is gone — the clock tap now opens our own screen.) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- The fired alarm brings its UI to the front over the lock screen via a
+         full-screen intent. Without this permission declared the system rejects
+         the full-screen intent (observed on the POCO: the alarm fired on time
+         but the ringing activity never launched), so the alarm would be silent.
+         It is a normal permission auto-granted at install for an app whose role
+         is alarms. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
+    <!-- The alarm sound is held by a foreground service so it starts on fire and
+         loops until dismissed, independent of any activity. mediaPlayback is the
+         foreground-service type that fits "playing audio"; WAKE_LOCK keeps the CPU
+         alive to hold the ringtone. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <application
         android:name=".HTCApp"
         android:allowBackup="true"
@@ -45,12 +67,38 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Tapping the clock area of the widget opens the app. -->
+            <!-- The widget's clock, date and weather taps launch these in-app
+                 screens via explicit activity PendingIntents; the filters are
+                 documentation of the entry points, not the launch mechanism. -->
             <intent-filter>
-                <action android:name="com.htcsense.blackgold.action.OPEN_APP" />
+                <action android:name="com.htcsense.blackgold.action.OPEN_ALARM" />
+                <action android:name="com.htcsense.blackgold.action.OPEN_CALENDAR" />
+                <action android:name="com.htcsense.blackgold.action.OPEN_DETAILS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Full-screen alarm UI launched by the fired alarm's notification.
+             Shows over the keyguard and turns the screen on. -->
+        <activity
+            android:name=".alarms.AlarmRingingActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:showOnLockScreen="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.BlackGold" />
+
+        <receiver
+            android:name=".alarms.AlarmFiredReceiver"
+            android:exported="false" />
+
+        <!-- Holds the looping alarm sound; started the instant an alarm fires. -->
+        <service
+            android:name=".alarms.AlarmService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <receiver
             android:name=".widget.ClockWidgetProvider"
@@ -114,24 +162,5 @@
             android:exported="true"
             android:readPermission="com.htcsense.blackgold.permission.READ_CLOCK_SETTINGS" />
 
-        <!--
-          Handles taps that need an Activity to open.
-
-          WidgetRenderer points every card at a PendingIntent.getBroadcast for
-          this component, so while it was undeclared the taps went nowhere: the
-          clock cards, the date row and the weather block silently did nothing
-          on a home screen that promises otherwise (clock.md section 12).
-          exported="false" is enough - the PendingIntent carries our own uid,
-          which is how the tick receiver already works.
-        -->
-        <receiver
-            android:name=".receiver.WidgetClickReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.htcsense.blackgold.action.OPEN_CLOCK" />
-                <action android:name="com.htcsense.blackgold.action.OPEN_CALENDAR" />
-                <action android:name="com.htcsense.blackgold.action.OPEN_APP" />
-            </intent-filter>
-        </receiver>
     </application>
 </manifest>

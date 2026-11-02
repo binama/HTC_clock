@@ -49,6 +49,15 @@ class SystemEventReceiver : BroadcastReceiver() {
         // moves the next boundary, and a boot or an update dropped the old one.
         WidgetUpdater.scheduleNextTick(appContext)
 
+        // The same is true for the user's own alarms — a reboot or a clock change
+        // cancels the pending wake-ups, so re-arm them from the stored list.
+        runCatching {
+            com.htcsense.blackgold.alarms.AlarmScheduler.rescheduleAll(
+                appContext,
+                HTCApp.graph(appContext).alarmRepository.current(),
+            )
+        }.onFailure { Log.w(TAG, "alarm reschedule failed", it) }
+
         val digitsAreWrong = when (intent.action) {
             // ACTION_TIME_CHANGED is the constant for the "android.intent.action.TIME_SET"
             // broadcast: the user moved the clock by hand, so the digits are wrong

@@ -64,6 +64,7 @@
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
+                        android:paddingLeft="9dp"
                         android:inAnimation="@anim/flip_seam_in"
                         android:outAnimation="@anim/flip_seam_out">
 
@@ -89,6 +90,7 @@
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
+                        android:paddingRight="9dp"
                         android:inAnimation="@anim/flip_seam_in"
                         android:outAnimation="@anim/flip_seam_out">
 
@@ -114,6 +116,7 @@
                      measured capsule as in widget_clock_luxury (both layouts
                      share flip_card and flip_pivot) -->
                 <ImageView
+                    android:id="@+id/pivot_h_left"
                     android:layout_width="5dp"
                     android:layout_height="30dp"
                     android:layout_gravity="left|center_vertical"
@@ -122,6 +125,7 @@
                     android:contentDescription="@null" />
 
                 <ImageView
+                    android:id="@+id/pivot_h_right"
                     android:layout_width="5dp"
                     android:layout_height="30dp"
                     android:layout_gravity="right|center_vertical"
@@ -167,6 +171,7 @@
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
+                        android:paddingLeft="9dp"
                         android:inAnimation="@anim/flip_seam_in"
                         android:outAnimation="@anim/flip_seam_out">
 
@@ -192,6 +197,7 @@
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
+                        android:paddingRight="9dp"
                         android:inAnimation="@anim/flip_seam_in"
                         android:outAnimation="@anim/flip_seam_out">
 
@@ -214,6 +220,7 @@
                 </LinearLayout>
 
                 <ImageView
+                    android:id="@+id/pivot_m_left"
                     android:layout_width="5dp"
                     android:layout_height="30dp"
                     android:layout_gravity="left|center_vertical"
@@ -222,6 +229,7 @@
                     android:contentDescription="@null" />
 
                 <ImageView
+                    android:id="@+id/pivot_m_right"
                     android:layout_width="5dp"
                     android:layout_height="30dp"
                     android:layout_gravity="right|center_vertical"

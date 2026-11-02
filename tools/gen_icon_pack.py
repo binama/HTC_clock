@@ -452,6 +452,19 @@ def ic_blackgold_clock(d):
     d.line(0.12, 0.20, 0.88, 0.20, W_HAIR, GOLD_BORDER)
 
 
+def ic_files(d):
+    """Files: a folder with a tab and a hint of contents.
+
+    The dock's fifth app on the POCO is the Files/«очистить» launcher icon; the
+    catalog had Phone/SMS/Chrome/Camera but no folder, so the dock set was
+    incomplete. Same one-metal treatment as the rest: GOLD strokes on the dark
+    base, a hairline for the content edge.
+    """
+    d.stroke_path([(0.20, 0.34), (0.20, 0.26), (0.44, 0.26), (0.52, 0.34)], W_THIN, GOLD)
+    d.rrect(0.20, 0.34, 0.80, 0.78, 0.05, W_MAIN, GOLD)
+    d.line(0.30, 0.50, 0.70, 0.50, W_HAIR, GOLD_DIM)
+
+
 ICONS = {
     "ic_settings": ic_settings,
     "ic_camera": ic_camera,
@@ -460,6 +473,7 @@ ICONS = {
     "ic_compass": ic_compass,
     "ic_weather": ic_weather,
     "ic_phone": ic_phone,
+    "ic_files": ic_files,
     "ic_contacts": ic_contacts,
     "ic_messages": ic_messages,
     "ic_playstore": ic_playstore,

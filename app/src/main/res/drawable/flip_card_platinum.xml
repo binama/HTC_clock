@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Platinum Silver flip card: the accepted gold card's geometry (rim, top and
+     bottom lips, seam valley and joint) with cool metal stops. The warm
+     card_face_texture bitmap is deliberately not reused - the reference's
+     platinum cards are clean brushed graphite, and the warm grain would tint
+     the neutral metal. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <gradient
+                        android:angle="270"
+                        android:startColor="#FF1B1D21"
+                        android:centerColor="#FF15171A"
+                        android:endColor="#FF0F1013"
+                        android:type="linear" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="10dp" />
+                    <stroke android:width="1dp" android:color="@color/card_inner_edge_platinum" />
+                </shape>
+            </item>
+            <item
+                android:gravity="top"
+                android:left="10dp"
+                android:right="10dp"
+                android:height="1dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/card_lip_top_platinum" />
+                </shape>
+            </item>
+            <item
+                android:gravity="bottom"
+                android:left="10dp"
+                android:right="10dp"
+                android:height="1dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/card_lip_bottom_platinum" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+
+    <item
+        android:gravity="center_vertical"
+        android:height="14dp">
+        <layer-list>
+            <item
+                android:gravity="center_vertical"
+                android:height="56dp">
+                <shape android:shape="rectangle">
+                    <gradient
+                        android:angle="270"
+                        android:startColor="#00181A1E"
+                        android:centerColor="#B2000000"
+                        android:endColor="#00181A1E"
+                        android:type="linear" />
+                </shape>
+            </item>
+            <item
+                android:gravity="top"
+                android:top="4dp"
+                android:height="1dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="#26000000" />
+                </shape>
+            </item>
+            <item
+                android:gravity="bottom"
+                android:bottom="4dp"
+                android:height="1dp">
+                <shape android:shape="rectangle">
+                    <solid android:color="#26000000" />
+                </shape>
+            </item>
+            <item
+                android:gravity="center_vertical"
+                android:height="13px">
+                <layer-list>
+                    <item>
+                        <shape android:shape="rectangle">
+                            <solid android:color="@color/card_seam_platinum" />
+                        </shape>
+                    </item>
+                    <item android:top="5px" android:bottom="7px">
+                        <shape android:shape="rectangle">
+                            <solid android:color="@color/card_seam_highlight_platinum" />
+                        </shape>
+                    </item>
+                    <item android:top="6px" android:bottom="6px">
+                        <shape android:shape="rectangle">
+                            <solid android:color="@color/card_seam_highlight_soft_platinum" />
+                        </shape>
+                    </item>
+                </layer-list>
+            </item>
+        </layer-list>
+    </item>
+</layer-list>

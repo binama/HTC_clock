@@ -29,6 +29,57 @@ SEAM = (0x06, 0x05, 0x04)
 SEAM_HI = (0x8A, 0x6A, 0x34)
 SPECULAR = (0xFF, 0xE6, 0xA8)
 
+# The two silver themes in the second reference sheet. Their digits are neutral
+# chrome, so they cannot be made from the gold gradient by tinting: a tint can
+# only pull channels down, and the result would be dirty bronze. These are
+# separate gradients, sampled row by row inside the digit strokes of
+# etalon/Роскошный погодный UI в трёх темах.png:
+#
+#   Platinum  236 -> 226 -> 218 -> 202 -> 194 -> 182 -> 172 -> ... -> 212
+#   Carbon    220 -> 211 -> 202 -> 192 -> 176 -> 164 -> 157 -> 118 -> ... -> 138
+#
+# Both are a shallow V around the seam; Carbon falls further below it, which is
+# the whole visual difference between "bright platinum" and "dark steel".
+SILVER_PLATINUM = [
+    (0.00, (0xB4, 0xB5, 0xB8)),
+    (0.12, (0xE7, 0xE8, 0xEA)),
+    (0.30, (0xDA, 0xDB, 0xDD)),
+    (0.44, (0xC3, 0xC4, 0xC7)),
+    (0.54, (0xAA, 0xAB, 0xAF)),
+    (0.64, (0xAB, 0xAC, 0xB0)),
+    (0.78, (0xC2, 0xC3, 0xC7)),
+    (0.88, (0xD5, 0xD6, 0xD9)),
+    (1.00, (0xE2, 0xE3, 0xE6)),
+]
+SILVER_CARBON = [
+    (0.00, (0x8E, 0x8F, 0x92)),
+    (0.12, (0xD5, 0xD6, 0xD9)),
+    (0.30, (0xC3, 0xC4, 0xC7)),
+    (0.44, (0xA9, 0xAA, 0xAD)),
+    (0.54, (0x90, 0x91, 0x94)),
+    (0.66, (0x74, 0x75, 0x78)),
+    (0.78, (0x7D, 0x7E, 0x81)),
+    (0.88, (0x8A, 0x8B, 0x8E)),
+    (1.00, (0x9A, 0x9B, 0x9E)),
+]
+
+# theme -> the parts of the render that are not gold. Defaults below are the
+# gold values, so Classic/AMOLED/Luxury render byte-for-byte as before.
+PALETTES = {
+    "platinum": dict(
+        grad=SILVER_PLATINUM,
+        edge_shadow=(0x16, 0x19, 0x1F),
+        halo_color=(0x86, 0x92, 0xA4),
+        specular=(0xFF, 0xFF, 0xFF),
+    ),
+    "carbon": dict(
+        grad=SILVER_CARBON,
+        edge_shadow=(0x10, 0x12, 0x16),
+        halo_color=(0x6E, 0x77, 0x84),
+        specular=(0xFF, 0xFF, 0xFF),
+    ),
+}
+
 # theme -> (brightness multiplier, shadow strength, glow strength, tint)
 #
 # Luxury must read as visibly richer than Classic, so it gets a stronger
@@ -61,6 +112,15 @@ THEMES = {
     "classic_bright": (1.22, 1.00, 0.40, (0xFF, 0xFF, 0xFF)),
     "luxury_bright": (1.32, 1.45, 0.80, (0xFF, 0xF6, 0xE4)),
     "amoled_bright": (0.80, 0.50, 0.10, (0xC7, 0x9A, 0x46)),
+
+    # Silver themes. The normal/bright pair of each theme shares shadow_k and
+    # glow_k on purpose: that keeps the alpha footprint (bevel, seam shadow and
+    # halo) bit-identical between buckets, so the intensity slider changes the
+    # metal and never the glyph size - the invariant the gold bright sets follow.
+    "platinum": (1.00, 1.25, 0.65, (0xFF, 0xFF, 0xFF)),
+    "platinum_bright": (1.12, 1.25, 0.65, (0xFF, 0xFF, 0xFF)),
+    "carbon": (0.92, 1.30, 0.45, (0xFF, 0xFF, 0xFF)),
+    "carbon_bright": (1.06, 1.30, 0.45, (0xFF, 0xFF, 0xFF)),
 }
 
 # Themes whose committed asset is not the raw render.
@@ -130,20 +190,27 @@ INK_BOX = {
     "classic_bright": (0.99, 1.05),
     "amoled": (0.99, 1.05),
     "amoled_bright": (0.99, 1.05),
+    # The silver themes are new, so they take the same source-side ink box as
+    # Classic/AMOLED and start on the same clock size as the approved Luxury
+    # digits without a post-warp.
+    "platinum": (0.99, 1.05),
+    "platinum_bright": (0.99, 1.05),
+    "carbon": (0.99, 1.05),
+    "carbon_bright": (0.99, 1.05),
 }
 FONT_PATH = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
 
 
-def grad_at(t):
+def grad_at(t, grad=GRAD):
     """Sample the metallic gradient at t in [0, 1]."""
     t = min(1.0, max(0.0, t))
-    for i in range(len(GRAD) - 1):
-        t0, c0 = GRAD[i]
-        t1, c1 = GRAD[i + 1]
+    for i in range(len(grad) - 1):
+        t0, c0 = grad[i]
+        t1, c1 = grad[i + 1]
         if t0 <= t <= t1:
             f = 0.0 if t1 == t0 else (t - t0) / (t1 - t0)
             return tuple(c0[k] + (c1[k] - c0[k]) * f for k in range(3))
-    return GRAD[-1][1]
+    return grad[-1][1]
 
 
 def vertical_gradient(w, h, mult):
@@ -187,13 +254,15 @@ def _masked(layer, alpha_mask):
 
 
 def render_digit(ch, mult, shadow_k, glow_k, tint=(0xFF, 0xFF, 0xFF),
-                 fill=GLYPH_FILL, stretch=1.0):
+                 fill=GLYPH_FILL, stretch=1.0, grad=GRAD,
+                 edge_shadow=EDGE_SHADOW, halo_color=GOLD_HALO,
+                 specular=SPECULAR):
     """Compose the digit entirely in float RGBA so shading never eats the alpha."""
     mask = np.asarray(glyph_mask(ch, fill, stretch), dtype=np.float32) / 255.0
 
     # Metallic base colour, varying only with y.
     stops = np.array(
-        [grad_at(i / max(1, H - 1)) for i in range(H)], dtype=np.float32
+        [grad_at(i / max(1, H - 1), grad) for i in range(H)], dtype=np.float32
     )
     rgb = np.repeat(stops[:, None, :], W, axis=1)
     # Theme tint multiplies towards the theme's own gold, so AMOLED can sit at
@@ -210,7 +279,7 @@ def render_digit(ch, mult, shadow_k, glow_k, tint=(0xFF, 0xFF, 0xFF),
         dtype=np.float32,
     ) / 255.0
     ring = np.clip(mask - soft, 0.0, 1.0) * (0.95 * shadow_k)
-    rgb = rgb * (1.0 - ring[..., None]) + np.array(EDGE_SHADOW, np.float32) * ring[..., None]
+    rgb = rgb * (1.0 - ring[..., None]) + np.array(edge_shadow, np.float32) * ring[..., None]
 
     # Specular highlight along the upper edge of the stroke. Luxury pushes this
     # hardest: the bright band just above the seam is what reads as "metal".
@@ -218,7 +287,7 @@ def render_digit(ch, mult, shadow_k, glow_k, tint=(0xFF, 0xFF, 0xFF),
     shifted[2:, :] = mask[:-2, :]
     spec_k = 0.45 * shadow_k * (1.35 if glow_k > 0.6 else 1.0)
     spec = np.clip((mask - shifted) * 2.0, 0.0, 1.0) * spec_k
-    spec_col = np.array(SPECULAR, np.float32) * (0.75 + 0.25 * t)
+    spec_col = np.array(specular, np.float32) * (0.75 + 0.25 * t)
     rgb = rgb * (1.0 - spec[..., None]) + spec_col * spec[..., None]
 
     # Split-flap seam across the horizontal centre.
@@ -256,7 +325,7 @@ def render_digit(ch, mult, shadow_k, glow_k, tint=(0xFF, 0xFF, 0xFF),
     if glow_k > 0:
         halo = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
         halo.paste(
-            Image.new("RGBA", (W, H), GOLD_HALO + (int(150 * glow_k),)),
+            Image.new("RGBA", (W, H), halo_color + (int(150 * glow_k),)),
             (PAD, PAD), Image.fromarray((mask * 255).astype(np.uint8)),
         )
         canvas.alpha_composite(halo.filter(ImageFilter.GaussianBlur(9)))
@@ -297,9 +366,16 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     for theme, (mult, shadow_k, glow_k, tint) in THEMES.items():
         fill, stretch = INK_BOX.get(theme, (GLYPH_FILL, 1.0))
+        # The bright variants share their base theme's palette: the silver
+        # gradient lives under "platinum"/"carbon", not "platinum_bright", so
+        # without this strip the top bucket fell through to the gold default and
+        # Platinum/Carbon brightened into gold digits.
+        base = theme[:-7] if theme.endswith("_bright") else theme
+        palette = PALETTES.get(base, {})
         for ch in "0123456789":
             path = os.path.join(OUT, f"digit_{ch}_{theme}.webp")
-            render_digit(ch, mult, shadow_k, glow_k, tint, fill, stretch).save(
+            render_digit(ch, mult, shadow_k, glow_k, tint, fill, stretch,
+                         **palette).save(
                 path, "WEBP", lossless=True, quality=100, method=6,
             )
             if theme in GROW:

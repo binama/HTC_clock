@@ -40,6 +40,8 @@ import com.htcsense.blackgold.data.WidgetTheme
 import com.htcsense.blackgold.design.ClockAssets
 import com.htcsense.blackgold.data.DeviceInfo
 import com.htcsense.blackgold.design.GoldPalette
+import com.htcsense.blackgold.design.ThemePalette
+import com.htcsense.blackgold.design.ThemeSkin
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
 import com.htcsense.blackgold.widget.WidgetState
@@ -71,7 +73,10 @@ fun WidgetPreview(
         weather?.sunsetAt,
     )
     val goldFactor = settings.goldFactor * if (night) WidgetState.NIGHT_GOLD_FACTOR else 1f
-    val gold = Color(GoldPalette.scaleBrightness(GoldPalette.GOLD_LIGHT, goldFactor))
+    // The theme's own accent, before the gold/brightness scale. Platinum and
+    // Carbon take the same scale as gold, so the sliders stay meaningful.
+    val skin = ThemeSkin.palette(settings.theme)
+    val gold = Color(GoldPalette.scaleBrightness(skin.accent, goldFactor))
     val digitAlpha = settings.digitAlpha * if (night) WidgetState.NIGHT_DIGIT_ALPHA else 1f
     val textAlpha = if (night) WidgetState.NIGHT_TEXT_ALPHA else 1f
     val ampm = DateTimeUtils.ampmLabel(digits.ampm)
@@ -85,11 +90,11 @@ fun WidgetPreview(
                 // AMOLED_BLACK -> BG_LEVEL_2, a two-stop ramp to 22.9 that no
                 // shipped drawable contained.
                 Brush.verticalGradient(
-                    listOf(GoldPalette.HOUSING_TOP, GoldPalette.HOUSING_MID, GoldPalette.HOUSING_BOTTOM)
+                    listOf(skin.housingTop, skin.housingMid, skin.housingBottom)
                         .map { Color(it).copy(alpha = settings.backgroundAlphaPct / 100f) }
                 )
             )
-            .border(1.dp, Color(GoldPalette.GOLD_BORDER), RoundedCornerShape(20.dp))
+            .border(1.dp, Color(skin.frame), RoundedCornerShape(20.dp))
             .padding(8.dp),
     ) {
         val isShort = maxHeight < 120.dp
@@ -105,12 +110,12 @@ fun WidgetPreview(
             ) {
                 FlipCard(
                     digits.hourTens, digits.hourOnes, settings.theme,
-                    settings.useBrightDigits, digitAlpha,
+                    settings.useBrightDigits, digitAlpha, skin,
                     Modifier.weight(1f), ampm, gold,
                 )
                 FlipCard(
                     digits.minuteTens, digits.minuteOnes, settings.theme,
-                    settings.useBrightDigits, digitAlpha,
+                    settings.useBrightDigits, digitAlpha, skin,
                     Modifier.weight(1f),
                 )
             }
@@ -138,7 +143,7 @@ fun WidgetPreview(
                         TextGold(
                             text = DateTimeUtils.dateLine(calendar),
                             size = 10.5.sp,
-                            color = Color(GoldPalette.TEXT_PRIMARY),
+                            color = Color(skin.textPrimary),
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -149,7 +154,7 @@ fun WidgetPreview(
                         TextGold(
                             text = city,
                             size = 8.sp,
-                            color = Color(GoldPalette.TEXT_MUTED),
+                            color = Color(skin.textMuted),
                             letterSpacing = 1.2.sp,
                         )
                     }
@@ -164,7 +169,7 @@ fun WidgetPreview(
                                 DateTimeUtils.timeLine(sunset, settings.use24Hour),
                             ),
                             size = 8.sp,
-                            color = Color(GoldPalette.TEXT_MUTED),
+                            color = Color(skin.textMuted),
                             letterSpacing = 1.2.sp,
                         )
                     }
@@ -201,7 +206,7 @@ fun WidgetPreview(
                                 TextGold(
                                     text = stringResource(R.string.widget_battery_percent, batteryLevel),
                                     size = 8.sp,
-                                    color = Color(GoldPalette.TEXT_MUTED),
+                                    color = Color(skin.textMuted),
                                     letterSpacing = 1.2.sp,
                                 )
                             }
@@ -217,7 +222,7 @@ fun WidgetPreview(
                                 TextGold(
                                     text = DateTimeUtils.timeLine(nextAlarmAt, settings.use24Hour),
                                     size = 8.sp,
-                                    color = Color(GoldPalette.TEXT_MUTED),
+                                    color = Color(skin.textMuted),
                                     letterSpacing = 1.2.sp,
                                 )
                             }
@@ -269,18 +274,18 @@ fun WidgetPreview(
                                         .padding(start = 5.dp, end = 6.dp)
                                         .width(1.dp)
                                         .height(20.dp)
-                                        .background(Color(GoldPalette.TEXT_MUTED)),
+                                        .background(Color(skin.divider)),
                                 )
                                 Column(horizontalAlignment = Alignment.End) {
                                     high?.let {
                                         TextGold(
-                                            it, 7.5.sp, Color(GoldPalette.TEXT_PRIMARY),
+                                            it, 7.5.sp, Color(skin.textPrimary),
                                             modifier = Modifier.alpha(textAlpha),
                                         )
                                     }
                                     low?.let {
                                         TextGold(
-                                            it, 7.5.sp, Color(GoldPalette.TEXT_PRIMARY),
+                                            it, 7.5.sp, Color(skin.textPrimary),
                                             modifier = Modifier.alpha(textAlpha),
                                         )
                                     }
@@ -292,12 +297,12 @@ fun WidgetPreview(
                             TextGold(
                                 stringResource(WeatherCodeMapper.style(weather.weatherCode, weather.isDay).descriptionRes),
                                 8.sp,
-                                Color(GoldPalette.TEXT_PRIMARY),
+                                Color(skin.textPrimary),
                                 modifier = Modifier.alpha(textAlpha),
                             )
                         }
                     } else {
-                        TextGold("—", 18.sp, Color(GoldPalette.TEXT_MUTED))
+                        TextGold("—", 18.sp, Color(skin.textMuted))
                     }
                 }
             }
@@ -318,7 +323,7 @@ fun WidgetPreview(
                             TextGold(
                                 DateTimeUtils.hourLabel(point.at, settings.use24Hour),
                                 6.sp,
-                                Color(GoldPalette.TEXT_MUTED),
+                                Color(skin.textMuted),
                             )
                             Image(
                                 painter = painterResource(
@@ -334,7 +339,7 @@ fun WidgetPreview(
                                     settings.temperature(point.temperatureC),
                                 ),
                                 7.sp,
-                                Color(GoldPalette.TEXT_PRIMARY),
+                                Color(skin.textPrimary),
                             )
                         }
                     }
@@ -351,9 +356,10 @@ private fun FlipCard(
     theme: WidgetTheme,
     bright: Boolean,
     digitAlpha: Float,
+    skin: ThemePalette,
     modifier: Modifier = Modifier,
     ampm: String? = null,
-    ampmColor: Color = Color(GoldPalette.GOLD_LIGHT),
+    ampmColor: Color = Color(skin.accent),
 ) {
     Box(
         modifier = modifier
@@ -362,10 +368,10 @@ private fun FlipCard(
             .background(
                 // Matte panel, colour measured from the reference mockup.
                 Brush.verticalGradient(
-                    listOf(Color(0xFF1D1B16), Color(0xFF171611), Color(0xFF100F0D))
+                    listOf(Color(skin.cardTop), Color(skin.cardMid), Color(skin.cardBottom))
                 )
             )
-            .border(1.dp, Color(GoldPalette.GOLD_BORDER), RoundedCornerShape(10.dp))
+            .border(1.dp, Color(skin.cardEdge), RoundedCornerShape(10.dp))
             .padding(horizontal = 3.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -379,8 +385,8 @@ private fun FlipCard(
         }
 
         // Mechanical hinge barrels on both edges, centred on the seam.
-        Pivot(Modifier.align(Alignment.CenterStart).padding(start = 2.dp))
-        Pivot(Modifier.align(Alignment.CenterEnd).padding(end = 2.dp))
+        Pivot(skin, Modifier.align(Alignment.CenterStart).padding(start = 2.dp))
+        Pivot(skin, Modifier.align(Alignment.CenterEnd).padding(end = 2.dp))
 
         // The seam runs the full width of the card, as in the reference mockup,
         // and is drawn over the digits.
@@ -390,8 +396,8 @@ private fun FlipCard(
         ) {
             Spacer(Modifier.weight(1f))
             // 2dp dark gap + 1dp warm edge, the physical hinge line.
-            Box(Modifier.fillMaxWidth().height(2.dp).background(Color(GoldPalette.CARD_SEAM)))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(GoldPalette.CARD_SEAM_HIGHLIGHT)))
+            Box(Modifier.fillMaxWidth().height(2.dp).background(Color(skin.cardSeam)))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(skin.cardSeamHighlight)))
             Spacer(Modifier.weight(1f))
         }
 
@@ -432,14 +438,14 @@ private fun Digit(
 }
 
 @Composable
-private fun Pivot(modifier: Modifier = Modifier) {
+private fun Pivot(skin: ThemePalette, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .width(5.dp)
             .height(18.dp)
             .clip(RoundedCornerShape(3.dp))
-            .background(Color(GoldPalette.PIVOT_BODY))
-            .border(1.dp, Color(GoldPalette.GOLD_BORDER), RoundedCornerShape(3.dp)),
+            .background(Color(skin.pivotBody))
+            .border(1.dp, Color(skin.pivotBorder), RoundedCornerShape(3.dp)),
     )
 }
 

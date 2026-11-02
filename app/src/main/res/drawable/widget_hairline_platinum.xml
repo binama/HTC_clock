@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Platinum Silver twin of widget_hairline.xml. Same geometry, same three
+     stops; only the metal changes, so the seam under the cards stays a seam
+     instead of becoming the one gold line on a silver widget. See that file
+     for why the line is a gradient and why the centre stop is deliberately
+     below the measured peak. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:startColor="@color/hairline_platinum_edge"
+        android:centerColor="@color/hairline_platinum_peak"
+        android:endColor="@color/hairline_platinum_edge"
+        android:type="linear" />
+</shape>

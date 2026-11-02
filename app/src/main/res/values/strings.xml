@@ -30,7 +30,7 @@
 
     <!-- Main screen -->
     <string name="main_title">HTC Sense</string>
-    <string name="main_subtitle">Black &amp; Gold Edition</string>
+    <!-- The second branding line names the active theme, so it reuses theme_*. -->
     <string name="main_label_preview">PREVIEW</string>
     <string name="main_label_city">CITY</string>
     <string name="main_label_last_update">LAST UPDATE</string>
@@ -38,7 +38,59 @@
     <string name="main_city_not_set">Not set</string>
     <string name="main_no_data_yet">No data yet</string>
     <string name="main_label_weather">WEATHER</string>
-    <string name="main_hint_taps">Tap the clock to open the system clock, the date to open the calendar.</string>
+
+    <!-- Weather details screen (reference sheet §3 "DETAILS (CURRENT)"), opened
+         by tapping the weather in the widget. -->
+    <string name="details_title">Weather</string>
+    <string name="action_back">Back</string>
+    <string name="detail_feels_like">Feels like</string>
+    <string name="detail_humidity">Humidity</string>
+    <string name="detail_wind">Wind</string>
+    <string name="detail_uv">UV index</string>
+    <string name="detail_pressure">Pressure</string>
+    <string name="detail_visibility">Visibility</string>
+    <string name="detail_hourly">Hourly</string>
+    <string name="detail_daily">10-day forecast</string>
+    <string name="detail_tap_day_hint">Tap a day to see its hour-by-hour forecast.</string>
+    <string name="detail_swipe_days_hint">Swipe left or right to change the day.</string>
+
+    <!-- In-app alarm and calendar screens (widget-styled, replace the system
+         clock/calendar the widget used to launch). -->
+    <string name="alarm_title">Alarms</string>
+    <string name="alarm_notification_title">Alarm</string>
+    <string name="alarm_add">Add alarm</string>
+    <string name="alarm_none">No alarms yet. Tap “Add alarm” to create one.</string>
+    <string name="alarm_label_hint">Label</string>
+    <string name="alarm_repeat">Repeat</string>
+    <string name="alarm_hours">Hours</string>
+    <string name="alarm_minutes">Minutes</string>
+    <string name="alarm_sound">Sound</string>
+    <string name="alarm_sound_default">Default</string>
+    <string name="alarm_sound_silent">Silent</string>
+    <string name="alarm_once">Once</string>
+    <string name="alarm_save">Save</string>
+    <string name="alarm_cancel">Cancel</string>
+    <string name="alarm_delete">Delete</string>
+    <string name="alarm_dismiss">Dismiss</string>
+    <string name="alarm_snooze">Snooze</string>
+    <string name="alarm_next_fire">Next: %1$s</string>
+    <string name="alarm_notification_permission">Allow notifications so alarms can ring over the lock screen.</string>
+    <string name="alarm_allow">Allow</string>
+    <string name="calendar_title">Calendar</string>
+    <string name="detail_no_data">No data</string>
+    <string name="unit_percent">%1$d%%</string>
+    <string name="unit_kmh">%1$s km/h</string>
+    <string name="unit_hpa">%1$s hPa</string>
+    <string name="unit_km">%1$s km</string>
+    <string name="main_hint_taps">Tap the clock to open the alarm, the date to open the calendar.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_weather">Weather</string>
+    <string name="nav_alarm">Alarm</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="home_forecast">Forecast</string>
+    <string name="home_today">Today</string>
+    <string name="home_next_alarm">Next alarm</string>
+    <string name="home_sun_times">Sunrise · Sunset</string>
     <string name="main_footer">Open the app for settings and the weather for details.</string>
     <string name="action_add_widget">Add widget</string>
     <string name="action_settings">Settings</string>
@@ -101,7 +153,9 @@
     <!-- Themes -->
     <string name="theme_classic">Black Gold Classic</string>
     <string name="theme_amoled">Black Gold AMOLED</string>
-    <string name="theme_luxury">Black Gold Luxury</string>
+    <string name="theme_luxury">Luxury Gold</string>
+    <string name="theme_platinum">Platinum Silver</string>
+    <string name="theme_carbon">Carbon Dark</string>
 
     <!-- Weather descriptions -->
     <!-- Weather captions are width-constrained: the Luxury right-hand

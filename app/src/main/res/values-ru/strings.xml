@@ -23,7 +23,6 @@
 
     <!-- Main screen -->
     <string name="main_title">HTC Sense</string>
-    <string name="main_subtitle">Black &amp; Gold Edition</string>
     <string name="main_label_preview">ПРЕДПРОСМОТР</string>
     <string name="main_label_city">ГОРОД</string>
     <string name="main_label_last_update">ОБНОВЛЕНИЕ</string>
@@ -31,7 +30,54 @@
     <string name="main_city_not_set">Не выбран</string>
     <string name="main_no_data_yet">Данных пока нет</string>
     <string name="main_label_weather">ПОГОДА</string>
-    <string name="main_hint_taps">Нажмите на часы, чтобы открыть системные часы, на дату — чтобы открыть календарь.</string>
+    <string name="details_title">Погода</string>
+    <string name="action_back">Назад</string>
+    <string name="detail_feels_like">Ощущается как</string>
+    <string name="detail_humidity">Влажность</string>
+    <string name="detail_wind">Ветер</string>
+    <string name="detail_uv">УФ-индекс</string>
+    <string name="detail_pressure">Давление</string>
+    <string name="detail_visibility">Видимость</string>
+    <string name="detail_hourly">По часам</string>
+    <string name="detail_daily">Прогноз на 10 дней</string>
+    <string name="detail_tap_day_hint">Нажмите на день, чтобы посмотреть почасовой прогноз.</string>
+    <string name="detail_swipe_days_hint">Смахните влево или вправо, чтобы сменить день.</string>
+
+    <string name="alarm_title">Будильники</string>
+    <string name="alarm_notification_title">Будильник</string>
+    <string name="alarm_add">Добавить будильник</string>
+    <string name="alarm_none">Будильников пока нет. Нажмите «Добавить будильник».</string>
+    <string name="alarm_label_hint">Метка</string>
+    <string name="alarm_repeat">Повтор</string>
+    <string name="alarm_hours">Часы</string>
+    <string name="alarm_minutes">Минуты</string>
+    <string name="alarm_sound">Сигнал</string>
+    <string name="alarm_sound_default">Стандартный</string>
+    <string name="alarm_sound_silent">Без звука</string>
+    <string name="alarm_once">Однократно</string>
+    <string name="alarm_save">Сохранить</string>
+    <string name="alarm_cancel">Отмена</string>
+    <string name="alarm_delete">Удалить</string>
+    <string name="alarm_dismiss">Выключить</string>
+    <string name="alarm_snooze">Отложить</string>
+    <string name="alarm_next_fire">След.: %1$s</string>
+    <string name="alarm_notification_permission">Разрешите уведомления, чтобы будильник звонил поверх экрана блокировки.</string>
+    <string name="alarm_allow">Разрешить</string>
+    <string name="calendar_title">Календарь</string>
+    <string name="detail_no_data">Нет данных</string>
+    <string name="unit_percent">%1$d%%</string>
+    <string name="unit_kmh">%1$s км/ч</string>
+    <string name="unit_hpa">%1$s гПа</string>
+    <string name="unit_km">%1$s км</string>
+    <string name="main_hint_taps">Нажмите на часы, чтобы открыть будильник, на дату — чтобы открыть календарь.</string>
+    <string name="nav_home">Главная</string>
+    <string name="nav_weather">Погода</string>
+    <string name="nav_alarm">Будильник</string>
+    <string name="nav_calendar">Календарь</string>
+    <string name="home_forecast">Прогноз</string>
+    <string name="home_today">Сегодня</string>
+    <string name="home_next_alarm">Ближайший сигнал</string>
+    <string name="home_sun_times">Восход · закат</string>
     <string name="main_footer">Откройте приложение для настроек и подробностей погоды.</string>
     <string name="action_add_widget">Добавить виджет</string>
     <string name="action_settings">Настройки</string>
@@ -94,7 +140,9 @@
     <!-- Themes -->
     <string name="theme_classic">Black Gold Classic</string>
     <string name="theme_amoled">Black Gold AMOLED</string>
-    <string name="theme_luxury">Black Gold Luxury</string>
+    <string name="theme_luxury">Luxury Gold</string>
+    <string name="theme_platinum">Platinum Silver</string>
+    <string name="theme_carbon">Carbon Dark</string>
 
     <!-- Weather descriptions -->
     <!-- Weather captions are width-constrained: the Luxury right-hand

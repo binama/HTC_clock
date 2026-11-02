@@ -87,6 +87,13 @@ class WeatherRepository(context: Context) {
                     sunriseAt = todayAt(response.daily?.sunrise),
                     sunsetAt = todayAt(response.daily?.sunset),
                     hourly = hourlyPoints(response.hourly),
+                    feelsLikeC = current.apparent_temperature,
+                    humidityPct = current.relative_humidity_2m?.roundToIntOrNull(),
+                    windKmh = current.wind_speed_10m,
+                    pressureHpa = current.pressure_msl,
+                    uvIndex = currentHourValue(response.hourly) { it.uv_index },
+                    visibilityM = currentHourValue(response.hourly) { it.visibility },
+                    daily = dailyPoints(response.daily, response.hourly),
                 )
                 persist(reading)
                 reading
@@ -151,6 +158,12 @@ class WeatherRepository(context: Context) {
             weather.lowC?.let { put("lo", it) }
             weather.sunriseAt?.let { put("sr", it) }
             weather.sunsetAt?.let { put("ss", it) }
+            weather.feelsLikeC?.let { put("fk", it) }
+            weather.humidityPct?.let { put("hu", it) }
+            weather.windKmh?.let { put("ws", it) }
+            weather.pressureHpa?.let { put("pr", it) }
+            weather.uvIndex?.let { put("uv", it) }
+            weather.visibilityM?.let { put("vi", it) }
             if (weather.hourly.isNotEmpty()) {
                 // One short array per hour instead of an object per hour: this
                 // sits in a SharedPreferences string, and the field names would
@@ -169,6 +182,30 @@ class WeatherRepository(context: Context) {
             }
             put("n", weather.cityName)
             put("at", weather.fetchedAt)
+            if (weather.daily.isNotEmpty()) {
+                put("dy", JSONArray().apply {
+                    weather.daily.forEach { d ->
+                        put(
+                            JSONArray()
+                                .put(d.dateMillis)
+                                .put(d.weatherCode)
+                                .put(d.maxC)
+                                .put(d.minC)
+                                .put(JSONArray().apply {
+                                    d.hours.forEach {
+                                        put(
+                                            JSONArray()
+                                                .put(it.at)
+                                                .put(it.weatherCode)
+                                                .put(if (it.isDay) 1 else 0)
+                                                .put(it.temperatureC),
+                                        )
+                                    }
+                                }),
+                        )
+                    }
+                })
+            }
         }
         prefs.edit().putString(KEY_PAYLOAD, json.toString()).apply()
         _state.value = weather
@@ -221,6 +258,81 @@ class WeatherRepository(context: Context) {
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
 
+    /**
+     * The daily arrays joined into points, today first, capped at [DAILY_KEEP],
+     * each carrying its own day's hourly slice.
+     *
+     * A day with no max/min is dropped rather than guessed: the outlook cell
+     * would otherwise show a fabricated temperature. The hourly points are
+     * grouped by local calendar day so tapping a day in the outlook can show
+     * that day's hour-by-hour forecast without a second network call.
+     */
+    private fun dailyPoints(dto: DailyDto?, hourly: HourlyDto?): List<DailyPoint> {
+        if (dto == null) return emptyList()
+        val times = dto.time.orEmpty()
+        if (times.isEmpty()) return emptyList()
+        val byDay = hourlyByDay(hourly)
+        val out = ArrayList<DailyPoint>(DAILY_KEEP)
+        for (i in times.indices) {
+            val millis = times[i]?.times(1000L) ?: continue
+            val max = dto.temperature_2m_max?.getOrNull(i) ?: continue
+            val min = dto.temperature_2m_min?.getOrNull(i) ?: continue
+            val dayKey = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
+            out += DailyPoint(
+                dateMillis = millis,
+                weatherCode = dto.weather_code?.getOrNull(i) ?: 0,
+                maxC = max,
+                minC = min,
+                hours = byDay[dayKey].orEmpty(),
+            )
+            if (out.size == DAILY_KEEP) break
+        }
+        return out
+    }
+
+    /** The hourly arrays grouped by local calendar day (epoch-day → points, oldest first). */
+    private fun hourlyByDay(dto: HourlyDto?): Map<Long, List<HourPoint>> {
+        val h = dto ?: return emptyMap()
+        val times = h.time.orEmpty()
+        if (times.isEmpty()) return emptyMap()
+        val zone = java.time.ZoneId.systemDefault()
+        val out = HashMap<Long, MutableList<HourPoint>>()
+        for (i in times.indices) {
+            val seconds = times[i] ?: continue
+            val temp = h.temperature_2m?.getOrNull(i) ?: continue
+            val millis = seconds * 1000L
+            val dayKey = java.time.Instant.ofEpochSecond(seconds).atZone(zone).toLocalDate().toEpochDay()
+            out.getOrPut(dayKey) { ArrayList(24) } += HourPoint(
+                at = millis,
+                temperatureC = temp,
+                weatherCode = h.weather_code?.getOrNull(i) ?: 0,
+                isDay = (h.is_day?.getOrNull(i) ?: 1) == 1,
+            )
+        }
+        return out
+    }
+
+    /**
+     * The value of an hourly-only variable (uv_index, visibility) at the running
+     * hour. Open-Meteo does not expose these in `current`, so the details block
+     * reads the same slot the hourly row starts from; before that hour the array
+     * is the past, so the first element at-or-after "now" is the live one.
+     */
+    private fun currentHourValue(dto: HourlyDto?, selector: (HourlyDto) -> List<Double?>?): Double? {
+        val times = dto?.time.orEmpty()
+        if (times.isEmpty()) return null
+        val from = hourStart(System.currentTimeMillis())
+        val values = selector(dto ?: return null) ?: return null
+        for (i in times.indices) {
+            val millis = times[i]?.times(1000L) ?: continue
+            if (millis < from) continue
+            return values.getOrNull(i)
+        }
+        return null
+    }
+
+    private fun Double?.roundToIntOrNull(): Int? = this?.let { kotlin.math.round(it).toInt() }
+
     private fun parse(json: JSONObject): Weather? {
         val temp = json.optDouble("t", Double.NaN)
         if (temp.isNaN()) return null
@@ -235,6 +347,13 @@ class WeatherRepository(context: Context) {
             hourly = parseHourly(json.optJSONArray("hr")),
             cityName = json.optString("n"),
             fetchedAt = json.optLong("at", System.currentTimeMillis()),
+            feelsLikeC = if (json.has("fk")) json.optDouble("fk") else null,
+            humidityPct = if (json.has("hu")) json.optInt("hu") else null,
+            windKmh = if (json.has("ws")) json.optDouble("ws") else null,
+            pressureHpa = if (json.has("pr")) json.optDouble("pr") else null,
+            uvIndex = if (json.has("uv")) json.optDouble("uv") else null,
+            visibilityM = if (json.has("vi")) json.optDouble("vi") else null,
+            daily = parseDaily(json.optJSONArray("dy")),
         )
     }
 
@@ -257,6 +376,27 @@ class WeatherRepository(context: Context) {
         return out
     }
 
+    /** The daily rows written by [persist], or empty when the cache predates them. */
+    private fun parseDaily(rows: JSONArray?): List<DailyPoint> {
+        if (rows == null) return emptyList()
+        val out = ArrayList<DailyPoint>(rows.length())
+        for (i in 0 until rows.length()) {
+            val row = rows.optJSONArray(i) ?: continue
+            if (row.length() < 4) continue
+            val max = row.optDouble(2, Double.NaN)
+            val min = row.optDouble(3, Double.NaN)
+            if (max.isNaN() || min.isNaN()) continue
+            out += DailyPoint(
+                dateMillis = row.optLong(0),
+                weatherCode = row.optInt(1),
+                maxC = max,
+                minC = min,
+                hours = parseHourly(row.optJSONArray(4)),
+            )
+        }
+        return out
+    }
+
     companion object {
         private const val TAG = "WeatherRepository"
         private const val PREFS = "weather_cache"
@@ -267,5 +407,8 @@ class WeatherRepository(context: Context) {
 
         /** Hours of forecast kept per reading; see [hourlyPoints]. */
         const val HOURLY_KEEP = 24
+
+        /** Days of outlook kept per reading; see [dailyPoints]. */
+        const val DAILY_KEEP = 11
     }
 }

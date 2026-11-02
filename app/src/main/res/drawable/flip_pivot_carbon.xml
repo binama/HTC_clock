@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dim steel hinge barrel for Carbon Dark. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="5dp" android:height="30dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="1.5dp" />
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:centerY="0.22"
+                android:startColor="@color/pivot_cap_carbon"
+                android:centerColor="@color/pivot_lit_carbon"
+                android:endColor="@color/pivot_shade_carbon" />
+        </shape>
+    </item>
+    <item
+        android:height="5dp"
+        android:gravity="bottom"
+        android:bottom="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:startColor="#008D949C"
+                android:centerColor="@color/pivot_band_carbon"
+                android:endColor="#008D949C" />
+        </shape>
+    </item>
+    <item
+        android:width="1.5dp"
+        android:height="2.5dp"
+        android:gravity="top|center_horizontal"
+        android:top="6dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/pivot_pin_carbon" />
+        </shape>
+    </item>
+</layer-list>

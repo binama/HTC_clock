@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Carbon Dark twin of widget_hairline.xml. Same geometry and stops, darker
+     steel so the bevel does not become the brightest thing on the widget. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:startColor="@color/hairline_carbon_edge"
+        android:centerColor="@color/hairline_carbon_peak"
+        android:endColor="@color/hairline_carbon_edge"
+        android:type="linear" />
+</shape>

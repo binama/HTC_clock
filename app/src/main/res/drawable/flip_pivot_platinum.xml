@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chrome hinge barrel. The gold barrel's four measured features are kept:
+     dark cap, hot band at 22%, long decay, second lit band near the bottom.
+     Only the hues are neutral. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="5dp" android:height="30dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="1.5dp" />
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:centerY="0.22"
+                android:startColor="@color/pivot_cap_platinum"
+                android:centerColor="@color/pivot_lit_platinum"
+                android:endColor="@color/pivot_shade_platinum" />
+        </shape>
+    </item>
+    <item
+        android:height="5dp"
+        android:gravity="bottom"
+        android:bottom="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:startColor="#00B8C0CA"
+                android:centerColor="@color/pivot_band_platinum"
+                android:endColor="#00B8C0CA" />
+        </shape>
+    </item>
+    <item
+        android:width="1.5dp"
+        android:height="2.5dp"
+        android:gravity="top|center_horizontal"
+        android:top="6dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/pivot_pin_platinum" />
+        </shape>
+    </item>
+</layer-list>

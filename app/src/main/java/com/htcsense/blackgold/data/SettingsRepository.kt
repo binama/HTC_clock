@@ -13,15 +13,25 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.Locale
 
-/** The three shipped themes (spec section 10). */
+/**
+ * The shipped themes.
+ *
+ * The first three are the Black & Gold set the widget was frozen with. Platinum
+ * Silver and Carbon Dark come from the second reference sheet
+ * (etalon/Роскошный погодный UI в трёх темах.png): same composition, neutral
+ * metal instead of gold. Their key doubles as the suffix of the digit assets
+ * (digit_4_platinum.webp) and as the value exported in the clock profile.
+ */
 enum class WidgetTheme(val key: String, @androidx.annotation.StringRes val labelRes: Int) {
     CLASSIC("classic", com.htcsense.blackgold.R.string.theme_classic),
     AMOLED("amoled", com.htcsense.blackgold.R.string.theme_amoled),
-    LUXURY("luxury", com.htcsense.blackgold.R.string.theme_luxury);
+    LUXURY("luxury", com.htcsense.blackgold.R.string.theme_luxury),
+    PLATINUM("platinum", com.htcsense.blackgold.R.string.theme_platinum),
+    CARBON("carbon", com.htcsense.blackgold.R.string.theme_carbon);
 
     companion object {
         fun fromKey(key: String?): WidgetTheme =
-            entries.firstOrNull { it.key == key } ?: LUXURY
+            entries.firstOrNull { it.key == key } ?: CARBON
     }
 }
 
@@ -29,7 +39,7 @@ enum class WidgetTheme(val key: String, @androidx.annotation.StringRes val label
 data class Settings(
     val use24Hour: Boolean = true,
     val useFahrenheit: Boolean = false,
-    val theme: WidgetTheme = WidgetTheme.LUXURY,
+    val theme: WidgetTheme = WidgetTheme.CARBON,
     /**
      * Day/night styling (clock.md §38). Day by default, like every other V3
      * addition: the reference mockup has no night look, so a fresh install has

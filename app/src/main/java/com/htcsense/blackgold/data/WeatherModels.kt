@@ -36,6 +36,23 @@ data class Weather(
      * carries it, including every reading cached before that field existed.
      */
     val hourly: List<HourPoint> = emptyList(),
+    /**
+     * The detail block behind the weather tap (reference sheet §3 "DETAILS").
+     * All nullable: a reading cached before these fields existed, or a feed
+     * that omits one, shows a dash rather than a fabricated zero.
+     */
+    val feelsLikeC: Double? = null,
+    val humidityPct: Int? = null,
+    val windKmh: Double? = null,
+    val pressureHpa: Double? = null,
+    /** UV index and visibility are hourly-only on Open-Meteo, read at "now". */
+    val uvIndex: Double? = null,
+    val visibilityM: Double? = null,
+    /**
+     * The 10-day outlook behind the details screen (reference §2), oldest first,
+     * today included. Empty until a reading carries it.
+     */
+    val daily: List<DailyPoint> = emptyList(),
 ) {
     val isStale: Boolean
         get() = System.currentTimeMillis() - fetchedAt > STALE_AFTER_MS
@@ -52,6 +69,17 @@ data class HourPoint(
     val temperatureC: Double,
     val weatherCode: Int,
     val isDay: Boolean,
+)
+
+/** One day of the 10-day outlook, already resolved to a displayable point. */
+data class DailyPoint(
+    /** Epoch millis of the day's local midnight, so the cell can print a weekday. */
+    val dateMillis: Long,
+    val weatherCode: Int,
+    val maxC: Double,
+    val minC: Double,
+    /** That day's hourly forecast (up to 24 points), for the tap-through detail. */
+    val hours: List<HourPoint> = emptyList(),
 )
 
 // --------------------------- Open-Meteo wire models ---------------------------
@@ -71,12 +99,23 @@ data class CurrentDto(
     val temperature_2m: Double? = null,
     val weather_code: Int? = null,
     val is_day: Int? = null,
+    val apparent_temperature: Double? = null,
+    val relative_humidity_2m: Double? = null,
+    val wind_speed_10m: Double? = null,
+    val pressure_msl: Double? = null,
 )
 
 @kotlinx.serialization.Serializable
 data class DailyDto(
+    /**
+     * Epoch seconds of each day's start. Returned without asking for it (listing
+     * `time` in the daily query is an error on Open-Meteo), which is what makes
+     * the daily arrays joinable by index and lets a cell print a weekday.
+     */
+    val time: List<Long?>? = null,
     val temperature_2m_max: List<Double?>? = null,
     val temperature_2m_min: List<Double?>? = null,
+    val weather_code: List<Int?>? = null,
     /** Epoch seconds, asked for as `unixtime` (see [WeatherApi.forecast]). */
     val sunrise: List<Long?>? = null,
     /** Epoch seconds, asked for as `unixtime` (see [WeatherApi.forecast]). */
@@ -93,6 +132,9 @@ data class HourlyDto(
     val temperature_2m: List<Double?>? = null,
     val weather_code: List<Int?>? = null,
     val is_day: List<Int?>? = null,
+    /** Hourly-only on Open-Meteo; the repository reads the current hour from these. */
+    val uv_index: List<Double?>? = null,
+    val visibility: List<Double?>? = null,
 )
 
 @kotlinx.serialization.Serializable

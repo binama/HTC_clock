@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,7 +43,6 @@ import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.SettingsRepository
 import com.htcsense.blackgold.data.WeatherRepository
 import com.htcsense.blackgold.data.WidgetTheme
-import com.htcsense.blackgold.design.GoldPalette
 import kotlinx.coroutines.launch
 
 /**
@@ -62,6 +60,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val c = LocalAppColors.current
     var cityQuery by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<City>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
@@ -71,7 +70,7 @@ fun SettingsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(GoldPalette.AMOLED_BLACK))
+            .background(c.background)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -214,7 +213,7 @@ fun SettingsScreen(
             }
         }
         if (searching) {
-            item { Text(stringResource(R.string.pref_city_searching), color = Color(GoldPalette.TEXT_MUTED)) }
+            item { Text(stringResource(R.string.pref_city_searching), color = c.textMuted) }
         }
         items(results) { city ->
             CityRow(city, selected = city.name == settings.city?.name) {
@@ -297,6 +296,7 @@ fun SettingsScreen(
 @Composable
 private fun LockScreenNotice() {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val c = LocalAppColors.current
     val supported = remember {
         // AOSP gained lock screen widgets in Android 16 QPR1, and the trigger UI
         // is OEM-specific, so the version alone is not proof. We only claim
@@ -308,20 +308,20 @@ private fun LockScreenNotice() {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(GoldPalette.BG_LEVEL_2))
-            .border(1.dp, Color(GoldPalette.GOLD_BORDER).copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+            .background(c.surface)
+            .border(1.dp, c.border.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
             .padding(14.dp),
     ) {
         Text(
             if (supported) stringResource(R.string.lock_detected) else stringResource(R.string.lock_not_available),
-            color = Color(GoldPalette.GOLD_LIGHT),
+            color = c.accentLight,
             fontWeight = FontWeight.SemiBold,
         )
         Spacer(Modifier.height(6.dp))
         Text(
             if (supported) stringResource(R.string.lock_detected_full)
             else stringResource(R.string.lock_not_supported),
-            color = Color(GoldPalette.TEXT_SECONDARY),
+            color = c.textSecondary,
             fontSize = 13.sp,
         )
     }
@@ -331,10 +331,11 @@ private fun LockScreenNotice() {
 
 @Composable
 private fun SectionLabel(text: String) {
+    val c = LocalAppColors.current
     Spacer(Modifier.height(16.dp))
-    Text(text, style = MaterialTheme.typography.labelSmall, color = Color(GoldPalette.GOLD_DIM))
+    Text(text, style = MaterialTheme.typography.labelSmall, color = c.accentDim)
     Spacer(Modifier.height(6.dp))
-    Divider(color = Color(GoldPalette.GOLD_BORDER).copy(alpha = 0.35f))
+    Divider(color = c.border.copy(alpha = 0.35f))
 }
 
 @Composable
@@ -344,6 +345,7 @@ private fun ToggleRow(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
+    val c = LocalAppColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -353,20 +355,20 @@ private fun ToggleRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = Color(GoldPalette.TEXT_PRIMARY), fontSize = 15.sp)
+            Text(title, color = c.textPrimary, fontSize = 15.sp)
             if (subtitle != null) {
-                Text(subtitle, color = Color(GoldPalette.TEXT_MUTED), fontSize = 12.sp)
+                Text(subtitle, color = c.textMuted, fontSize = 12.sp)
             }
         }
         Switch(
             checked = checked,
             onCheckedChange = onChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color(GoldPalette.AMOLED_BLACK),
-                checkedTrackColor = Color(GoldPalette.GOLD),
-                uncheckedThumbColor = Color(GoldPalette.TEXT_MUTED),
-                uncheckedTrackColor = Color(GoldPalette.SURFACE_DARK),
-                uncheckedBorderColor = Color(GoldPalette.GOLD_BORDER),
+                checkedThumbColor = c.onAccent,
+                checkedTrackColor = c.accent,
+                uncheckedThumbColor = c.textMuted,
+                uncheckedTrackColor = c.surfaceDark,
+                uncheckedBorderColor = c.border,
             ),
         )
     }
@@ -379,8 +381,9 @@ private fun <T> ChoiceRow(
     selected: T,
     onSelect: (T) -> Unit,
 ) {
+    val c = LocalAppColors.current
     Column(modifier = Modifier.padding(vertical = 10.dp)) {
-        Text(title, color = Color(GoldPalette.TEXT_PRIMARY), fontSize = 15.sp)
+        Text(title, color = c.textPrimary, fontSize = 15.sp)
         Spacer(Modifier.height(8.dp))
         // FlowRow, not Row. Three theme chips are wider than the screen, and a
         // plain Row does not wrap: it gives the last child what is left over,
@@ -402,13 +405,14 @@ private fun SliderRow(
     display: (Float) -> String = { String.format("%.2f", it) },
     onChange: (Float) -> Unit,
 ) {
+    val c = LocalAppColors.current
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(title, color = Color(GoldPalette.TEXT_PRIMARY), fontSize = 15.sp)
-            Text(display(value), color = Color(GoldPalette.GOLD), fontSize = 13.sp)
+            Text(title, color = c.textPrimary, fontSize = 15.sp)
+            Text(display(value), color = c.accent, fontSize = 13.sp)
         }
         Slider(
             value = value,
@@ -421,6 +425,7 @@ private fun SliderRow(
 
 @Composable
 private fun CityRow(city: City, selected: Boolean, onClick: () -> Unit) {
+    val c = LocalAppColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -429,28 +434,29 @@ private fun CityRow(city: City, selected: Boolean, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(city.name, color = Color(GoldPalette.TEXT_PRIMARY), fontSize = 15.sp)
+            Text(city.name, color = c.textPrimary, fontSize = 15.sp)
             Text(
                 listOf(city.admin, city.country).filter { it.isNotBlank() }.joinToString(", "),
-                color = Color(GoldPalette.TEXT_MUTED),
+                color = c.textMuted,
                 fontSize = 12.sp,
             )
         }
         if (selected) {
-            Text("✓", color = Color(GoldPalette.GOLD), fontSize = 16.sp)
+            Text("✓", color = c.accent, fontSize = 16.sp)
         }
     }
 }
 
 @Composable
 fun TextChip(label: String, selected: Boolean = false, onClick: () -> Unit) {
+    val c = LocalAppColors.current
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) Color(GoldPalette.GOLD) else Color(GoldPalette.BG_LEVEL_2))
+            .background(if (selected) c.accent else c.surface)
             .border(
                 1.dp,
-                if (selected) Color(GoldPalette.GOLD) else Color(GoldPalette.GOLD_BORDER),
+                if (selected) c.accent else c.border,
                 RoundedCornerShape(10.dp),
             )
             .clickable(onClick = onClick)
@@ -458,7 +464,7 @@ fun TextChip(label: String, selected: Boolean = false, onClick: () -> Unit) {
     ) {
         Text(
             label,
-            color = if (selected) Color(GoldPalette.AMOLED_BLACK) else Color(GoldPalette.GOLD_LIGHT),
+            color = if (selected) c.onAccent else c.accentLight,
             fontSize = 14.sp,
         )
     }

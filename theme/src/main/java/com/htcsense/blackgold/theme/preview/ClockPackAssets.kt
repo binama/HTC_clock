@@ -10,11 +10,13 @@ import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The three digit sets the frozen widget ships. */
+/** The five digit sets the widget ships; the preview still uses the first three. */
 enum class ClockLook(val key: String) {
     CLASSIC("classic"),
     AMOLED("amoled"),
     LUXURY("luxury"),
+    PLATINUM("platinum"),
+    CARBON("carbon"),
 }
 
 /**

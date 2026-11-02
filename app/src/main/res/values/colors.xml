@@ -37,6 +37,48 @@
     <color name="gold_deep">#FFA07030</color>
     <color name="gold_dim">#FFB78A38</color>
 
+    <!-- Platinum Silver and Carbon Dark, measured from the silver rows of
+         etalon/Роскошный погодный UI в трёх темах.png. The drawables read the
+         theme-specific colours below; ThemeSkin.kt mirrors them for the Compose
+         preview, which cannot colour an XML drawable. -->
+
+    <!-- Silver housing. Same bowl and frame alphas as the gold set; only the
+         temperature of the metal changes, so the alpha slider behaves
+         identically across themes. -->
+    <color name="housing_top_platinum">#FF101216</color>
+    <color name="housing_mid_platinum">#FF08090B</color>
+    <color name="housing_bottom_platinum">#FF0D0F13</color>
+    <color name="housing_top_carbon">#FF0A0A0B</color>
+    <color name="housing_mid_carbon">#FF040404</color>
+    <color name="housing_bottom_carbon">#FF080809</color>
+
+    <!-- Silver flip-card rims, seam and hinge. The face gradients live in
+         flip_card_platinum/carbon.xml; these are the parts the gold card
+         expresses through @color/... too. -->
+    <color name="card_inner_edge_platinum">#FF7E8997</color>
+    <color name="card_lip_top_platinum">#FFE2E7EE</color>
+    <color name="card_lip_bottom_platinum">#FFCBD2DB</color>
+    <color name="card_seam_platinum">#FF050607</color>
+    <color name="card_seam_highlight_platinum">#FFB8C1CC</color>
+    <color name="card_seam_highlight_soft_platinum">#FF6E7681</color>
+    <color name="card_inner_edge_carbon">#FF4E545C</color>
+    <color name="card_lip_top_carbon">#FFB9C0C8</color>
+    <color name="card_lip_bottom_carbon">#FF9CA3AB</color>
+    <color name="card_seam_carbon">#FF020303</color>
+    <color name="card_seam_highlight_carbon">#FF929AA4</color>
+    <color name="card_seam_highlight_soft_carbon">#FF565C63</color>
+
+    <color name="pivot_cap_platinum">#FF2A2E34</color>
+    <color name="pivot_lit_platinum">#FFFFFFFF</color>
+    <color name="pivot_shade_platinum">#FF0D0F12</color>
+    <color name="pivot_band_platinum">#FFB8C0CA</color>
+    <color name="pivot_pin_platinum">#FF040506</color>
+    <color name="pivot_cap_carbon">#FF1E2125</color>
+    <color name="pivot_lit_carbon">#FFF0F3F7</color>
+    <color name="pivot_shade_carbon">#FF08090A</color>
+    <color name="pivot_band_carbon">#FF8D949C</color>
+    <color name="pivot_pin_carbon">#FF030404</color>
+
     <!-- Text -->
     <color name="text_primary">#FFF1ECE1</color>
     <color name="text_secondary">#FFB9B2A5</color>
@@ -111,4 +153,17 @@
          audit text. -->
     <color name="hairline_edge">#FF3E3527</color>
     <color name="hairline_peak">#FF7E6238</color>
+
+    <!-- The same bevel in the two silver themes. The reference sheet keeps the
+         geometry identical and only swaps the metal, so the stops follow the
+         theme's seam highlight instead of the gold. Not measured off the sheet
+         the way the gold values were: at 1dp the seam has no distinct row in a
+         scaled mockup, so these are derived - the edge sits just above the
+         silver housing (~lum 57 vs 8..15) and the peak is the card seam
+         highlight (#B8C1CC) dimmed until it reads as a machined line rather
+         than a scratch. Carbon takes the same recipe with its darker steel. -->
+    <color name="hairline_platinum_edge">#FF343A42</color>
+    <color name="hairline_platinum_peak">#FF98A2AF</color>
+    <color name="hairline_carbon_edge">#FF2A2D31</color>
+    <color name="hairline_carbon_peak">#FF6D747D</color>
 </resources>

@@ -29,6 +29,7 @@ val ICON_GLYPHS: List<IconGlyph> = listOf(
     IconGlyph("Music", R.drawable.ic_music),
     IconGlyph("Notes", R.drawable.ic_notes),
     IconGlyph("Phone", R.drawable.ic_phone),
+    IconGlyph("Files", R.drawable.ic_files),
     IconGlyph("Photos", R.drawable.ic_photos),
     IconGlyph("Play Store", R.drawable.ic_playstore),
     IconGlyph("Settings", R.drawable.ic_settings),

@@ -15,8 +15,8 @@ import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
 import com.htcsense.blackgold.design.ClockAssets
 import com.htcsense.blackgold.design.GoldPalette
+import com.htcsense.blackgold.design.ThemeSkin
 import com.htcsense.blackgold.receiver.TimeTickReceiver
-import com.htcsense.blackgold.receiver.WidgetClickReceiver
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
 
@@ -30,10 +30,10 @@ import com.htcsense.blackgold.weather.WeatherCodeMapper
  */
 object WidgetRenderer {
 
-    const val ACTION_OPEN_CLOCK = "com.htcsense.blackgold.action.OPEN_CLOCK"
+    const val ACTION_OPEN_ALARM = "com.htcsense.blackgold.action.OPEN_ALARM"
     const val ACTION_OPEN_CALENDAR = "com.htcsense.blackgold.action.OPEN_CALENDAR"
     const val ACTION_REFRESH = "com.htcsense.blackgold.action.REFRESH_WEATHER"
-    const val ACTION_OPEN_APP = "com.htcsense.blackgold.action.OPEN_APP"
+    const val ACTION_OPEN_DETAILS = "com.htcsense.blackgold.action.OPEN_DETAILS"
 
     /** Paints every instance with one RemoteViews; gets one shared parity slot. */
     const val BATCH_WIDGET_ID = -1
@@ -85,14 +85,26 @@ object WidgetRenderer {
         val s = state.settings
 
         // Background opacity: RemoteViews has no setAlpha, so swap drawable variants.
-        val bg = when (s.backgroundVariant) {
-            0 -> R.drawable.widget_bg_p0
-            25 -> R.drawable.widget_bg_p25
-            50 -> R.drawable.widget_bg_p50
-            75 -> R.drawable.widget_bg_p75
-            else -> R.drawable.widget_bg_p100
+        // The variant is also where the theme's outer rim comes from: Platinum and
+        // Carbon ship their own p25..p100 housing, all with the gold geometry.
+        views.setImageViewResource(R.id.widget_bg, ThemeSkin.housing(s.theme, s.backgroundVariant))
+
+        // Card face, seam and hinge. The four pivot ids exist in both layouts,
+        // so a theme swap costs seven resource actions and no new view types.
+        val card = ThemeSkin.card(s.theme)
+        views.setInt(R.id.card_hours, "setBackgroundResource", card)
+        views.setInt(R.id.card_minutes, "setBackgroundResource", card)
+        val pivot = ThemeSkin.pivot(s.theme)
+        views.setImageViewResource(R.id.pivot_h_left, pivot)
+        views.setImageViewResource(R.id.pivot_h_right, pivot)
+        views.setImageViewResource(R.id.pivot_m_left, pivot)
+        views.setImageViewResource(R.id.pivot_m_right, pivot)
+
+        // The seam under the card band exists only in the tall layout, so this
+        // action must not be sent to Compact: RemoteViews throws on a missing id.
+        if (state.isLuxury) {
+            views.setInt(R.id.card_hairline, "setBackgroundResource", ThemeSkin.hairline(s.theme))
         }
-        views.setImageViewResource(R.id.widget_bg, bg)
 
         val digits = DateTimeUtils.timeDigits(state.calendar, s.use24Hour)
         // Which metal to draw and how much of it to show, per digit: the bucket
@@ -234,14 +246,22 @@ object WidgetRenderer {
         // Night multiplies its own factor on top of the sliders, so the phase
         // change never writes back to the settings the user chose.
         val goldFactor = s.goldFactor * if (night) WidgetState.NIGHT_GOLD_FACTOR else 1f
-        views.setTextColor(
-            R.id.temp_text,
-            GoldPalette.scaleBrightness(context.getColor(R.color.gold_light), goldFactor),
-        )
-        views.setTextColor(
-            R.id.ampm_text,
-            GoldPalette.scaleBrightness(context.getColor(R.color.gold_light), goldFactor),
-        )
+        val skin = ThemeSkin.palette(s.theme)
+        val accent = GoldPalette.scaleBrightness(skin.accent, goldFactor)
+        views.setTextColor(R.id.temp_text, accent)
+        views.setTextColor(R.id.ampm_text, accent)
+
+        // The rest of the typography follows the theme too. On the silver rows of
+        // the reference the date, values and description are neutral white and
+        // the secondary lines a cool grey; leaving the warm cream of the gold
+        // themes in place made the platinum clock look like a gold widget with
+        // borrowed digits. The ids below all exist in both layouts; the hourly
+        // ids are luxury-only and are coloured in renderHourly instead.
+        intArrayOf(R.id.date_text, R.id.high_text, R.id.low_text, R.id.desc_text)
+            .forEach { views.setTextColor(it, skin.textPrimary) }
+        intArrayOf(R.id.city_text, R.id.sun_text, R.id.battery_text, R.id.alarm_text, R.id.updated_text)
+            .forEach { views.setTextColor(it, skin.textMuted) }
+        views.setInt(R.id.highlow_divider, "setBackgroundColor", skin.divider)
 
         // Night dims the secondary rows as groups rather than text by text: one
         // action per row, and the icons inside those rows follow the same
@@ -338,6 +358,7 @@ object WidgetRenderer {
         if (!show) return
 
         val s = state.settings
+        val skin = ThemeSkin.palette(s.theme)
         val locale = context.resources.configuration.locales[0]
         val slot = intArrayOf(R.id.hour_slot_0, R.id.hour_slot_1, R.id.hour_slot_2, R.id.hour_slot_3, R.id.hour_slot_4)
         val time = intArrayOf(R.id.hour_time_0, R.id.hour_time_1, R.id.hour_time_2, R.id.hour_time_3, R.id.hour_time_4)
@@ -355,6 +376,8 @@ object WidgetRenderer {
                 WeatherCodeMapper.style(point.weatherCode, point.isDay).iconRes,
             )
             views.setTextViewText(temp[i], temperature(context, s, point.temperatureC))
+            views.setTextColor(time[i], skin.textMuted)
+            views.setTextColor(temp[i], skin.textPrimary)
             views.setViewVisibility(slot[i], View.VISIBLE)
         }
     }
@@ -421,13 +444,18 @@ object WidgetRenderer {
     }
 
     private fun attachClicks(context: Context, views: RemoteViews) {
-        val clock = broadcast(context, ACTION_OPEN_CLOCK)
-        views.setOnClickPendingIntent(R.id.card_hours, clock)
-        views.setOnClickPendingIntent(R.id.card_minutes, clock)
+        // Clock and date now open the app's own alarm and calendar screens
+        // (widget-styled), not the system clock/calendar. Each is an activity
+        // PendingIntent; MainActivity routes on the action.
+        val alarm = activityIntent(context, ACTION_OPEN_ALARM)
+        views.setOnClickPendingIntent(R.id.card_hours, alarm)
+        views.setOnClickPendingIntent(R.id.card_minutes, alarm)
 
-        views.setOnClickPendingIntent(R.id.date_group, broadcast(context, ACTION_OPEN_CALENDAR))
-        views.setOnClickPendingIntent(R.id.weather_icon, activityIntent(context))
-        views.setOnClickPendingIntent(R.id.temp_text, activityIntent(context))
+        views.setOnClickPendingIntent(R.id.date_group, activityIntent(context, ACTION_OPEN_CALENDAR))
+        // The weather block opens the details screen (reference §3).
+        val details = activityIntent(context, ACTION_OPEN_DETAILS)
+        views.setOnClickPendingIntent(R.id.weather_icon, details)
+        views.setOnClickPendingIntent(R.id.temp_text, details)
         views.setOnClickPendingIntent(
             R.id.updated_text,
             broadcast(context, ACTION_REFRESH, TimeTickReceiver::class.java),
@@ -437,15 +465,16 @@ object WidgetRenderer {
     /**
      * The refresh PendingIntent must name [TimeTickReceiver] itself.
      *
-     * It used to go to [WidgetClickReceiver], whose `when` has no refresh branch,
-     * so the tap was delivered and thrown away and clock.md:187 «после ручного
-     * обновления» never happened. Declaring the action in the manifest filter of
-     * TimeTickReceiver does not help either: an explicit intent bypasses filters.
+     * It used to go to a shared click receiver whose `when` had no refresh
+     * branch, so the tap was delivered and thrown away and clock.md:187
+     * «после ручного обновления» never happened. Declaring the action in the
+     * manifest filter of TimeTickReceiver does not help either: an explicit
+     * intent bypasses filters, so the target class is what matters.
      */
     private fun broadcast(
         context: Context,
         action: String,
-        target: Class<out BroadcastReceiver> = WidgetClickReceiver::class.java,
+        target: Class<out BroadcastReceiver>,
     ): PendingIntent {
         val intent = Intent(context, target).setAction(action)
         return PendingIntent.getBroadcast(
@@ -456,11 +485,11 @@ object WidgetRenderer {
         )
     }
 
-    private fun activityIntent(context: Context): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).setAction(ACTION_OPEN_APP)
+    private fun activityIntent(context: Context, action: String): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).setAction(action)
         return PendingIntent.getActivity(
             context,
-            ACTION_OPEN_APP.hashCode(),
+            action.hashCode(),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

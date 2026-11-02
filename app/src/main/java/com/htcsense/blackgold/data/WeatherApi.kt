@@ -16,9 +16,11 @@ import retrofit2.http.Query
  * keeps the data path cheap: one request per half hour, not one per minute
  * (spec section 7).
  *
- * `forecast_days=2` is for the hourly array. One day ends at local midnight,
- * so an evening widget would have nothing left to show; two days cost 48 tiny
- * numbers and keep the row alive through the night.
+ * `forecast_days=11` serves the 10-day outlook on the details screen (today +
+ * 10). The hourly arrays come back 11 days long too, but [WeatherRepository]
+ * trims them to the running day, so the extra days cost only wire bytes, not
+ * cache size. One day alone would leave an evening widget with nothing to show
+ * once local midnight cut the hourly row off.
  *
  * `timeformat=unixtime` matters for the sun times: they are epoch seconds, so
  * the app can compare them against `System.currentTimeMillis()` without
@@ -32,11 +34,13 @@ interface WeatherApi {
     suspend fun forecast(
         @Query("latitude") latitude: Double,
         @Query("longitude") longitude: Double,
-        @Query("current") current: String = "temperature_2m,weather_code,is_day",
-        @Query("daily") daily: String = "temperature_2m_max,temperature_2m_min,sunrise,sunset",
-        @Query("hourly") hourly: String = "temperature_2m,weather_code,is_day",
+        @Query("current") current: String =
+            "temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,pressure_msl",
+        @Query("daily") daily: String =
+            "temperature_2m_max,temperature_2m_min,weather_code,sunrise,sunset",
+        @Query("hourly") hourly: String = "temperature_2m,weather_code,is_day,uv_index,visibility",
         @Query("timezone") timezone: String = "auto",
-        @Query("forecast_days") forecastDays: Int = 2,
+        @Query("forecast_days") forecastDays: Int = 11,
         @Query("timeformat") timeFormat: String = "unixtime",
     ): ForecastResponse
 }

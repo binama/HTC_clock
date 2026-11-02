@@ -8,6 +8,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.htcsense.blackgold.data.AlarmRepository
 import com.htcsense.blackgold.data.SettingsRepository
 import com.htcsense.blackgold.data.WeatherRepository
 import com.htcsense.blackgold.util.NetworkModule
@@ -27,6 +28,9 @@ class HTCApp : Application() {
     lateinit var weatherRepository: WeatherRepository
         private set
 
+    lateinit var alarmRepository: AlarmRepository
+        private set
+
     override fun onCreate() {
         super.onCreate()
         graph = this
@@ -37,6 +41,7 @@ class HTCApp : Application() {
             .onFailure { Log.e(TAG, "network init failed; the clock paints from cache", it) }
         settingsRepository = SettingsRepository(this)
         weatherRepository = WeatherRepository(this)
+        alarmRepository = AlarmRepository(this)
         runCatching { scheduleWeatherWorker() }
             .onFailure { Log.w(TAG, "weather worker not scheduled", it) }
     }
