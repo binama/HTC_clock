@@ -161,8 +161,18 @@ class MainActivity : AppCompatActivity() {
 
                     Screen.Calendar -> CalendarScreen(
                         settings = settings,
+                        weather = weather,
+                        eventRepository = app.eventRepository,
                         onBack = { screen = Screen.Main },
                         onOpenSettings = { screen = Screen.Settings },
+                        onNavigate = { tab ->
+                            screen = when (tab) {
+                                RootTab.Home -> Screen.Main
+                                RootTab.Weather -> Screen.Details
+                                RootTab.Alarm -> Screen.Alarm
+                                RootTab.Calendar -> Screen.Calendar
+                            }
+                        },
                     )
 
                     Screen.Alarm -> AlarmScreen(

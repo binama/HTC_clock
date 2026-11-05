@@ -1,5 +1,6 @@
 package com.htcsense.blackgold.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,16 +9,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,148 +30,570 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.htcsense.blackgold.R
+import com.htcsense.blackgold.data.CalendarEvent
+import com.htcsense.blackgold.data.EventRepository
 import com.htcsense.blackgold.data.Settings
+import com.htcsense.blackgold.data.Weather
+import com.htcsense.blackgold.util.DateTimeUtils
+import com.htcsense.blackgold.weather.WeatherCodeMapper
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
+import java.time.Month
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.TextStyle
+import java.util.Calendar
 import java.util.Locale
 
+/** Monday-first, the order the widget's date row already implies. */
+private val WEEK = listOf(
+    DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY,
+    DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY,
+)
+
+/** The selected disc's light, from the mockups' `0 0 14px`. */
+private val SELECTED_GLOW = 14.dp
+
+/** Rows the Upcoming section may take before it stops being a summary. */
+private const val UPCOMING_LIMIT = 4
+
 /**
- * A month-grid calendar in the widget's style (reference §3 language), opened
- * by the widget's date tap in place of the system calendar. It shows the month,
- * highlights today, and lets the user move between months and select a day.
+ * The month calendar, on the Design System Pass layout.
  *
- * Deliberately no events: reading the system calendar needs a runtime
- * permission and a ContentResolver query, and the request was for a calendar
- * that matches the widget, not a clone of the system one.
+ * The approved blocks in order: header, month with its steppers, weekday row,
+ * the month grid, the selected-day card, that day's events, Upcoming, root bar.
+ * The screen scrolls on purpose — a six-row month plus a card plus events does
+ * not fit above the fold on any phone, and the alternative was to shrink the
+ * grid. What the first viewport has to hold is the month, the grid, the
+ * selection and the beginning of the day's entries, so a dot in the grid can be
+ * tied to a line below it without scrolling.
+ *
+ * TODAY and SELECTED are two marks, not one: today is a ring, selection is the
+ * filled control metal. When a day is both, the disc keeps the priority and the
+ * ring moves outside it, so neither fact is lost. The card names only the
+ * selected date, which is the date the grid marks, which is the date the events
+ * belong to — one day, stated three times consistently.
+ *
+ * Events come from [EventRepository]: this app's own day entries. Reading the
+ * system calendar needs a runtime permission and a ContentResolver join this
+ * stage does not take on; the point here is the display model.
  */
 @Composable
 fun CalendarScreen(
     settings: Settings,
+    weather: Weather?,
+    eventRepository: EventRepository,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
+    onNavigate: (RootTab) -> Unit,
 ) {
-    val c = LocalAppColors.current
     val locale = Locale.getDefault()
-    var month by remember { mutableStateOf(YearMonth.now()) }
-    var selected by remember { mutableStateOf(LocalDate.now()) }
     val today = LocalDate.now()
+    val events by eventRepository.events.collectAsState()
+    var month by remember { mutableStateOf(YearMonth.from(today)) }
+    var selected by remember { mutableStateOf(today) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(c.background)
-            .padding(20.dp),
-    ) {
-        AppTopBar(stringResource(R.string.calendar_title), onBack, onOpenSettings)
-        Spacer(Modifier.height(12.dp))
+    /**
+     * Paging months takes the selection along.
+     *
+     * The card under the grid always describes the selected day, so a selection
+     * left behind in another month would print "5 Nov" over a September grid —
+     * the exact disagreement the review rejected. The day number carries across
+     * where the new month has one, and clamps to its last day where it does not.
+     */
+    val goTo: (YearMonth) -> Unit = { target ->
+        month = target
+        selected = target.atDay(selected.dayOfMonth.coerceAtMost(target.lengthOfMonth()))
+    }
 
-        // month stepper
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+    val night = settings.dayNight.isNight(
+        nowMs = Calendar.getInstance().timeInMillis,
+        sunriseAt = weather?.sunriseAt,
+        sunsetAt = weather?.sunsetAt,
+    )
+    val m = remember(settings.theme, night) { materialFor(settings.theme, night) }
+
+    val eventDays = remember(events) { events.map { it.date }.toSet() }
+    val selectedEvents = remember(events, selected) {
+        CalendarEvent.sorted(events.filter { it.date == selected })
+    }
+    val upcoming = remember(events, today) {
+        CalendarEvent.sorted(events.filter { !it.date.isBefore(today) }).take(UPCOMING_LIMIT)
+    }
+
+    Column(modifier = Modifier.fillMaxSize().dsScreen(m)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp),
         ) {
-            TextButton(onClick = { month = month.minusMonths(1) }) {
-                Text("‹", color = c.accent, fontSize = 24.sp)
-            }
-            Text(
-                java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy", locale).format(month.atDay(1))
-                    .replaceFirstChar { it.uppercase(locale) },
-                color = c.textPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
+            DsTopBar(
+                m = m,
+                title = stringResource(R.string.calendar_title),
+                onBack = onBack,
+                onOpenSettings = onOpenSettings,
             )
-            TextButton(onClick = { month = month.plusMonths(1) }) {
-                Text("›", color = c.accent, fontSize = 24.sp)
+
+            MonthHeader(
+                material = m,
+                month = month,
+                locale = locale,
+                onPrevious = { goTo(YearMonth.from(month).minusMonths(1)) },
+                onNext = { goTo(YearMonth.from(month).plusMonths(1)) },
+            )
+
+            MonthPanel(
+                material = m,
+                month = month,
+                today = today,
+                selected = selected,
+                eventDays = eventDays,
+                locale = locale,
+                onSelect = { date ->
+                    selected = date
+                    month = YearMonth.from(date)
+                },
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            SelectedDayCard(
+                material = m,
+                settings = settings,
+                weather = weather,
+                date = selected,
+                today = today,
+                events = selectedEvents,
+                locale = locale,
+            )
+
+            if (upcoming.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                UpcomingPanel(
+                    material = m,
+                    settings = settings,
+                    events = upcoming,
+                    locale = locale,
+                    onSelect = { date ->
+                        selected = date
+                        month = YearMonth.from(date)
+                    },
+                )
             }
+
+            Spacer(Modifier.height(20.dp))
         }
 
-        Spacer(Modifier.height(8.dp))
+        AppBottomBar(selected = RootTab.Calendar, material = m, onSelect = onNavigate)
+    }
+}
 
-        // weekday header, Monday-first to match the widget's European locale
-        val firstDay = DayOfWeek.MONDAY
-        Row(modifier = Modifier.fillMaxWidth()) {
-            for (i in 0..6) {
-                val dow = firstDay.plus(i.toLong())
+/** `‹  NOVEMBER 2026  ›` — the month in the theme's hero metal, not the accent. */
+@Composable
+private fun MonthHeader(
+    material: Material,
+    month: YearMonth,
+    locale: Locale,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MonthChevron(material, glyph = "‹", description = stringResource(R.string.calendar_prev_month), onClick = onPrevious)
+        Text(
+            text = monthTitle(month, locale) + " ${month.year}",
+            style = Ds.title.copy(
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 2.2.sp,
+                brush = material.heroMetal,
+            ),
+            color = material.textPrimary,
+            modifier = Modifier.padding(horizontal = 8.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        MonthChevron(material, glyph = "›", description = stringResource(R.string.calendar_next_month), onClick = onNext)
+    }
+}
+
+@Composable
+private fun MonthChevron(material: Material, glyph: String, description: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .background(material.panel)
+            .semantics { contentDescription = description }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(glyph, color = material.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Weekday row plus the whole month grid, on one elevated panel. */
+@Composable
+private fun MonthPanel(
+    material: Material,
+    month: YearMonth,
+    today: LocalDate,
+    selected: LocalDate,
+    eventDays: Set<LocalDate>,
+    locale: Locale,
+    onSelect: (LocalDate) -> Unit,
+) {
+    val firstOfMonth = month.atDay(1)
+    val leading = (firstOfMonth.dayOfWeek.value - DayOfWeek.MONDAY.value + 7) % 7
+    val rows = (leading + month.lengthOfMonth() + 6) / 7
+
+    Column(modifier = Modifier.fillMaxWidth().dsPrimary(material).padding(vertical = 10.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            WEEK.forEach { day ->
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     Text(
-                        dow.getDisplayName(TextStyle.SHORT, locale),
-                        color = c.textMuted,
-                        fontSize = 12.sp,
+                        text = day.getDisplayName(TextStyle.SHORT, locale),
+                        style = Ds.caption.copy(fontSize = 9.5.sp, letterSpacing = 0.8.sp),
+                        color = material.textCaption,
+                        maxLines = 1,
                     )
                 }
             }
         }
+
         Spacer(Modifier.height(6.dp))
 
-        // grid
-        val firstOfMonth = month.atDay(1)
-        val leading = (firstOfMonth.dayOfWeek.value - firstDay.value + 7) % 7
-        val daysInMonth = month.lengthOfMonth()
-        val cells = leading + daysInMonth
-        val rows = (cells + 6) / 7
-
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (r in 0 until rows) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            repeat(rows) { r ->
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    for (col in 0..6) {
-                        val index = r * 7 + col
-                        val dayNumber = index - leading + 1
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .padding(2.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (dayNumber in 1..daysInMonth) {
-                                val date = month.atDay(dayNumber)
-                                val isToday = date == today
-                                val isSelected = date == selected
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(CircleShape)
-                                        .background(
-                                            when {
-                                                isSelected -> c.accent
-                                                isToday -> c.surface
-                                                else -> c.background
-                                            },
-                                        )
-                                        .border(
-                                            width = if (isToday && !isSelected) 1.dp else 0.dp,
-                                            color = if (isToday && !isSelected) c.border else c.background,
-                                            shape = CircleShape,
-                                        )
-                                        .clickable { selected = date },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        "$dayNumber",
-                                        color = when {
-                                            isSelected -> c.onAccent
-                                            isToday -> c.textPrimary
-                                            else -> c.textSecondary
-                                        },
-                                        fontSize = 15.sp,
-                                        fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        textAlign = TextAlign.Center,
-                                    )
-                                }
-                            }
-                        }
+                    repeat(7) { col ->
+                        val date = firstOfMonth.plusDays((r * 7 + col - leading).toLong())
+                        DayCell(
+                            modifier = Modifier.weight(1f),
+                            material = material,
+                            date = date,
+                            inMonth = YearMonth.from(date) == month,
+                            isToday = date == today,
+                            isSelected = date == selected,
+                            hasEvent = date in eventDays,
+                            onClick = { onSelect(date) },
+                        )
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun DayCell(
+    modifier: Modifier,
+    material: Material,
+    date: LocalDate,
+    inMonth: Boolean,
+    isToday: Boolean,
+    isSelected: Boolean,
+    hasEvent: Boolean,
+    onClick: () -> Unit,
+) {
+    // Fixed, not a minimum: 44 dp holds a 14 sp digit at font scale 1.3 with room
+    // to spare, and heightIn here made fillMaxSize() resolve against an unbounded
+    // max, so the selected disc lost its size and stopped drawing at all.
+    Box(
+        modifier = modifier
+            .height(44.dp)
+            .padding(1.dp)
+            .semantics { contentDescription = date.toString() }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isSelected) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(4.dp)
+                    .shadow(
+                        SELECTED_GLOW, CircleShape, clip = false,
+                        ambientColor = material.glow, spotColor = material.glow,
+                    )
+                    .clip(CircleShape)
+                    .background(material.controlMetal),
+            )
+            if (isToday) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(2.dp)
+                        .border(1.5.dp, material.accent, CircleShape),
+                )
+            }
+        } else if (isToday) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(4.dp)
+                    .border(1.5.dp, material.accent.copy(alpha = 0.75f), CircleShape),
+            )
+        }
+
+        Text(
+            text = "${date.dayOfMonth}",
+            fontSize = 14.sp,
+            fontWeight = if (isSelected || isToday) FontWeight.ExtraBold else FontWeight.SemiBold,
+            color = when {
+                isSelected -> material.onControl
+                isToday -> material.accent
+                inMonth -> material.textSecondary
+                else -> material.textCaption
+            },
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+        )
+
+        if (hasEvent) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 5.dp)
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(if (isSelected) material.onControl else material.accent),
+            )
+        }
+    }
+}
+
+/**
+ * The selected day: its date, its weather where the forecast reaches, and either
+ * its events or the empty state.
+ */
+@Composable
+private fun SelectedDayCard(
+    material: Material,
+    settings: Settings,
+    weather: Weather?,
+    date: LocalDate,
+    today: LocalDate,
+    events: List<CalendarEvent>,
+    locale: Locale,
+) {
+    val day = weather?.daily?.firstOrNull {
+        Instant.ofEpochMilli(it.dateMillis).atZone(ZoneId.systemDefault()).toLocalDate() == date
+    }
+
+    Column(modifier = Modifier.fillMaxWidth().dsPrimary(material).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = (prettyDate(date, locale) + " · " +
+                        stringResource(
+                            if (date == today) R.string.calendar_today else R.string.calendar_selected,
+                        )).uppercase(locale),
+                    style = Ds.caption,
+                    color = material.textCaption,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (day != null) {
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        text = stringResource(WeatherCodeMapper.style(day.weatherCode, isDay = true).descriptionRes),
+                        style = Ds.value,
+                        color = material.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (day != null) {
+                Spacer(Modifier.width(6.dp))
+                Image(
+                    painter = painterResource(WeatherCodeMapper.style(day.weatherCode, isDay = true).iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(width = 52.dp, height = 46.dp),
+                )
+                Text(
+                    text = "${day.maxC.toInt()}°",
+                    style = Ds.hero.copy(
+                        fontSize = 40.sp,
+                        letterSpacing = (-1).sp,
+                        lineHeight = 40.sp,
+                        brush = material.heroMetal,
+                    ),
+                    modifier = Modifier.padding(start = 12.dp),
+                    maxLines = 1,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        if (events.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxWidth().dsSunk(material).padding(vertical = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.calendar_no_events),
+                    style = Ds.secondary,
+                    color = material.textMuted,
+                )
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxWidth().dsSunk(material)) {
+                events.forEachIndexed { index, event ->
+                    EventRow(
+                        material = material,
+                        time = eventTime(event, settings, locale, withDay = false),
+                        title = event.title,
+                        first = index == 0,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The next few entries from today on. Tapping one moves the selection to its day. */
+@Composable
+private fun UpcomingPanel(
+    material: Material,
+    settings: Settings,
+    events: List<CalendarEvent>,
+    locale: Locale,
+    onSelect: (LocalDate) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.calendar_upcoming).uppercase(locale),
+            style = Ds.caption,
+            color = material.textCaption,
+            modifier = Modifier.padding(bottom = 8.dp, start = 4.dp),
+        )
+        Column(modifier = Modifier.fillMaxWidth().dsSunk(material)) {
+            events.forEachIndexed { index, event ->
+                EventRow(
+                    material = material,
+                    time = eventTime(event, settings, locale, withDay = true),
+                    title = event.title,
+                    first = index == 0,
+                    modifier = Modifier.clickable { onSelect(event.date) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * One event: a hairline metal bar, the time in accent, the title under it.
+ *
+ * The divider is drawn on the row rather than between rows so a list of one and
+ * a list of five start and end at the same inset.
+ */
+@Composable
+private fun EventRow(
+    material: Material,
+    time: String,
+    title: String,
+    first: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (first) Modifier
+                else Modifier.drawBehind {
+                    drawLine(material.divider, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx())
+                },
+            )
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(30.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(material.hairline),
+        )
+        Spacer(Modifier.width(11.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = time,
+                style = Ds.secondary.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                color = material.accent,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = title,
+                style = Ds.value.copy(fontSize = 14.sp),
+                color = material.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** `Thu 12 · 14:30` in Upcoming; `14:30` or `All day` inside the day card. */
+@Composable
+private fun eventTime(event: CalendarEvent, settings: Settings, locale: Locale, withDay: Boolean): String {
+    val start = event.startMinutes
+    val clock = if (start == null) {
+        stringResource(R.string.calendar_all_day)
+    } else {
+        DateTimeUtils.timeLine(
+            millis = event.date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() +
+                start * 60_000L,
+            use24Hour = settings.use24Hour,
+            locale = locale,
+        )
+    }
+    return if (withDay) "${event.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)} " +
+        "${event.date.dayOfMonth} · $clock"
+    else clock
+}
+
+/** `Tue, 3 Nov` — every word comes from the locale, never from a literal table. */
+private fun prettyDate(date: LocalDate, locale: Locale): String =
+    "${date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)}, " +
+        "${date.dayOfMonth} ${date.month.getDisplayName(TextStyle.SHORT, locale)}"
+
+/**
+ * The month as a heading, so it reads in the nominative.
+ *
+ * `FULL` is the CLDR *format* form, which Russian and several other languages
+ * give in the genitive: "ноября", correct inside "5 ноября" and wrong standing
+ * alone above a grid. The standalone form is the nominative ("ноябрь"); not every
+ * locale supplies it, so the format form is the fallback rather than a crash.
+ */
+private fun monthTitle(month: YearMonth, locale: Locale): String {
+    val name = runCatching {
+        month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+    }.getOrNull() ?: month.month.getDisplayName(TextStyle.FULL, locale)
+    return name.uppercase(locale)
 }

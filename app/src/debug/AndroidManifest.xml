@@ -10,9 +10,11 @@
   set to 24-hour time, so the AM/PM marker would never be seen otherwise.
 
   The production widget keeps its offline fallback untouched.
+
+  SampleEventsReceiver is the same idea for the calendar screen: it fills the
+  local day-entry store so the event states can be judged on a real device.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
     <application>
         <receiver
             android:name=".debug.SampleWeatherReceiver"
@@ -22,6 +24,14 @@
                 <action android:name="com.htcsense.blackgold.debug.SAMPLE_WEATHER_NIGHT" />
                 <action android:name="com.htcsense.blackgold.debug.SAMPLE_WEATHER_12H" />
                 <action android:name="com.htcsense.blackgold.debug.CLEAR_SAMPLE" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".debug.SampleEventsReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.htcsense.blackgold.debug.SAMPLE_EVENTS" />
+                <action android:name="com.htcsense.blackgold.debug.CLEAR_SAMPLE_EVENTS" />
             </intent-filter>
         </receiver>
     </application>

@@ -9,6 +9,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.htcsense.blackgold.data.AlarmRepository
+import com.htcsense.blackgold.data.EventRepository
 import com.htcsense.blackgold.data.SettingsRepository
 import com.htcsense.blackgold.data.WeatherRepository
 import com.htcsense.blackgold.util.NetworkModule
@@ -31,6 +32,9 @@ class HTCApp : Application() {
     lateinit var alarmRepository: AlarmRepository
         private set
 
+    lateinit var eventRepository: EventRepository
+        private set
+
     override fun onCreate() {
         super.onCreate()
         graph = this
@@ -42,6 +46,7 @@ class HTCApp : Application() {
         settingsRepository = SettingsRepository(this)
         weatherRepository = WeatherRepository(this)
         alarmRepository = AlarmRepository(this)
+        eventRepository = EventRepository(this)
         runCatching { scheduleWeatherWorker() }
             .onFailure { Log.w(TAG, "weather worker not scheduled", it) }
     }

@@ -80,6 +80,13 @@
     <string name="alarm_notification_permission">Allow notifications so alarms can ring over the lock screen.</string>
     <string name="alarm_allow">Allow</string>
     <string name="calendar_title">Calendar</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_selected">Selected</string>
+    <string name="calendar_no_events">No events</string>
+    <string name="calendar_upcoming">Upcoming</string>
+    <string name="calendar_all_day">All day</string>
+    <string name="calendar_prev_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
     <string name="detail_no_data">No data</string>
     <string name="unit_percent">%1$d%%</string>
     <string name="unit_kmh">%1$s km/h</string>

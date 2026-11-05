@@ -67,6 +67,13 @@
     <string name="alarm_notification_permission">Разрешите уведомления, чтобы будильник звонил поверх экрана блокировки.</string>
     <string name="alarm_allow">Разрешить</string>
     <string name="calendar_title">Календарь</string>
+    <string name="calendar_today">Сегодня</string>
+    <string name="calendar_selected">Выбрано</string>
+    <string name="calendar_no_events">Нет событий</string>
+    <string name="calendar_upcoming">Ближайшие</string>
+    <string name="calendar_all_day">Весь день</string>
+    <string name="calendar_prev_month">Предыдущий месяц</string>
+    <string name="calendar_next_month">Следующий месяц</string>
     <string name="detail_no_data">Нет данных</string>
     <string name="unit_percent">%1$d%%</string>
     <string name="unit_kmh">%1$s км/ч</string>
