@@ -3,30 +3,32 @@ package com.htcsense.blackgold.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Divider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
-import com.htcsense.blackgold.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,9 +36,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.htcsense.blackgold.R
 import com.htcsense.blackgold.data.City
 import com.htcsense.blackgold.data.DayNightMode
 import com.htcsense.blackgold.data.Settings
@@ -44,10 +65,22 @@ import com.htcsense.blackgold.data.SettingsRepository
 import com.htcsense.blackgold.data.WeatherRepository
 import com.htcsense.blackgold.data.WidgetTheme
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+import java.util.Locale
 
 /**
- * Settings (spec section 10). Every change is written to DataStore immediately
- * and the widgets are repainted, so nothing here needs an "apply" button.
+ * Settings, on the Design System Pass layout.
+ *
+ * The approved mockup moved three things: the three primary themes became
+ * swatches that paint with their own metal, the legacy themes left the main
+ * choice for a labelled extra row, and everything else became rows on one panel
+ * - value at the right, a chevron where the row opens something, a segmented
+ * control or a switch where it does not.
+ *
+ * What the settings *do* is unchanged: every row calls the same repository
+ * method and the same repaint the old screen did. The screen carries no bottom
+ * navigation, because it is reached through the gear - a root bar under it
+ * would light a tab and claim the user is somewhere else.
  */
 @Composable
 fun SettingsScreen(
@@ -60,412 +93,880 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val c = LocalAppColors.current
-    var cityQuery by remember { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<City>>(emptyList()) }
-    var searching by remember { mutableStateOf(false) }
+    // The screen paints in the *stored* mode, not in the sun's answer: what is
+    // picked here is what has to be seen here to be judged.
+    val night = settings.dayNight == DayNightMode.NIGHT
+    val m = remember(settings.theme, night) { materialFor(settings.theme, night) }
+
+    var pick by remember { mutableStateOf<Pick?>(null) }
+    var cityOpen by remember { mutableStateOf(false) }
 
     fun repaint() = scope.launch { onSettingsApplied() }
+    fun setTheme(theme: WidgetTheme) = scope.launch { repository.setTheme(theme); repaint() }
 
-    LazyColumn(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(c.background)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .dsScreen(m)
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp),
     ) {
-        item {
-            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(16.dp))
+        DsTopBar(m = m, title = stringResource(R.string.settings_title), onBack = onBack)
+
+        Spacer(Modifier.height(10.dp))
+
+        // ------------------------------- theme -------------------------------
+        SectionHead(
+            m = m,
+            label = stringResource(R.string.settings_section_theme),
+            note = stringResource(R.string.settings_theme_primary_count),
+        )
+        Spacer(Modifier.height(8.dp))
+        ThemeSwatches(
+            ui = m,
+            night = night,
+            selected = settings.theme,
+            onSelect = { setTheme(it) },
+        )
+
+        Spacer(Modifier.height(14.dp))
+        SectionHead(
+            m = m,
+            label = stringResource(R.string.settings_theme_extra),
+            note = stringResource(R.string.settings_theme_legacy),
+            muted = true,
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LEGACY.forEach { theme ->
+                Pill(
+                    material = m,
+                    text = stringResource(theme.labelRes),
+                    selected = theme == settings.theme,
+                    onClick = { scope.launch { repository.setTheme(theme); repaint() } },
+                )
+            }
         }
 
-        // ---------------- language ----------------
-        // Kept first: changing it recreates the activity and repaints the widget.
-        item { SectionLabel(stringResource(R.string.settings_section_language)) }
-        item {
-            ChoiceRow(
-                title = stringResource(R.string.pref_language),
-                options = listOf(
-                    stringResource(R.string.pref_language_system) to "",
-                    "English" to "en",
-                    "Русский" to "ru",
-                ),
-                selected = settings.languageTag,
-            ) { onLanguageChanged(it) }
-        }
-        item {
-            Text(
-                stringResource(R.string.pref_language_summary),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Spacer(Modifier.height(18.dp))
 
-        // ---------------- time & units ----------------
-        item { SectionLabel(stringResource(R.string.settings_section_display)) }
-        item {
-            ChoiceRow(
-                title = stringResource(R.string.pref_time_format),
-                options = listOf(stringResource(R.string.pref_time_24) to true, stringResource(R.string.pref_time_12) to false),
-                selected = settings.use24Hour,
-            ) { scope.launch { repository.set24Hour(it); repaint() } }
-        }
-        item {
-            ChoiceRow(
-                title = stringResource(R.string.pref_units),
-                options = listOf("°C" to false, "°F" to true),
-                selected = settings.useFahrenheit,
-            ) { scope.launch { repository.setFahrenheit(it); repaint() } }
-        }
-
-        // ---------------- theme ----------------
-        item { SectionLabel(stringResource(R.string.settings_section_style)) }
-        item {
-            ChoiceRow(
-                title = stringResource(R.string.pref_theme),
-                options = WidgetTheme.entries.map { stringResource(it.labelRes) to it },
-                selected = settings.theme,
-            ) { scope.launch { repository.setTheme(it); repaint() } }
-        }
-        item {
-            ChoiceRow(
-                title = stringResource(R.string.pref_day_night),
+        // ------------------------------- rows -------------------------------
+        Panel(m) {
+            SegmentedRow(
+                material = m,
+                label = stringResource(R.string.pref_day_night),
                 options = DayNightMode.entries.map { stringResource(it.labelRes) to it },
                 selected = settings.dayNight,
-            ) { scope.launch { repository.setDayNight(it); repaint() } }
-        }
-        item {
-            Text(
-                stringResource(R.string.pref_day_night_summary),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                onSelect = { scope.launch { repository.setDayNight(it); repaint() } },
+            )
+            ValueRow(
+                material = m,
+                label = stringResource(R.string.pref_language),
+                value = languageLabel(settings.languageTag),
+            ) { pick = Pick.Language }
+            ValueRow(
+                material = m,
+                label = stringResource(R.string.pref_time_format),
+                value = stringResource(
+                    if (settings.use24Hour) R.string.pref_time_24 else R.string.pref_time_12,
+                ),
+            ) { pick = Pick.TimeFormat }
+            ValueRow(
+                material = m,
+                label = stringResource(R.string.pref_units),
+                value = if (settings.useFahrenheit) "°F" else "°C",
+            ) { pick = Pick.Units }
+            ValueRow(
+                material = m,
+                label = stringResource(R.string.settings_row_city),
+                value = settings.city?.shortName ?: stringResource(R.string.main_city_not_set),
+            ) { cityOpen = true }
+            ValueRow(
+                material = m,
+                label = stringResource(R.string.pref_provider),
+                value = stringResource(R.string.pref_provider_open_meteo),
+                clickable = false,
+            )
+            ValueRow(
+                material = m,
+                label = stringResource(R.string.pref_update_interval),
+                value = stringResource(
+                    R.string.unit_minutes,
+                    (WeatherRepository.DEFAULT_INTERVAL_MS / 60_000L).toInt(),
+                ),
+                clickable = false,
+                last = true,
             )
         }
-        item {
-            ToggleRow(
-                title = stringResource(R.string.pref_flip_animation),
-                subtitle = stringResource(R.string.pref_flip_animation_summary),
+
+        Spacer(Modifier.height(14.dp))
+
+        // ----------------------------- clock look -----------------------------
+        SectionHead(m = m, label = stringResource(R.string.settings_section_clock_look))
+        Spacer(Modifier.height(8.dp))
+        Panel(m) {
+            SwitchRow(
+                material = m,
+                label = stringResource(R.string.pref_flip_animation),
+                hint = stringResource(R.string.pref_flip_animation_summary),
                 checked = settings.flipAnimation,
-            ) { scope.launch { repository.setFlipAnimation(it); repaint() } }
-        }
-        item {
+                onChange = { scope.launch { repository.setFlipAnimation(it); repaint() } },
+            )
             SliderRow(
-                title = stringResource(R.string.pref_gold_intensity),
+                material = m,
+                label = stringResource(R.string.pref_gold_intensity),
                 value = settings.goldIntensity,
                 range = 0.5f..1.5f,
-            ) { scope.launch { repository.setGoldIntensity(it); repaint() } }
-        }
-        item {
+                display = { "${(it * 100).roundToInt()}%" },
+                onChange = { scope.launch { repository.setGoldIntensity(it); repaint() } },
+            )
             SliderRow(
-                title = stringResource(R.string.pref_brightness),
+                material = m,
+                label = stringResource(R.string.pref_brightness),
                 value = settings.brightness,
                 range = 0.4f..1.4f,
-            ) { scope.launch { repository.setBrightness(it); repaint() } }
-        }
-        item {
+                display = { "${(it * 100).roundToInt()}%" },
+                onChange = { scope.launch { repository.setBrightness(it); repaint() } },
+            )
             SliderRow(
-                title = stringResource(R.string.pref_background_alpha),
+                material = m,
+                label = stringResource(R.string.pref_background_alpha),
                 value = settings.backgroundAlphaPct.toFloat(),
                 range = 0f..100f,
                 steps = 3,
                 display = { "${it.toInt()}%" },
-            ) { scope.launch { repository.setBackgroundAlpha(it.toInt()); repaint() } }
-        }
-
-        // ---------------- city ----------------
-        item { SectionLabel(stringResource(R.string.main_label_city)) }
-        item {
-            ToggleRow(
-                title = stringResource(R.string.pref_auto_location),
-                subtitle = stringResource(R.string.pref_auto_location_desc),
-                checked = settings.useAutoLocation,
-            ) { onAutoLocationChanged(it) }
-        }
-        item {
-            OutlinedTextField(
-                value = cityQuery,
-                onValueChange = { cityQuery = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.pref_city_search)) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                onChange = { scope.launch { repository.setBackgroundAlpha(it.toInt()); repaint() } },
+                last = true,
             )
         }
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+
+        Spacer(Modifier.height(14.dp))
+
+        // ---------------------------- what to show ----------------------------
+        SectionHead(m = m, label = stringResource(R.string.settings_section_what_to_show))
+        Spacer(Modifier.height(8.dp))
+        Panel(m) {
+            SHOW_FLAGS.forEachIndexed { index, key ->
+                SwitchRow(
+                    material = m,
+                    label = stringResource(key.labelRes),
+                    checked = key.get(settings),
+                    last = index == SHOW_FLAGS.lastIndex,
+                    onChange = { value ->
+                        scope.launch { key.set(repository, value); repaint() }
+                    },
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        // ----------------------------- lock screen -----------------------------
+        SectionHead(m = m, label = stringResource(R.string.settings_section_lock_screen))
+        Spacer(Modifier.height(8.dp))
+        LockNotice(material = m)
+
+        Spacer(Modifier.height(28.dp))
+    }
+
+    when (pick) {
+        Pick.Language -> PickerDialog(
+            material = m,
+            title = stringResource(R.string.pref_language),
+            summary = stringResource(R.string.pref_language_summary),
+            options = listOf(
+                stringResource(R.string.pref_language_system) to "",
+                "English" to "en",
+                "Русский" to "ru",
+            ),
+            selected = settings.languageTag,
+            onDismiss = { pick = null },
+            onSelect = { pick = null; onLanguageChanged(it) },
+        )
+
+        Pick.TimeFormat -> PickerDialog(
+            material = m,
+            title = stringResource(R.string.pref_time_format),
+            summary = null,
+            options = listOf(
+                stringResource(R.string.pref_time_24) to true,
+                stringResource(R.string.pref_time_12) to false,
+            ),
+            selected = settings.use24Hour,
+            onDismiss = { pick = null },
+            onSelect = {
+                pick = null
+                scope.launch { repository.set24Hour(it); repaint() }
+            },
+        )
+
+        Pick.Units -> PickerDialog(
+            material = m,
+            title = stringResource(R.string.pref_units),
+            summary = null,
+            options = listOf("°C" to false, "°F" to true),
+            selected = settings.useFahrenheit,
+            onDismiss = { pick = null },
+            onSelect = { pick = null; scope.launch { repository.setFahrenheit(it); repaint() } },
+        )
+
+        null -> Unit
+    }
+
+    if (cityOpen) {
+        CityDialog(
+            material = m,
+            settings = settings,
+            repository = repository,
+            weatherRepository = weatherRepository,
+            onAutoLocationChanged = onAutoLocationChanged,
+            onApplied = { repaint() },
+            onDismiss = { cityOpen = false },
+        )
+    }
+}
+
+private enum class Pick { Language, TimeFormat, Units }
+
+/** The two themes the review moved out of the primary choice, not deleted. */
+private val LEGACY = listOf(WidgetTheme.CLASSIC, WidgetTheme.AMOLED)
+
+/**
+ * The eight visibility flags as data.
+ *
+ * Eight near-identical call sites in the body of the screen is how the old
+ * version read; one table of (label, getter, setter) keeps the rows honest about
+ * which setting each switch owns.
+ */
+private class ShowFlag(
+    val labelRes: Int,
+    val get: (Settings) -> Boolean,
+    val set: suspend (SettingsRepository, Boolean) -> Unit,
+)
+
+private val SHOW_FLAGS = listOf(
+    ShowFlag(R.string.pref_show_date, { it.showDate }, { r, v -> r.setShowDate(v) }),
+    ShowFlag(R.string.pref_show_city, { it.showCity }, { r, v -> r.setShowCity(v) }),
+    ShowFlag(R.string.pref_show_high_low, { it.showHighLow }, { r, v -> r.setShowHighLow(v) }),
+    ShowFlag(R.string.pref_show_weather_desc, { it.showWeatherDesc }, { r, v -> r.setShowWeatherDesc(v) }),
+    ShowFlag(R.string.pref_show_sun, { it.showSunTimes }, { r, v -> r.setShowSunTimes(v) }),
+    ShowFlag(R.string.pref_show_hourly, { it.showHourlyForecast }, { r, v -> r.setShowHourlyForecast(v) }),
+    ShowFlag(R.string.pref_show_battery, { it.showBattery }, { r, v -> r.setShowBattery(v) }),
+    ShowFlag(R.string.pref_show_alarm, { it.showNextAlarm }, { r, v -> r.setShowNextAlarm(v) }),
+)
+
+@Composable
+private fun Panel(m: Material, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth().dsPrimary(m).padding(vertical = 2.dp), content = content)
+}
+
+/** `THEME` at the left, `3 PRIMARY` in accent at the right. */
+@Composable
+private fun SectionHead(m: Material, label: String, note: String? = null, muted: Boolean = false) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = label, style = Ds.caption, color = m.textCaption)
+        if (note != null) {
+            Text(text = note, style = Ds.caption, color = if (muted) m.textMuted else m.accent)
+        }
+    }
+}
+
+/**
+ * The three primary themes as material samples.
+ *
+ * Each swatch paints its digits in its own metal, not in the metal of the theme
+ * currently on screen: a Platinum sample drawn in Carbon graphite proves nothing
+ * about Platinum. The card around it stays in the interface's own panel, so the
+ * row reads as three choices rather than as three competing screens.
+ */
+@Composable
+private fun ThemeSwatches(
+    ui: Material,
+    night: Boolean,
+    selected: WidgetTheme,
+    onSelect: (WidgetTheme) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PRIMARY.forEach { theme ->
+            val own = materialFor(theme, night)
+            val isSelected = theme == selected
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (isSelected) {
+                            Modifier
+                                .shadow(
+                                    ui.glowRadius / 3f, Ds.radiusSunk, clip = false,
+                                    ambientColor = ui.glow, spotColor = ui.glow,
+                                )
+                                .background(ui.panelLift, Ds.radiusSunk)
+                                .border(1.dp, ui.hairline, Ds.radiusSunk)
+                        } else {
+                            Modifier
+                                .background(Brush.verticalGradient(listOf(ui.panelLift, ui.panel)), Ds.radiusSunk)
+                                .border(1.dp, ui.divider, Ds.radiusSunk)
+                        },
+                    )
+                    .clickable { onSelect(theme) }
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                TextChip(stringResource(R.string.pref_city_search_action)) {
-                    scope.launch {
-                        searching = true
-                        results = if (cityQuery.isBlank()) emptyList()
-                        else weatherRepository.searchCity(cityQuery)
-                        searching = false
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(ui.panelSunk),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "12",
+                        style = TextStyle(
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            brush = own.heroMetal,
+                        ),
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(theme.labelRes),
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.4.sp,
+                    color = if (isSelected) ui.textPrimary else ui.textSecondary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                )
+            }
+        }
+    }
+}
+
+private val PRIMARY = listOf(WidgetTheme.LUXURY, WidgetTheme.PLATINUM, WidgetTheme.CARBON)
+
+@Composable
+private fun Pill(material: Material, text: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .then(
+                if (selected) Modifier.dsControl(material, CircleShape)
+                else Modifier.dsSunk(material, CircleShape),
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+    ) {
+        Text(
+            text = text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (selected) material.onControl else material.textMuted,
+            maxLines = 1,
+        )
+    }
+}
+
+/** Label at the left, control at the right, hairline under every row but the last. */
+@Composable
+private fun RowShell(
+    material: Material,
+    label: String,
+    last: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (last) Modifier
+                else Modifier.drawBehind {
+                    drawLine(
+                        material.divider,
+                        Offset(0f, size.height),
+                        Offset(size.width, size.height),
+                        1.dp.toPx(),
+                    )
+                },
+            )
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = label,
+            style = Ds.value.copy(fontWeight = FontWeight.Medium),
+            color = material.textPrimary,
+            modifier = Modifier.weight(1f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        content()
+    }
+}
+
+@Composable
+private fun ValueRow(
+    material: Material,
+    label: String,
+    value: String,
+    clickable: Boolean = true,
+    last: Boolean = false,
+    onClick: () -> Unit = {},
+) {
+    RowShell(
+        material = material,
+        label = label,
+        last = last,
+        modifier = if (clickable) Modifier.clickable(onClick = onClick) else Modifier,
+    ) {
+        Text(
+            text = value,
+            style = Ds.value.copy(fontWeight = FontWeight.SemiBold),
+            color = if (clickable) material.textSecondary else material.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width(170.dp),
+            textAlign = TextAlign.End,
+        )
+        if (clickable) Text("›", color = material.textCaption, fontSize = 15.sp)
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    material: Material,
+    label: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    hint: String? = null,
+    last: Boolean = false,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        RowShell(
+            material = material,
+            label = label,
+            last = hint == null && last,
+            modifier = Modifier.clickable { onChange(!checked) },
+        ) {
+            DsSwitch(m = material, checked = checked, onCheckedChange = onChange)
+        }
+        if (hint != null) {
+            Text(
+                text = hint,
+                style = Ds.secondary,
+                color = material.textMuted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            )
+        }
+    }
+}
+
+/** Day / Night / Auto as one control, not three rows that compete. */
+@Composable
+private fun <T> SegmentedRow(
+    material: Material,
+    label: String,
+    options: List<Pair<String, T>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) {
+    RowShell(material = material, label = label, last = false) {
+        Row(
+            modifier = Modifier
+                .width(170.dp)
+                .clip(CircleShape)
+                .background(material.panelSunk)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            options.forEach { (text, value) ->
+                val isOn = value == selected
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(if (isOn) Modifier.dsControl(material, CircleShape) else Modifier)
+                        .clip(CircleShape)
+                        .clickable { onSelect(value) }
+                        .padding(vertical = 7.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = text,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isOn) material.onControl else material.textMuted,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The theme's own slider.
+ *
+ * Material3's Slider paints its active track from `colorScheme.primary`, the
+ * bright accent - the same failure the review caught on Carbon switches. Here
+ * the track is the sunk layer, the filled part is control metal and the knob is
+ * the ink that sits on metal, so a Carbon slider stays gunmetal.
+ */
+@Composable
+private fun SliderRow(
+    material: Material,
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    display: (Float) -> String,
+    onChange: (Float) -> Unit,
+    steps: Int = 0,
+    last: Boolean = false,
+) {
+    var trackPx by remember { mutableFloatStateOf(1f) }
+    val fraction = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+
+    fun toValue(x: Float): Float {
+        val raw = range.start + (x / trackPx).coerceIn(0f, 1f) * (range.endInclusive - range.start)
+        return if (steps > 0) snap(raw, range, steps) else raw
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        RowShell(material = material, label = label, last = false) {
+            Text(
+                text = display(value),
+                style = Ds.value.copy(fontWeight = FontWeight.SemiBold),
+                color = material.textSecondary,
+                maxLines = 1,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .height(28.dp)
+                .onSizeChanged { trackPx = it.width.toFloat().coerceAtLeast(1f) }
+                .semantics {
+                    progressBarRangeInfo = ProgressBarRangeInfo(value, range, steps)
+                }
+                .pointerInput(range, steps, trackPx) {
+                    detectTapGestures { offset -> onChange(toValue(offset.x)) }
+                }
+                .pointerInput(range, steps, trackPx) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { onChange(toValue(it.x)) },
+                        onHorizontalDrag = { change, _ -> change.consume(); onChange(toValue(change.position.x)) },
+                    )
+                },
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(CircleShape)
+                    .background(material.panelSunk),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .fillMaxWidth(fraction)
+                    .height(6.dp)
+                    .clip(CircleShape)
+                    .background(material.controlMetal),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .offset { IntOffset((fraction * (trackPx - 20.dp.toPx())).roundToInt(), 0) }
+                    .size(20.dp)
+                    .shadow(2.dp, CircleShape, clip = false)
+                    .clip(CircleShape)
+                    .background(material.onControl),
+            )
+        }
+    }
+}
+
+/** Snap a continuous value onto one of `steps + 1` positions. */
+private fun snap(value: Float, range: ClosedFloatingPointRange<Float>, steps: Int): Float {
+    val stepSize = (range.endInclusive - range.start) / (steps + 1)
+    val index = ((value - range.start) / stepSize).roundToInt().coerceIn(0, steps + 1)
+    return range.start + index * stepSize
+}
+
+@Composable
+private fun <T> PickerDialog(
+    material: Material,
+    title: String,
+    summary: String?,
+    options: List<Pair<String, T>>,
+    selected: T,
+    onDismiss: () -> Unit,
+    onSelect: (T) -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .dsPrimary(material)
+                .padding(vertical = 8.dp),
+        ) {
+            Text(
+                text = title,
+                style = Ds.caption,
+                color = material.textCaption,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+            if (summary != null) {
+                Text(
+                    text = summary,
+                    style = Ds.secondary,
+                    color = material.textMuted,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                )
+            }
+            options.forEach { (label, value) ->
+                val isOn = value == selected
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onSelect(value) }
+                        .padding(horizontal = 16.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(16.dp)
+                            .clip(CircleShape)
+                            .border(1.5.dp, if (isOn) material.accent else material.divider, CircleShape)
+                            .then(
+                                if (isOn) Modifier.padding(3.5.dp).background(material.accent, CircleShape)
+                                else Modifier,
+                            ),
+                    )
+                    Text(
+                        text = label,
+                        style = Ds.value,
+                        color = if (isOn) material.textPrimary else material.textSecondary,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * City choice in a dialog: the search used to sit inline in the middle of the
+ * settings list, where it was the tallest thing on the screen and pushed eight
+ * other settings below it.
+ */
+@Composable
+private fun CityDialog(
+    material: Material,
+    settings: Settings,
+    repository: SettingsRepository,
+    weatherRepository: WeatherRepository,
+    onAutoLocationChanged: (Boolean) -> Unit,
+    onApplied: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<City>>(emptyList()) }
+    var searched by remember { mutableStateOf(false) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .dsPrimary(material)
+                .padding(vertical = 8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_row_city),
+                style = Ds.caption,
+                color = material.textCaption,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+            SwitchRow(
+                material = material,
+                label = stringResource(R.string.pref_auto_location),
+                hint = stringResource(R.string.pref_auto_location_desc),
+                checked = settings.useAutoLocation,
+                onChange = onAutoLocationChanged,
+            )
+            Text(
+                text = settings.city?.let { "${it.name}, ${it.country}" }
+                    ?: stringResource(R.string.main_city_not_set),
+                style = Ds.secondary,
+                color = material.textMuted,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .dsSunk(material)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+            ) {
+                BasicTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    textStyle = TextStyle(fontSize = 16.sp, color = material.textPrimary),
+                    cursorBrush = SolidColor(material.accent),
+                    decorationBox = { field ->
+                        if (query.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.pref_city_search),
+                                style = TextStyle(fontSize = 16.sp, color = material.textMuted),
+                            )
+                        }
+                        field()
+                    },
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Pill(
+                    material = material,
+                    text = stringResource(R.string.pref_city_search_action),
+                    selected = true,
+                    onClick = {
+                        scope.launch {
+                            searched = true
+                            results = if (query.isBlank()) emptyList()
+                            else weatherRepository.searchCity(query)
+                        }
+                    },
+                )
+                if (results.isNotEmpty()) {
+                    Pill(
+                        material = material,
+                        text = stringResource(R.string.pref_city_clear),
+                        selected = false,
+                        onClick = { results = emptyList() },
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // A ceiling, not a fixed height: before a search runs this
+                    // column is empty, and an empty 260dp box inside a dialog is
+                    // the same dead panel the review rejected on the calendar.
+                    .heightIn(max = 260.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+            ) {
+                when {
+                    !searched -> Unit
+                    results.isEmpty() -> Text(
+                        text = stringResource(R.string.pref_city_none),
+                        style = Ds.secondary,
+                        color = material.textMuted,
+                        modifier = Modifier.padding(vertical = 10.dp),
+                    )
+
+                    else -> results.forEach { city ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    scope.launch {
+                                        repository.setCity(city)
+                                        onApplied()
+                                        onDismiss()
+                                    }
+                                }
+                                .padding(vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = city.name,
+                                    style = Ds.value,
+                                    color = material.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = listOf(city.admin, city.country).filter { it.isNotBlank() }.joinToString(", "),
+                                    style = Ds.secondary,
+                                    color = material.textMuted,
+                                    maxLines = 1,
+                                )
+                            }
+                            Text(
+                                text = "${city.latitude}, ${city.longitude}",
+                                style = Ds.secondary,
+                                color = material.textCaption,
+                            )
+                        }
                     }
                 }
-                settings.city?.let { city ->
-                    TextChip(stringResource(R.string.pref_city_clear)) {
-                        results = emptyList()
-                        scope.launch { repaint() }
-                    }
-                }
             }
         }
-        if (searching) {
-            item { Text(stringResource(R.string.pref_city_searching), color = c.textMuted) }
-        }
-        items(results) { city ->
-            CityRow(city, selected = city.name == settings.city?.name) {
-                scope.launch {
-                    repository.setCity(city)
-                    cityQuery = ""
-                    results = emptyList()
-                    repaint()
-                }
-            }
-        }
-
-        // ---------------- visibility ----------------
-        item { SectionLabel(stringResource(R.string.settings_section_what_to_show)) }
-        item {
-            ToggleRow(stringResource(R.string.pref_show_date), null, settings.showDate) {
-                scope.launch { repository.setShowDate(it); repaint() }
-            }
-        }
-        item {
-            ToggleRow(stringResource(R.string.pref_show_city), null, settings.showCity) {
-                scope.launch { repository.setShowCity(it); repaint() }
-            }
-        }
-        item {
-            ToggleRow(stringResource(R.string.pref_show_high_low), null, settings.showHighLow) {
-                scope.launch { repository.setShowHighLow(it); repaint() }
-            }
-        }
-        item {
-            ToggleRow(stringResource(R.string.pref_show_weather_desc), null, settings.showWeatherDesc) {
-                scope.launch { repository.setShowWeatherDesc(it); repaint() }
-            }
-        }
-        item {
-            ToggleRow(
-                title = stringResource(R.string.pref_show_sun),
-                subtitle = stringResource(R.string.pref_show_sun_summary),
-                checked = settings.showSunTimes,
-            ) { scope.launch { repository.setShowSunTimes(it); repaint() } }
-        }
-        item {
-            ToggleRow(
-                title = stringResource(R.string.pref_show_hourly),
-                subtitle = stringResource(R.string.pref_show_hourly_summary),
-                checked = settings.showHourlyForecast,
-            ) { scope.launch { repository.setShowHourlyForecast(it); repaint() } }
-        }
-        item {
-            ToggleRow(
-                title = stringResource(R.string.pref_show_battery),
-                subtitle = stringResource(R.string.pref_show_battery_summary),
-                checked = settings.showBattery,
-            ) { scope.launch { repository.setShowBattery(it); repaint() } }
-        }
-        item {
-            ToggleRow(
-                title = stringResource(R.string.pref_show_alarm),
-                subtitle = stringResource(R.string.pref_show_alarm_summary),
-                checked = settings.showNextAlarm,
-            ) { scope.launch { repository.setShowNextAlarm(it); repaint() } }
-        }
-
-        // ---------------- lock screen ----------------
-        item { SectionLabel(stringResource(R.string.settings_section_lock_screen)) }
-        item { LockScreenNotice() }
-
-        item { Spacer(Modifier.height(24.dp)) }
-        item { TextChip(stringResource(R.string.lock_check)) { onBack() } }
     }
 }
 
 /**
  * Lock screen status (spec sections 20 and 34).
  *
- * We never fake a keyguard. This panel states plainly whether the platform
- * supports third-party lock screen widgets and, if not, says so instead of
- * pretending.
+ * Never a faked keyguard: the panel says whether the platform reports a
+ * lock-screen-capable host and, if it does not, says that instead.
  */
 @Composable
-private fun LockScreenNotice() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val c = LocalAppColors.current
-    val supported = remember {
-        // AOSP gained lock screen widgets in Android 16 QPR1, and the trigger UI
-        // is OEM-specific, so the version alone is not proof. We only claim
-        // support when the platform actually reports a keyguard-capable host.
-        com.htcsense.blackgold.ui.LockScreenSupport.probe(context)
-    }
-
+private fun LockNotice(material: Material) {
+    val context = LocalContext.current
+    val supported = remember { LockScreenSupport.probe(context) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(c.surface)
-            .border(1.dp, c.border.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-            .padding(14.dp),
+            .dsSunk(material)
+            .padding(16.dp),
     ) {
         Text(
-            if (supported) stringResource(R.string.lock_detected) else stringResource(R.string.lock_not_available),
-            color = c.accentLight,
-            fontWeight = FontWeight.SemiBold,
+            text = stringResource(
+                if (supported) R.string.lock_detected else R.string.lock_not_available,
+            ),
+            style = Ds.value,
+            color = material.accent,
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            if (supported) stringResource(R.string.lock_detected_full)
-            else stringResource(R.string.lock_not_supported),
-            color = c.textSecondary,
-            fontSize = 13.sp,
-        )
-    }
-}
-
-// ------------------------------------------------------------------ pieces ----
-
-@Composable
-private fun SectionLabel(text: String) {
-    val c = LocalAppColors.current
-    Spacer(Modifier.height(16.dp))
-    Text(text, style = MaterialTheme.typography.labelSmall, color = c.accentDim)
-    Spacer(Modifier.height(6.dp))
-    Divider(color = c.border.copy(alpha = 0.35f))
-}
-
-@Composable
-private fun ToggleRow(
-    title: String,
-    subtitle: String?,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
-    val c = LocalAppColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onChange(!checked) }
-            .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = c.textPrimary, fontSize = 15.sp)
-            if (subtitle != null) {
-                Text(subtitle, color = c.textMuted, fontSize = 12.sp)
-            }
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = c.onAccent,
-                checkedTrackColor = c.accent,
-                uncheckedThumbColor = c.textMuted,
-                uncheckedTrackColor = c.surfaceDark,
-                uncheckedBorderColor = c.border,
+            text = stringResource(
+                if (supported) R.string.lock_detected_full else R.string.lock_not_supported,
             ),
+            style = Ds.secondary,
+            color = material.textSecondary,
         )
     }
 }
 
-@Composable
-private fun <T> ChoiceRow(
-    title: String,
-    options: List<Pair<String, T>>,
-    selected: T,
-    onSelect: (T) -> Unit,
-) {
-    val c = LocalAppColors.current
-    Column(modifier = Modifier.padding(vertical = 10.dp)) {
-        Text(title, color = c.textPrimary, fontSize = 15.sp)
-        Spacer(Modifier.height(8.dp))
-        // FlowRow, not Row. Three theme chips are wider than the screen, and a
-        // plain Row does not wrap: it gives the last child what is left over,
-        // which for "Black Gold Luxury" was a column one character wide.
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { (label, value) ->
-                TextChip(label, selected = value == selected) { onSelect(value) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SliderRow(
-    title: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    steps: Int = 0,
-    display: (Float) -> String = { String.format("%.2f", it) },
-    onChange: (Float) -> Unit,
-) {
-    val c = LocalAppColors.current
-    Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(title, color = c.textPrimary, fontSize = 15.sp)
-            Text(display(value), color = c.accent, fontSize = 13.sp)
-        }
-        Slider(
-            value = value,
-            onValueChange = onChange,
-            valueRange = range,
-            steps = steps,
-        )
-    }
-}
-
-@Composable
-private fun CityRow(city: City, selected: Boolean, onClick: () -> Unit) {
-    val c = LocalAppColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(city.name, color = c.textPrimary, fontSize = 15.sp)
-            Text(
-                listOf(city.admin, city.country).filter { it.isNotBlank() }.joinToString(", "),
-                color = c.textMuted,
-                fontSize = 12.sp,
-            )
-        }
-        if (selected) {
-            Text("✓", color = c.accent, fontSize = 16.sp)
-        }
-    }
-}
-
-@Composable
-fun TextChip(label: String, selected: Boolean = false, onClick: () -> Unit) {
-    val c = LocalAppColors.current
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) c.accent else c.surface)
-            .border(
-                1.dp,
-                if (selected) c.accent else c.border,
-                RoundedCornerShape(10.dp),
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-    ) {
-        Text(
-            label,
-            color = if (selected) c.onAccent else c.accentLight,
-            fontSize = 14.sp,
-        )
-    }
+private fun languageLabel(tag: String): String = when (tag) {
+    "" -> "System"
+    "en" -> "English"
+    "ru" -> "Русский"
+    else -> tag
 }

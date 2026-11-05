@@ -103,6 +103,15 @@
     <!-- Settings -->
     <string name="settings_title">Настройки</string>
     <string name="settings_section_display">ДИСПЛЕЙ</string>
+    <string name="settings_section_theme">ТЕМА</string>
+    <string name="settings_theme_primary_count">3 ОСНОВНЫЕ</string>
+    <string name="settings_theme_extra">ДОПОЛНИТЕЛЬНЫЕ ТЕМЫ</string>
+    <string name="settings_theme_legacy">УСТАРЕВШИЕ</string>
+    <string name="settings_section_clock_look">ВИД ЧАСОВ</string>
+    <string name="pref_provider">Источник погоды</string>
+    <string name="pref_provider_open_meteo">Open-Meteo</string>
+    <string name="pref_update_interval">Интервал обновления</string>
+    <string name="settings_row_city">Город</string>
     <string name="settings_section_style">СТИЛЬ</string>
     <string name="settings_section_what_to_show">ЧТО ПОКАЗЫВАТЬ</string>
     <string name="settings_section_lock_screen">ЭКРАН БЛОКИРОВКИ</string>
@@ -141,7 +150,7 @@
     <string name="pref_auto_location_desc">Если нет разрешения, используется город, выбранный ниже.</string>
     <string name="pref_city_search">Найти город</string>
     <string name="pref_city_search_action">Найти</string>
-    <string name="pref_city_clear">Очистить</string>
+    <string name="pref_city_clear">Очистить поиск</string>
     <string name="pref_city_searching">Поиск…</string>
     <string name="pref_city_none">Ничего не найдено</string>
     <string name="pref_language">Язык</string>
@@ -191,10 +200,8 @@
 
     <!-- Lock screen -->
     <string name="lock_not_supported">В этой версии Android/HyperOS установка стороннего виджета прямо на экран блокировки не поддерживается.\n\nВиджет на рабочем столе работает полностью. Приложение никогда не подменяет и не обходит системный экран блокировки.</string>
-    <string name="lock_detected_full">На этом устройстве есть хост виджетов для экрана блокировки. Виджет на рабочем столе работает полностью в любом случае.</string>
-    <string name="lock_research_pending">Поддержка экрана блокировки на этом устройстве ещё не проверена.</string>
-    <string name="lock_check">Проверить устройство</string>
-    <string name="lock_detected">Обнаружено на этом устройстве</string>
+    <string name="lock_detected_full">AOSP допускает сторонние виджеты на экране блокировки с Android 16 QPR1, но их размещение — OEM-поверхность без API, который это подтверждает, поэтому приложение не утверждает, что на этом устройстве это работает. Ничего здесь от виджета блокировки не зависит: виджет на рабочем столе работает полностью, приложение никогда не подменяет и не обходит системный экран блокировки.</string>
+    <string name="lock_detected">Допускается версией платформы</string>
     <string name="lock_not_available">Недоступно на этом устройстве</string>
 
     <!-- A11y -->

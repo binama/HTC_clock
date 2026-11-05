@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -273,13 +274,15 @@ fun Modifier.dsPresentationScale(scale: Float): Modifier = layout { measurable, 
  *
  * The gear is not decoration. Widget taps land on these screens directly, so
  * without it the only way back to Settings would be through the widget again.
+ * On Settings itself there is nothing to open, so passing null leaves the slot
+ * empty rather than keeping a control that does nothing.
  */
 @Composable
 fun DsTopBar(
     m: Material,
     title: String,
     onBack: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -302,11 +305,15 @@ fun DsTopBar(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Icon(
-            painter = painterResource(id = R.drawable.ic_gear),
-            contentDescription = stringResource(R.string.action_settings),
-            tint = m.accent,
-            modifier = Modifier.size(30.dp).clickable(onClick = onOpenSettings),
-        )
+        if (onOpenSettings != null) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_gear),
+                contentDescription = stringResource(R.string.action_settings),
+                tint = m.accent,
+                modifier = Modifier.size(30.dp).clickable(onClick = onOpenSettings),
+            )
+        } else {
+            Spacer(Modifier.size(30.dp))
+        }
     }
 }

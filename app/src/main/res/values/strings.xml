@@ -116,6 +116,15 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_section_display">DISPLAY</string>
+    <string name="settings_section_theme">THEME</string>
+    <string name="settings_theme_primary_count">3 PRIMARY</string>
+    <string name="settings_theme_extra">EXTRA THEMES</string>
+    <string name="settings_theme_legacy">LEGACY</string>
+    <string name="settings_section_clock_look">CLOCK LOOK</string>
+    <string name="pref_provider">Weather provider</string>
+    <string name="pref_provider_open_meteo">Open-Meteo</string>
+    <string name="pref_update_interval">Update interval</string>
+    <string name="settings_row_city">City</string>
     <string name="settings_section_style">STYLE</string>
     <string name="settings_section_what_to_show">WHAT TO SHOW</string>
     <string name="settings_section_lock_screen">LOCK SCREEN</string>
@@ -154,7 +163,7 @@
     <string name="pref_auto_location_desc">Falls back to the city below when permission is missing.</string>
     <string name="pref_city_search">Search a city</string>
     <string name="pref_city_search_action">Search</string>
-    <string name="pref_city_clear">Clear</string>
+    <string name="pref_city_clear">Clear search</string>
     <string name="pref_city_searching">Searching…</string>
     <string name="pref_city_none">No match</string>
     <string name="pref_language">Language</string>
@@ -204,10 +213,8 @@
 
     <!-- Lock screen -->
     <string name="lock_not_supported">On this version of Android/HyperOS, installing a third-party widget directly on the system lock screen is not supported.\n\nThe home screen widget works fully. This app never replaces or bypasses the system lock screen.</string>
-    <string name="lock_detected_full">This device exposes a keyguard widget host. The home screen widget works fully regardless.</string>
-    <string name="lock_research_pending">Lock screen support has not been verified on this device yet.</string>
-    <string name="lock_check">Check this device</string>
-    <string name="lock_detected">Detected on this device</string>
+    <string name="lock_detected">Allowed by the platform version</string>
+    <string name="lock_detected_full">AOSP allows third-party lock screen widgets from Android 16 QPR1, but placing them is an OEM surface with no API to confirm it, so this app does not claim it works on this device. Nothing here depends on a lock screen widget: the home screen widget works fully, and the app never replaces or bypasses the system lock screen.</string>
     <string name="lock_not_available">Not available on this device</string>
 
     <!-- A11y -->
