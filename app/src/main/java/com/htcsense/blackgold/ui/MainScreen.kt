@@ -253,18 +253,26 @@ private fun HeroWeather(
                 horizontalAlignment = Alignment.End,
             ) {
                 Text(
-                    text = weather?.highC?.let { "H ${settings.temperature(it)}°" } ?: "—",
+                    text = weather?.highC?.let {
+                        stringResource(R.string.high_value, "${settings.temperature(it)}°")
+                    } ?: "—",
                     style = Ds.secondary,
                     color = m.textSecondary,
                 )
                 Text(
-                    text = weather?.lowC?.let { "L ${settings.temperature(it)}°" } ?: "—",
+                    text = weather?.lowC?.let {
+                        stringResource(R.string.low_value, "${settings.temperature(it)}°")
+                    } ?: "—",
                     style = Ds.secondary,
                     color = m.textMuted,
                 )
             }
         }
         Spacer(Modifier.height(6.dp))
+        // One line each, and each allowed only its share of the row. Two lines
+        // for the condition meant a long city name pushed it onto a second line
+        // and Russian broke it mid-word ("Моро / сь"); a condition that does not
+        // fit is worth truncating, a city name broken in half is not.
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = weather?.let {
@@ -272,9 +280,9 @@ private fun HeroWeather(
                 } ?: stringResource(R.string.main_no_data_yet),
                 style = Ds.value.copy(letterSpacing = 1.2.sp, fontWeight = FontWeight.SemiBold),
                 color = m.textPrimary,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f, fill = false),
             )
             Spacer(Modifier.width(10.dp))
             Text(
@@ -286,6 +294,7 @@ private fun HeroWeather(
                 color = m.textCaption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
         }
     }

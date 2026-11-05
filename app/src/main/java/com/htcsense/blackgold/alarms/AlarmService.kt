@@ -17,7 +17,6 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
-import com.htcsense.blackgold.HTCApp
 import com.htcsense.blackgold.R
 import com.htcsense.blackgold.data.Alarm
 
@@ -32,6 +31,11 @@ import com.htcsense.blackgold.data.Alarm
  * the alarm silent until the notification was tapped. A foreground service is
  * the component that is allowed to hold the audio and the wake lock for that
  * long.
+ *
+ * Everything the service shows or schedules comes from the [AlarmFirePayload]
+ * that arrived with the intent. It never reads the alarm list, because a
+ * one-shot has usually been consumed by the time this runs, and a snoozed
+ * one-shot has to be re-armed from a record that no longer exists at all.
  */
 class AlarmService : Service() {
 
@@ -46,52 +50,74 @@ class AlarmService : Service() {
                 stopEverything()
                 return START_NOT_STICKY
             }
+
             ACTION_SNOOZE -> {
-                val id = intent.getLongExtra(EXTRA_ALARM_ID, -1L)
-                val alarm = HTCApp.graph(this).alarmRepository.current().firstOrNull { it.id == id }
-                if (alarm != null) {
-                    AlarmScheduler.scheduleAt(this, alarm, System.currentTimeMillis() + AlarmRingingActivity.SNOOZE_MS)
+                AlarmFirePayload.read(intent)?.let { payload ->
+                    AlarmScheduler.scheduleAt(
+                        this,
+                        payload.asAlarm(),
+                        System.currentTimeMillis() + payload.snoozeMs,
+                    )
                 }
                 stopEverything()
                 return START_NOT_STICKY
             }
+
             else -> {
-                val id = intent?.getLongExtra(EXTRA_ALARM_ID, -1L) ?: -1L
-                val alarm = HTCApp.graph(this).alarmRepository.current().firstOrNull { it.id == id }
-                startForegroundFor(alarm)
-                startRinging(alarm)
+                val payload = AlarmFirePayload.read(intent) ?: run {
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                startForegroundFor(payload)
+                startRinging(payload)
                 acquireWakeLock()
+                AlarmRinging.started(payload)
                 return START_STICKY
             }
         }
     }
 
-    private fun startForegroundFor(alarm: Alarm?) {
+    private fun startForegroundFor(payload: AlarmFirePayload) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         ensureChannel(nm)
-        nm.notify(NOTIF_ID, buildNotification(alarm))
+        val notification = buildNotification(payload)
+        nm.notify(NOTIF_ID, notification)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIF_ID, buildNotification(alarm), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            startForeground(
+                NOTIF_ID,
+                notification,
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+            )
         } else {
-            startForeground(NOTIF_ID, buildNotification(alarm))
+            startForeground(NOTIF_ID, notification)
         }
     }
 
-    private fun buildNotification(alarm: Alarm?): Notification {
-        val open = pending(
-            Intent(this, AlarmRingingActivity::class.java)
-                .setAction(AlarmRingingActivity.ACTION_RING)
-                .putExtra(AlarmRingingActivity.EXTRA_ALARM_ID, alarm?.id ?: -1L)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+    /**
+     * The alarm as the user sees it outside the app: a heads-up notification
+     * that carries the label, the scheduled time and both answers.
+     *
+     * The full-screen intent is offered only when the platform says this app may
+     * use it. On Android 14+ that is a permission the user can withhold
+     * (`USE_FULL_SCREEN_INTENT` is granted by default only to alarm and calling
+     * apps, and HyperOS can revoke it), and asking without checking just fails
+     * silently — which is exactly the case the in-app surface covers when the
+     * app is already open.
+     */
+    private fun buildNotification(payload: AlarmFirePayload): Notification {
+        val open = PendingIntent.getActivity(
+            this,
             REQ_OPEN,
+            payload.writeInto(
+                Intent(this, AlarmRingingActivity::class.java)
+                    .setAction(AlarmRingingActivity.ACTION_RING)
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val dismiss = serviceIntent(ACTION_STOP, REQ_DISMISS, null)
-        val snooze = serviceIntent(ACTION_SNOOZE, REQ_SNOOZE, alarm?.id)
+        val title = payload.label.takeIf { it.isNotBlank() } ?: getString(R.string.alarm_notification_title)
+        val time = String.format("%02d:%02d", payload.hour, payload.minute)
 
-        val title = alarm?.label?.takeIf { it.isNotBlank() } ?: getString(R.string.alarm_notification_title)
-        val time = alarm?.let { String.format("%02d:%02d", it.hour, it.minute) } ?: ""
-
-        return NotificationCompat.Builder(this, AlarmFiredChannel.id)
+        val builder = NotificationCompat.Builder(this, AlarmFiredChannel.id)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(title)
             .setContentText(time)
@@ -101,35 +127,33 @@ class AlarmService : Service() {
             .setOngoing(true)
             .setAutoCancel(false)
             .setContentIntent(open)
-            .setFullScreenIntent(open, true)
-            .addAction(0, getString(R.string.alarm_snooze), snooze)
-            .addAction(0, getString(R.string.alarm_dismiss), dismiss)
-            .build()
+            .addAction(0, getString(R.string.alarm_snooze), serviceIntent(ACTION_SNOOZE, REQ_SNOOZE, payload))
+            .addAction(0, getString(R.string.alarm_dismiss), serviceIntent(ACTION_STOP, REQ_DISMISS, payload))
+
+        if (canUseFullScreenIntent()) builder.setFullScreenIntent(open, true)
+        return builder.build()
     }
 
-    private fun serviceIntent(action: String, requestCode: Int, alarmId: Long?): PendingIntent =
+    private fun canUseFullScreenIntent(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return runCatching { nm.canUseFullScreenIntent() }.getOrDefault(true)
+    }
+
+    private fun serviceIntent(action: String, requestCode: Int, payload: AlarmFirePayload?): PendingIntent =
         PendingIntent.getService(
             this,
             requestCode,
-            Intent(this, AlarmService::class.java)
-                .setAction(action)
-                .apply { alarmId?.let { putExtra(EXTRA_ALARM_ID, it) } },
+            payload?.writeInto(Intent(this, AlarmService::class.java).setAction(action))
+                ?: Intent(this, AlarmService::class.java).setAction(action),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-    private fun pending(intent: Intent, requestCode: Int): PendingIntent =
-        PendingIntent.getActivity(
-            this,
-            requestCode,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-    private fun startRinging(alarm: Alarm?) {
+    private fun startRinging(payload: AlarmFirePayload) {
         if (ringtone?.isPlaying == true) return // already ringing; the activity may re-start us
         val uri = when {
-            alarm?.soundUri == Alarm.SOUND_SILENT -> return
-            alarm?.soundUri != null -> Uri.parse(alarm.soundUri)
+            payload.soundUri == Alarm.SOUND_SILENT -> return
+            payload.soundUri != null -> Uri.parse(payload.soundUri)
             else -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         } ?: return
@@ -173,6 +197,8 @@ class AlarmService : Service() {
     }
 
     private fun stopEverything() {
+        // The in-app surface is watching this; clearing it is what makes it go away.
+        AlarmRinging.ended()
         runCatching { ringtone?.stop() }
         ringtone = null
         runCatching { wakeLock?.takeIf { it.isHeld }?.release() }
@@ -199,9 +225,11 @@ class AlarmService : Service() {
 
     override fun onDestroy() {
         // Never leave the alarm stream or the wake lock held.
+        AlarmRinging.ended()
         runCatching { ringtone?.stop() }
         ringtone = null
         runCatching { wakeLock?.takeIf { it.isHeld }?.release() }
+        wakeLock = null
         super.onDestroy()
     }
 
@@ -209,7 +237,6 @@ class AlarmService : Service() {
         const val ACTION_START = "com.htcsense.blackgold.alarm.START"
         const val ACTION_STOP = "com.htcsense.blackgold.alarm.STOP"
         const val ACTION_SNOOZE = "com.htcsense.blackgold.alarm.SNOOZE"
-        const val EXTRA_ALARM_ID = "alarm_id"
         private const val NOTIF_ID = 4100
         private const val REQ_OPEN = 1
         private const val REQ_DISMISS = 2

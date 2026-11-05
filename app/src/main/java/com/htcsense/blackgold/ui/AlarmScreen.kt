@@ -24,11 +24,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.htcsense.blackgold.R
-import com.htcsense.blackgold.alarms.AlarmRingingActivity
+import com.htcsense.blackgold.alarms.AlarmFirePayload
 import com.htcsense.blackgold.data.Alarm
 import com.htcsense.blackgold.data.AlarmRepository
 import com.htcsense.blackgold.data.Settings
@@ -140,18 +137,15 @@ fun AlarmScreen(
                         color = m.textSecondary,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                    }) {
-                        Text(
-                            stringResource(R.string.alarm_allow),
-                            color = m.accent,
-                            style = Ds.value,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+                    DsTextButton(
+                        label = stringResource(R.string.alarm_allow),
+                        color = m.accent,
+                        onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        },
+                    )
                 }
             }
 
@@ -233,7 +227,7 @@ fun AlarmScreen(
                     color = m.textCaption,
                 )
                 Text(
-                    stringResource(R.string.unit_minutes, (AlarmRingingActivity.SNOOZE_MS / 60_000L).toInt()),
+                    stringResource(R.string.unit_minutes, (AlarmFirePayload.SNOOZE_MS / 60_000L).toInt()),
                     style = Ds.value,
                     color = m.textSecondary,
                 )
@@ -521,13 +515,11 @@ private fun AlarmEditor(
             )
 
             Spacer(Modifier.height(16.dp))
-            OutlinedTextField(
+            DsTextField(
+                m = m,
                 value = label,
                 onValueChange = { label = it },
-                label = { Text(stringResource(R.string.alarm_label_hint)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                placeholder = stringResource(R.string.alarm_label_hint),
             )
 
             Spacer(Modifier.height(14.dp))
@@ -573,9 +565,11 @@ private fun AlarmEditor(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onDelete != null) {
-                    TextButton(onClick = onDelete) {
-                        Text(stringResource(R.string.alarm_delete), color = m.textMuted, style = Ds.value)
-                    }
+                    DsTextButton(
+                        label = stringResource(R.string.alarm_delete),
+                        color = m.textMuted,
+                        onClick = onDelete,
+                    )
                 } else {
                     Spacer(Modifier.width(1.dp))
                 }
@@ -583,9 +577,11 @@ private fun AlarmEditor(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.alarm_cancel), color = m.textSecondary, style = Ds.value)
-                    }
+                    DsTextButton(
+                        label = stringResource(R.string.alarm_cancel),
+                        color = m.textSecondary,
+                        onClick = onDismiss,
+                    )
                     Box(
                         modifier = Modifier
                             .dsControl(m, Ds.radiusSunk)

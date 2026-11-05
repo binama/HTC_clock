@@ -91,12 +91,21 @@ private const val UPCOMING_LIMIT = 4
  * Events come from [EventRepository]: this app's own day entries. Reading the
  * system calendar needs a runtime permission and a ContentResolver join this
  * stage does not take on; the point here is the display model.
+ *
+ * [month] and [selected] come from outside. They used to be `remember`ed here,
+ * which meant the selection was thrown away every time the user switched to
+ * another tab and back — the screen was rebuilt, and with it the day they had
+ * just tapped. The activity owns them now, for as long as the process lives.
  */
 @Composable
 fun CalendarScreen(
     settings: Settings,
     weather: Weather?,
     eventRepository: EventRepository,
+    month: YearMonth,
+    selected: LocalDate,
+    onMonthChange: (YearMonth) -> Unit,
+    onSelect: (LocalDate) -> Unit,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     onNavigate: (RootTab) -> Unit,
@@ -104,8 +113,6 @@ fun CalendarScreen(
     val locale = Locale.getDefault()
     val today = LocalDate.now()
     val events by eventRepository.events.collectAsState()
-    var month by remember { mutableStateOf(YearMonth.from(today)) }
-    var selected by remember { mutableStateOf(today) }
 
     /**
      * Paging months takes the selection along.
@@ -116,8 +123,8 @@ fun CalendarScreen(
      * where the new month has one, and clamps to its last day where it does not.
      */
     val goTo: (YearMonth) -> Unit = { target ->
-        month = target
-        selected = target.atDay(selected.dayOfMonth.coerceAtMost(target.lengthOfMonth()))
+        onMonthChange(target)
+        onSelect(target.atDay(selected.dayOfMonth.coerceAtMost(target.lengthOfMonth())))
     }
 
     val night = settings.dayNight.isNight(
@@ -166,8 +173,8 @@ fun CalendarScreen(
                 eventDays = eventDays,
                 locale = locale,
                 onSelect = { date ->
-                    selected = date
-                    month = YearMonth.from(date)
+                    onSelect(date)
+                    onMonthChange(YearMonth.from(date))
                 },
             )
 
@@ -191,8 +198,8 @@ fun CalendarScreen(
                     events = upcoming,
                     locale = locale,
                     onSelect = { date ->
-                        selected = date
-                        month = YearMonth.from(date)
+                        onSelect(date)
+                        onMonthChange(YearMonth.from(date))
                     },
                 )
             }

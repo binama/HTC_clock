@@ -34,5 +34,13 @@
                 <action android:name="com.htcsense.blackgold.debug.CLEAR_SAMPLE_EVENTS" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".debug.SampleAlarmReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.htcsense.blackgold.debug.SEED_ALARM" />
+                <action android:name="com.htcsense.blackgold.debug.CLEAR_SEED_ALARMS" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

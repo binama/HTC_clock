@@ -9,8 +9,12 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings as AndroidSettings
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,20 +25,28 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.htcsense.blackgold.alarms.AlarmFirePayload
+import com.htcsense.blackgold.alarms.AlarmRinging
+import com.htcsense.blackgold.alarms.AlarmService
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.SettingsRepository
 import com.htcsense.blackgold.ui.BlackGoldTheme
+import com.htcsense.blackgold.ui.AlarmRingingSurface
 import com.htcsense.blackgold.ui.CalendarScreen
 import com.htcsense.blackgold.ui.AlarmScreen
 import com.htcsense.blackgold.ui.MainScreen
 import com.htcsense.blackgold.ui.RootTab
 import com.htcsense.blackgold.ui.SettingsScreen
-import com.htcsense.blackgold.ui.WeatherDetailsScreen
+import com.htcsense.blackgold.ui.WeatherScreen
+import com.htcsense.blackgold.ui.materialFor
 import com.htcsense.blackgold.util.LocationUtils
 import com.htcsense.blackgold.util.LocaleUtils
 import com.htcsense.blackgold.widget.WidgetPusher
 import com.htcsense.blackgold.widget.WidgetRenderer
 import com.htcsense.blackgold.widget.WidgetUpdater
+import java.time.LocalDate
+import java.time.YearMonth
+import java.util.Calendar
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -46,6 +58,27 @@ class MainActivity : AppCompatActivity() {
     // (onNewIntent, because MainActivity is singleTop) can move the visible
     // screen without recreating it.
     private val screen = mutableStateOf(Screen.Main)
+
+    /**
+     * The screen Settings was opened from.
+     *
+     * Closing Settings has to land the user back where they came from; sending
+     * them to Home instead made the gear feel like it had moved them somewhere
+     * they had to walk back from.
+     */
+    private val settingsReturn = mutableStateOf(Screen.Main)
+
+    /**
+     * The calendar's month and selected day, kept for the life of the process.
+     *
+     * The screens here are not a navigation graph: switching tabs disposes the
+     * one leaving, so state remembered inside a screen dies with it. A tapped
+     * date used to be gone after a detour to the alarms, which is not a
+     * decision the user took back. Not persisted — leaving the app is allowed
+     * to return the calendar to today.
+     */
+    private val calendarMonth = mutableStateOf(YearMonth.now())
+    private val calendarDate = mutableStateOf(LocalDate.now())
 
     /**
      * Debug builds only. `am start --es debug_city "..." --ef debug_temp_c -18`
@@ -119,77 +152,100 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 var screen by this@MainActivity.screen
+                var settingsReturn by this@MainActivity.settingsReturn
+                val openSettings: () -> Unit = {
+                    settingsReturn = screen
+                    screen = Screen.Settings
+                }
 
-                when (screen) {
-                    Screen.Main -> MainScreen(
-                        settings = settings,
-                        weather = weather,
-                        exactAlarmAllowed = exactAlarmAllowed,
-                        onOpenSettings = { screen = Screen.Settings },
-                        onAddWidget = ::showAddWidgetDialog,
-                        onRequestLocation = ::enableAutoLocation,
-                        onRequestExactAlarm = ::launchExactAlarmSettings,
-                        onRefresh = { refreshWeather(force = true) },
-                        cityOverride = debugCity.value,
-                        tempOverride = debugTempC.value,
-                        onNavigate = { tab ->
-                            screen = when (tab) {
-                                RootTab.Weather -> Screen.Details
-                                RootTab.Alarm -> Screen.Alarm
-                                RootTab.Calendar -> Screen.Calendar
-                                RootTab.Home -> Screen.Main
-                            }
-                        },
-                    )
+                // System Back walks to Home rather than out of an app that has
+                // four tabs; from Home it is allowed to leave, as it always has.
+                BackHandler(enabled = screen != Screen.Main) {
+                    screen = if (screen == Screen.Settings) settingsReturn else Screen.Main
+                }
 
-                    Screen.Settings -> SettingsScreen(
-                        settings = settings,
-                        repository = settingsRepository,
-                        weatherRepository = app.weatherRepository,
-                        onAutoLocationChanged = ::onAutoLocationChanged,
-                        onSettingsApplied = { refreshWeather(force = true) },
-                        onLanguageChanged = ::onLanguageChanged,
-                        onBack = { screen = Screen.Main },
-                    )
+                val ringing by AlarmRinging.current.collectAsStateWithLifecycle()
 
-                    Screen.Details -> WeatherDetailsScreen(
-                        settings = settings,
-                        weather = weather,
-                        onBack = { screen = Screen.Main },
-                        onOpenSettings = { screen = Screen.Settings },
-                    )
+                Box(modifier = Modifier.fillMaxSize()) {
+                    when (screen) {
+                        Screen.Main -> MainScreen(
+                            settings = settings,
+                            weather = weather,
+                            exactAlarmAllowed = exactAlarmAllowed,
+                            onOpenSettings = openSettings,
+                            onAddWidget = ::showAddWidgetDialog,
+                            onRequestLocation = ::enableAutoLocation,
+                            onRequestExactAlarm = ::launchExactAlarmSettings,
+                            onRefresh = { refreshWeather(force = true) },
+                            cityOverride = debugCity.value,
+                            tempOverride = debugTempC.value,
+                            onNavigate = { tab -> screen = tab.screen() },
+                        )
 
-                    Screen.Calendar -> CalendarScreen(
-                        settings = settings,
-                        weather = weather,
-                        eventRepository = app.eventRepository,
-                        onBack = { screen = Screen.Main },
-                        onOpenSettings = { screen = Screen.Settings },
-                        onNavigate = { tab ->
-                            screen = when (tab) {
-                                RootTab.Home -> Screen.Main
-                                RootTab.Weather -> Screen.Details
-                                RootTab.Alarm -> Screen.Alarm
-                                RootTab.Calendar -> Screen.Calendar
-                            }
-                        },
-                    )
+                        Screen.Settings -> SettingsScreen(
+                            settings = settings,
+                            repository = settingsRepository,
+                            weatherRepository = app.weatherRepository,
+                            onAutoLocationChanged = ::onAutoLocationChanged,
+                            onSettingsApplied = { refreshWeather(force = true) },
+                            onLanguageChanged = ::onLanguageChanged,
+                            onBack = { screen = settingsReturn },
+                        )
 
-                    Screen.Alarm -> AlarmScreen(
-                        settings = settings,
-                        repository = app.alarmRepository,
-                        weather = weather,
-                        onBack = { screen = Screen.Main },
-                        onOpenSettings = { screen = Screen.Settings },
-                        onNavigate = { tab ->
-                            screen = when (tab) {
-                                RootTab.Home -> Screen.Main
-                                RootTab.Weather -> Screen.Details
-                                RootTab.Calendar -> Screen.Calendar
-                                RootTab.Alarm -> Screen.Alarm
-                            }
-                        },
-                    )
+                        Screen.Weather -> WeatherScreen(
+                            settings = settings,
+                            weather = weather,
+                            onBack = { screen = Screen.Main },
+                            onOpenSettings = openSettings,
+                            onNavigate = { tab -> screen = tab.screen() },
+                        )
+
+                        Screen.Calendar -> CalendarScreen(
+                            settings = settings,
+                            weather = weather,
+                            eventRepository = app.eventRepository,
+                            month = calendarMonth.value,
+                            selected = calendarDate.value,
+                            onMonthChange = { calendarMonth.value = it },
+                            onSelect = { calendarDate.value = it },
+                            onBack = { screen = Screen.Main },
+                            onOpenSettings = openSettings,
+                            onNavigate = { tab -> screen = tab.screen() },
+                        )
+
+                        Screen.Alarm -> AlarmScreen(
+                            settings = settings,
+                            repository = app.alarmRepository,
+                            weather = weather,
+                            onBack = { screen = Screen.Main },
+                            onOpenSettings = openSettings,
+                            onNavigate = { tab -> screen = tab.screen() },
+                        )
+                    }
+
+                    // Android will not raise a full-screen activity over an
+                    // unlocked screen, so an alarm that lands while this app is
+                    // in front would otherwise be sound with no picture and no
+                    // way to answer it. The same surface the ringing activity
+                    // uses, on the same snapshot, over whatever tab is open.
+                    ringing?.let { payload ->
+                        BackHandler { } // answering is the only way out
+                        val night = settings.dayNight.isNight(
+                            nowMs = Calendar.getInstance().timeInMillis,
+                            sunriseAt = weather?.sunriseAt,
+                            sunsetAt = weather?.sunsetAt,
+                        )
+                        val material = remember(settings.theme, night) {
+                            materialFor(settings.theme, night)
+                        }
+                        AlarmRingingSurface(
+                            material = material,
+                            payload = payload,
+                            use24Hour = settings.use24Hour,
+                            onStop = { answerAlarm(AlarmService.ACTION_STOP, null) },
+                            onSnooze = { answerAlarm(AlarmService.ACTION_SNOOZE, payload) },
+                        )
+                    }
                 }
             }
         }
@@ -284,19 +340,19 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * A widget tap on the weather block carries [WidgetRenderer.ACTION_OPEN_DETAILS]
-     * and lands on the details screen; any other launch opens the app home.
+     * and lands on the Weather tab; any other launch opens the app home.
      *
      * MainActivity is singleTask, so a second launch does not recreate it - it
      * arrives through onNewIntent while the previous screen is still showing.
      * Without the reset below, tapping the weather and then the app icon left the
-     * user stranded on Details, and the settings taps that followed hit the wrong
+     * user stranded on Weather, and the settings taps that followed hit the wrong
      * screen. [freshLaunch] distinguishes that warm re-entry (reset to Main) from
-     * a cold start (already Main, only Details if the action says so).
+     * a cold start (already Main, only Weather if the action says so).
      */
     private fun applyLaunchIntent(intent: Intent?, freshLaunch: Boolean) {
         val action = intent?.action
         when {
-            action == WidgetRenderer.ACTION_OPEN_DETAILS -> screen.value = Screen.Details
+            action == WidgetRenderer.ACTION_OPEN_DETAILS -> screen.value = Screen.Weather
             action == WidgetRenderer.ACTION_OPEN_ALARM -> screen.value = Screen.Alarm
             action == WidgetRenderer.ACTION_OPEN_CALENDAR -> screen.value = Screen.Calendar
             freshLaunch -> screen.value = Screen.Main
@@ -310,6 +366,30 @@ class MainActivity : AppCompatActivity() {
         applyLaunchIntent(intent, freshLaunch = true)
     }
 
+    /**
+     * Hand an answer to the service that owns the sound.
+     *
+     * The in-app surface has to reach the same two actions the ringing
+     * activity's buttons do, carrying the same snapshot — a snooze without it
+     * would have nothing to re-arm, because a one-shot has left the list before
+     * the user ever presses the button.
+     */
+    private fun answerAlarm(action: String, payload: AlarmFirePayload?) {
+        val intent = Intent(this, AlarmService::class.java).setAction(action)
+        payload?.writeInto(intent)
+        runCatching { startService(intent) }
+    }
+
+    /** Where a root tab leads; the bar on every root screen uses it. */
+    private fun RootTab.screen(): Screen = when (this) {
+        RootTab.Home -> Screen.Main
+        RootTab.Weather -> Screen.Weather
+        RootTab.Alarm -> Screen.Alarm
+        RootTab.Calendar -> Screen.Calendar
+    }
+
+    private enum class Screen { Main, Settings, Weather, Calendar, Alarm }
+
     /** Debug builds only — see [debugCity]. Missing extras clear the overrides. */
     private fun applyDebugSamples(intent: Intent?) {
         if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) {
@@ -319,8 +399,6 @@ class MainActivity : AppCompatActivity() {
         debugTempC.value = intent?.getIntExtra(EXTRA_DEBUG_TEMP_C, Int.MIN_VALUE)
             ?.takeIf { it != Int.MIN_VALUE }?.toFloat()
     }
-
-    private enum class Screen { Main, Settings, Details, Calendar, Alarm }
 
     companion object {
         /** Debug-only intent extras; see [debugCity]. */

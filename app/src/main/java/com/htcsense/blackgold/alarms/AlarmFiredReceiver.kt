@@ -3,6 +3,7 @@ package com.htcsense.blackgold.alarms
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.htcsense.blackgold.HTCApp
 
 /**
@@ -14,35 +15,51 @@ import com.htcsense.blackgold.HTCApp
  * the full-screen intent is suppressed while the app is already visible, so the
  * melody only started after the user tapped the notification. A service started
  * here begins looping the alarm immediately, before any UI is shown.
+ *
+ * Order matters. The snapshot travels with the hand-off first and the one-shot
+ * is consumed only afterwards: [AlarmFirePayload] exists precisely so that
+ * deleting the record cannot take the label and the scheduled time down with it.
  */
 class AlarmFiredReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != AlarmScheduler.ACTION_FIRE) return
-        val id = intent.getLongExtra(AlarmScheduler.EXTRA_ALARM_ID, -1L)
-        if (id < 0) return
 
         val app = HTCApp.graph(context)
-        val alarm = app.alarmRepository.current().firstOrNull { it.id == id } ?: return
+        val payload = AlarmFirePayload.read(intent) ?: run {
+            // A wake-up armed by an older build carries only an id.
+            val id = intent.getLongExtra(AlarmScheduler.EXTRA_ALARM_ID, -1L)
+            if (id < 0) return
+            val alarm = app.alarmRepository.current().firstOrNull { it.id == id } ?: return
+            AlarmFirePayload.of(alarm, System.currentTimeMillis())
+        }
 
         val service = Intent(context, AlarmService::class.java)
             .setAction(AlarmService.ACTION_START)
-            .putExtra(AlarmService.EXTRA_ALARM_ID, alarm.id)
+        payload.writeInto(service)
         runCatching { context.startForegroundService(service) }
             .onFailure {
                 // If the platform refuses a background FGS start, fall back to the
                 // activity directly (works while the app is visible).
+                Log.w(TAG, "foreground start refused; opening the ringing screen", it)
                 runCatching {
                     context.startActivity(
-                        Intent(context, AlarmRingingActivity::class.java)
-                            .setAction(AlarmRingingActivity.ACTION_RING)
-                            .putExtra(AlarmRingingActivity.EXTRA_ALARM_ID, alarm.id)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                        payload.writeInto(
+                            Intent(context, AlarmRingingActivity::class.java)
+                                .setAction(AlarmRingingActivity.ACTION_RING)
+                        ).addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP,
+                        ),
                     )
-                }
+                }.onFailure { Log.w(TAG, "the ringing screen was refused too", it) }
             }
 
         // One-shot alarms disarm after firing; repeating ones stay and re-arm.
-        app.alarmRepository.consumeIfOneShot(id)
+        // The repository makes that decision itself, from the record it still has.
+        app.alarmRepository.consumeIfOneShot(payload.alarmId)
+    }
+
+    private companion object {
+        const val TAG = "AlarmFire"
     }
 }

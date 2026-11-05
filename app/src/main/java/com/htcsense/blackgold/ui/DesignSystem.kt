@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -267,6 +269,72 @@ fun Modifier.dsPresentationScale(scale: Float): Modifier = layout { measurable, 
             scaleY = scale
         }
     }
+}
+
+/**
+ * A text input in the system's lowest layer.
+ *
+ * Material3's `OutlinedTextField` draws its own frame in `colorScheme.primary`
+ * and its own label float — the one control that still looked like a different
+ * app inside the themed editor. This is the field the accepted city search
+ * already uses: a sunk box, the theme's text colour, the accent caret.
+ */
+@Composable
+fun DsTextField(
+    m: Material,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = true,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .dsSunk(m)
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+    ) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = singleLine,
+            textStyle = TextStyle(fontSize = 16.sp, color = m.textPrimary),
+            cursorBrush = SolidColor(m.accent),
+            decorationBox = { field ->
+                if (value.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        style = TextStyle(fontSize = 16.sp, color = m.textMuted),
+                    )
+                }
+                field()
+            },
+        )
+    }
+}
+
+/**
+ * A quiet action: words in the theme's colour, no container.
+ *
+ * The system's `TextButton` brings its own ripple bounds and tint, which is how
+ * "Cancel" and "Delete" ended up the only unthemed controls in the alarm editor.
+ * This is the same shape the Home links already use.
+ */
+@Composable
+fun DsTextButton(
+    label: String,
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = label,
+        style = Ds.value,
+        color = color,
+        modifier = modifier
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+    )
 }
 
 /**
