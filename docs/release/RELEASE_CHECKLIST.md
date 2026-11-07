@@ -21,6 +21,6 @@
 | Rollback | PASS | `design-system-rc1/rc2/rc3`, stable widget tags не двигать. |
 
 ## Риски/блокеры
-- **Signing:** нужен подтверждённый production keystore (локально, вне Git). До этого installable release smoke-test заблокирован.
+- **Signing:** production keystore создан локально вне Git, подписанные APK установлены, сертификаты совпадают. Widget требует добавления вручную.
 - **Cold start:** возможный краткий кадр дефолтной темы до DataStore — проверить на устройстве/записи; фикс только при реальном flash.
 - **Reboot/alarm live tests (§7/§9):** отложены; приняты по решению пользователя в RC2.
