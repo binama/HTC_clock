@@ -1,0 +1,43 @@
+<!--
+  Notification small icon for a fired alarm.
+
+  Android keeps only the alpha of a small icon and paints it in the system's
+  own colour, so the shape has to read as a silhouette. The framework drawable
+  this used before (android.R.drawable.ic_lock_idle_alarm) arrived as a filled
+  rounded square on HyperOS: no glyph, nothing to tell an alarm from any other
+  notification. This is one path, opaque white on transparent, with strokes
+  thick enough to survive the 22 dp the status bar gives it.
+
+  It is deliberately not the launcher icon and not a theme asset: a small icon
+  is a stencil, colour would be thrown away anyway.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- bell case -->
+    <path
+        android:pathData="M6.5,11a5.5,5.5 0 1,0 11,0a5.5,5.5 0 1,0 -11,0"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round" />
+    <!-- hands, stopped at the time that woke you -->
+    <path
+        android:pathData="M12,11L12,7.9 M12,11L14.6,11"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round" />
+    <!-- bells -->
+    <path
+        android:pathData="M5.1,5.4L7.4,7.2 M18.9,5.4L16.6,7.2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round" />
+    <!-- feet -->
+    <path
+        android:pathData="M6.6,17.6L5.2,19.4 M17.4,17.6L18.8,19.4"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round" />
+</vector>

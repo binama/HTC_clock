@@ -34,6 +34,10 @@ class AlarmFiredReceiver : BroadcastReceiver() {
             AlarmFirePayload.of(alarm, System.currentTimeMillis())
         }
 
+        Log.i(TAG, "signal ${payload.alarmId} due ${payload.timeLabel(true)} " +
+            "reached the receiver (snooze=${payload.snoozedFrom != null}, " +
+            "oneShot=${payload.isOneShot})")
+
         val service = Intent(context, AlarmService::class.java)
             .setAction(AlarmService.ACTION_START)
         payload.writeInto(service)

@@ -63,6 +63,7 @@
     <string name="alarm_next_fire">След.: %1$s</string>
     <string name="alarm_in">через %1$d ч %2$d мин</string>
     <string name="alarm_soon">меньше чем через минуту</string>
+    <string name="alarm_snoozed_until">Отложено до %1$s</string>
     <string name="alarm_snooze_duration">Длительность отсрочки</string>
     <string name="alarm_notification_permission">Разрешите уведомления, чтобы будильник звонил поверх экрана блокировки.</string>
     <string name="alarm_allow">Разрешить</string>

@@ -30,6 +30,13 @@ data class AlarmFirePayload(
     /** The instant this signal was scheduled for, in epoch millis. */
     val scheduledAt: Long,
     val snoozeMs: Long = SNOOZE_MS,
+    /**
+     * Set when this fire is the answer to a snooze: the instant the signal was
+     * armed for before it was put off. The alarm's own time stays in hour and
+     * minute, so the notification can show both — "07:30" and "snoozed until
+     * 07:40" — instead of leaving a past minute on screen.
+     */
+    val snoozedFrom: Long? = null,
 ) {
     /** A signal with no repeat days disarms after it has been answered. */
     val isOneShot: Boolean get() = repeatDays.isEmpty()
@@ -56,6 +63,7 @@ data class AlarmFirePayload(
         .putExtra(EXTRA_DAYS, repeatDays.map { it.value }.toIntArray())
         .putExtra(EXTRA_SOUND, soundUri)
         .putExtra(EXTRA_AT, scheduledAt)
+        .putExtra(EXTRA_SNOOZED, snoozedFrom ?: -1L)
 
     companion object {
         /** How long "Snooze" buys. Read-only in the UI; the service schedules it. */
@@ -68,6 +76,7 @@ data class AlarmFirePayload(
         private const val EXTRA_DAYS = "fire_days"
         private const val EXTRA_SOUND = "fire_sound"
         private const val EXTRA_AT = "fire_scheduled_at"
+        private const val EXTRA_SNOOZED = "fire_snoozed_from"
 
         fun of(alarm: Alarm, scheduledAt: Long): AlarmFirePayload = AlarmFirePayload(
             alarmId = alarm.id,
@@ -93,6 +102,7 @@ data class AlarmFirePayload(
                 repeatDays = days.mapNotNull { DayOfWeek.of(it) }.toSet(),
                 soundUri = intent.getStringExtra(EXTRA_SOUND),
                 scheduledAt = intent.getLongExtra(EXTRA_AT, System.currentTimeMillis()),
+                snoozedFrom = intent.getLongExtra(EXTRA_SNOOZED, -1L).takeIf { it >= 0 },
             )
         }
     }

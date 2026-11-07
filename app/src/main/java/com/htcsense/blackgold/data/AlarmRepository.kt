@@ -55,12 +55,15 @@ class AlarmRepository(context: Context) {
     }
 
     private fun write(list: List<Alarm>) {
+        val gone = _alarms.value.filterNot { old -> list.any { it.id == old.id } }
         _alarms.value = list
         persist(list)
         // Any change to the set re-arms AlarmManager: an edit to one alarm
         // cancels and replaces the whole schedule, which is cheap at a handful
-        // of alarms and leaves no stale wake-up behind.
-        com.htcsense.blackgold.alarms.AlarmScheduler.rescheduleAll(appContext, list)
+        // of alarms and leaves no stale wake-up behind. The alarms that are no
+        // longer in the list are handed over separately, because a wake-up can
+        // only be cancelled by the pending intent it was armed with.
+        com.htcsense.blackgold.alarms.AlarmScheduler.rescheduleAll(appContext, list, gone)
     }
 
     private fun persist(list: List<Alarm>) {

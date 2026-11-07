@@ -15,6 +15,7 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import com.htcsense.blackgold.R
@@ -57,6 +58,7 @@ class AlarmService : Service() {
                         this,
                         payload.asAlarm(),
                         System.currentTimeMillis() + payload.snoozeMs,
+                        snoozedFrom = payload.scheduledAt,
                     )
                 }
                 stopEverything()
@@ -116,9 +118,16 @@ class AlarmService : Service() {
         )
         val title = payload.label.takeIf { it.isNotBlank() } ?: getString(R.string.alarm_notification_title)
         val time = String.format("%02d:%02d", payload.hour, payload.minute)
+        // A snoozed signal keeps its own time in the first line — that is the
+        // alarm the user set — and adds when it came back. Without the second
+        // line a notification reading "18:36" at 18:46 looks like a stale
+        // record of something that already happened.
+        val line = payload.snoozedFrom?.let {
+            getString(R.string.alarm_snoozed_until, clockOf(payload.scheduledAt))
+        }
 
         val builder = NotificationCompat.Builder(this, AlarmFiredChannel.id)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(R.drawable.ic_notification_alarm)
             .setContentTitle(title)
             .setContentText(time)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -130,8 +139,21 @@ class AlarmService : Service() {
             .addAction(0, getString(R.string.alarm_snooze), serviceIntent(ACTION_SNOOZE, REQ_SNOOZE, payload))
             .addAction(0, getString(R.string.alarm_dismiss), serviceIntent(ACTION_STOP, REQ_DISMISS, payload))
 
+        if (line != null) {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText("$time\n$line"))
+            builder.setContentText("$time · $line")
+        }
+
         if (canUseFullScreenIntent()) builder.setFullScreenIntent(open, true)
         return builder.build()
+    }
+
+    /** "07:30" for an epoch, in the zone the phone displays. */
+    private fun clockOf(epochMs: Long): String {
+        val t = java.time.Instant.ofEpochMilli(epochMs)
+            .atZone(java.time.ZoneId.systemDefault())
+            .toLocalTime()
+        return String.format("%02d:%02d", t.hour, t.minute)
     }
 
     private fun canUseFullScreenIntent(): Boolean {
@@ -151,6 +173,7 @@ class AlarmService : Service() {
 
     private fun startRinging(payload: AlarmFirePayload) {
         if (ringtone?.isPlaying == true) return // already ringing; the activity may re-start us
+        Log.i(TAG, "ringing signal ${payload.alarmId} at ${payload.timeLabel(true)}")
         val uri = when {
             payload.soundUri == Alarm.SOUND_SILENT -> return
             payload.soundUri != null -> Uri.parse(payload.soundUri)
@@ -167,7 +190,8 @@ class AlarmService : Service() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) isLooping = true
                 play()
             }
-        }
+        }.onFailure { Log.w(TAG, "the alarm sound would not start", it) }
+        if (ringtone == null) Log.w(TAG, "no ringtone resolved for $uri")
     }
 
     private fun requestAlarmFocus() {
@@ -237,6 +261,7 @@ class AlarmService : Service() {
         const val ACTION_START = "com.htcsense.blackgold.alarm.START"
         const val ACTION_STOP = "com.htcsense.blackgold.alarm.STOP"
         const val ACTION_SNOOZE = "com.htcsense.blackgold.alarm.SNOOZE"
+        private const val TAG = "AlarmFire"
         private const val NOTIF_ID = 4100
         private const val REQ_OPEN = 1
         private const val REQ_DISMISS = 2
