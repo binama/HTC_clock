@@ -32,7 +32,7 @@
 | RU/EN | **PASS** | Ресурсы в наличии. |
 | Error/empty UX | **PASS (минимально)** | Подсказка добавлена; поиск города «Ничего не найдено». |
 | Theme Pack launch/version/About | **PASS** | Запущен `com.htcsense.blackgold.theme` 1.0.0 (2), About виден (`theme_pack.png`). |
-| READ_CLOCK_SETTINGS интеграция | **BLOCKED/PENDING** | Оба подписаны одинаковым production сертификатом — технически готово, функциональная проверка экспорта/чтения провайдера не выполнялась в этом smoke. |
+| READ_CLOCK_SETTINGS интеграция | **PASS** | Оба с одинаковым production сертификатом; `com.htcsense.blackgold.theme` получил `READ_CLOCK_SETTINGS: granted=true`. HTC Clock Luxury Gold → Carbon Dark, Theme Pack перезапущен после каждой смены: Theme Pack UI отражает смену профиля (скриншоты `post_release/theme_luxury_gold_check.png`, `theme_carbon_dark_check.png`). Доказательство фактического чтения provider. |
 | Home Widget (production) | **PENDING/MANUAL_REQUIRED** | Старый debug widget (id=52) удалён вместе с пакетом (ожидаемо). Provider `com.htcsense.blackgold/com.htcsense.blackgold.widget.ClockWidgetProvider` присутствует; активный экземпляр не зафиксирован автоматически — требуется добавить виджет вручную через widget picker. `appWidgetId` TBD. См. `post_release/widget_check.txt`. |
 | Reboot persistence | **NOT TESTED** | Не выполнялся. |
 | Cold start flash | **NOT VISIBLE / NOT TESTED** | На первом запуске явного flash не зафиксировано; запись не делалась. |
