@@ -1,9 +1,23 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
+
+val releaseSigningProperties = Properties().apply {
+    val file = rootProject.file("release-signing.properties")
+    if (file.isFile) {
+        file.inputStream().use(::load)
+    }
+}
+
+fun releaseSigningValue(name: String): String? =
+    providers.gradleProperty(name).orNull
+        ?: providers.environmentVariable(name).orNull
+        ?: releaseSigningProperties.getProperty(name)?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "com.htcsense.blackgold"
@@ -13,16 +27,40 @@ android {
         applicationId = "com.htcsense.blackgold"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.0"
 
         // Open-Meteo needs no API key.
         buildConfigField("String", "OPEN_METEO_BASE_URL", "\"https://api.open-meteo.com/\"")
         buildConfigField("String", "OPEN_METEO_GEO_BASE_URL", "\"https://geocoding-api.open-meteo.com/\"")
     }
 
+    signingConfigs {
+        create("release") {
+            val storeFilePath = releaseSigningValue("RELEASE_STORE_FILE")
+            val storePasswordValue = releaseSigningValue("RELEASE_STORE_PASSWORD")
+            val keyAliasValue = releaseSigningValue("RELEASE_KEY_ALIAS")
+            val keyPasswordValue = releaseSigningValue("RELEASE_KEY_PASSWORD")
+
+            if (storeFilePath != null &&
+                storePasswordValue != null &&
+                keyAliasValue != null &&
+                keyPasswordValue != null
+            ) {
+                storeFile = rootProject.file(storeFilePath)
+                storePassword = storePasswordValue
+                keyAlias = keyAliasValue
+                keyPassword = keyPasswordValue
+            }
+        }
+    }
+
     buildTypes {
         release {
+            val releaseConfig = signingConfigs.getByName("release")
+            if (releaseConfig.storeFile?.isFile == true) {
+                signingConfig = releaseConfig
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

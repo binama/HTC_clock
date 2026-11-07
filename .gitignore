@@ -31,6 +31,8 @@ apk/*.apk
 *.jks
 *.keystore
 keystore.properties
+release-signing.properties
+signing.properties
 
 # Environment / secrets
 .env

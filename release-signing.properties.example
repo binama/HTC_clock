@@ -1,0 +1,8 @@
+# Local-only release signing config. Copy to `release-signing.properties`
+# (ignored by Git) or provide the same keys via Gradle properties / env vars.
+# Do NOT commit real passwords or keystore files.
+
+RELEASE_STORE_FILE=release/htc-clock-release.jks
+RELEASE_STORE_PASSWORD=
+RELEASE_KEY_ALIAS=htc_clock_release
+RELEASE_KEY_PASSWORD=

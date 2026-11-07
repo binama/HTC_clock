@@ -133,16 +133,25 @@ fun WeatherScreen(
             )
 
             if (weather == null) {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 40.dp),
-                    contentAlignment = Alignment.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         stringResource(R.string.main_no_data_yet),
                         style = Ds.value,
                         color = m.textMuted,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.main_weather_empty_hint),
+                        style = Ds.secondary,
+                        color = m.textCaption,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp),
                     )
                 }
                 Spacer(Modifier.height(20.dp))

@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.htcsense.blackgold.BuildConfig
 import com.htcsense.blackgold.R
 import com.htcsense.blackgold.data.City
 import com.htcsense.blackgold.data.DayNightMode
@@ -266,6 +267,13 @@ fun SettingsScreen(
         SectionHead(m = m, label = stringResource(R.string.settings_section_lock_screen))
         Spacer(Modifier.height(8.dp))
         LockNotice(material = m)
+
+        Spacer(Modifier.height(14.dp))
+
+        // ------------------------------- about -------------------------------
+        SectionHead(m = m, label = stringResource(R.string.settings_section_about))
+        Spacer(Modifier.height(8.dp))
+        AboutSection(material = m)
 
         Spacer(Modifier.height(28.dp))
     }
@@ -960,6 +968,55 @@ private fun LockNotice(material: Material) {
             ),
             style = Ds.secondary,
             color = material.textSecondary,
+        )
+    }
+}
+
+@Composable
+private fun AboutSection(material: Material) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .dsSunk(material)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.about_app_name),
+            style = Ds.value,
+            color = material.textPrimary,
+        )
+        Text(
+            text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+            style = Ds.secondary,
+            color = material.textSecondary,
+        )
+        Text(
+            text = stringResource(R.string.about_build, BuildConfig.VERSION_CODE),
+            style = Ds.secondary,
+            color = material.textMuted,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.about_description),
+            style = Ds.secondary,
+            color = material.textSecondary,
+        )
+        Text(
+            text = stringResource(R.string.about_weather_source),
+            style = Ds.secondary,
+            color = material.textSecondary,
+        )
+        Text(
+            text = stringResource(R.string.about_theme_pack),
+            style = Ds.secondary,
+            color = material.textMuted,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.about_copyright),
+            style = Ds.secondary,
+            color = material.textCaption,
         )
     }
 }

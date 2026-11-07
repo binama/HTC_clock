@@ -29,6 +29,7 @@
     <string name="main_city_automatic">Автоматически</string>
     <string name="main_city_not_set">Не выбран</string>
     <string name="main_no_data_yet">Данных пока нет</string>
+    <string name="main_weather_empty_hint">Проверьте интернет, город или доступ к местоположению в настройках.</string>
     <string name="main_label_weather">ПОГОДА</string>
     <string name="details_title">Погода</string>
     <string name="action_back">Назад</string>
@@ -217,4 +218,14 @@
     <string name="temp_value_f">%1$d°F</string>
     <string name="high_value">В: %1$s</string>
     <string name="low_value">Н: %1$s</string>
+
+<!-- About -->
+    <string name="settings_section_about">О программе</string>
+    <string name="about_app_name">HTC Clock</string>
+    <string name="about_version">Версия %1$s</string>
+    <string name="about_build">Сборка %1$d</string>
+    <string name="about_description">Часы, погода, будильники и календарь в стиле HTC Sense.</string>
+    <string name="about_weather_source">Источник погоды: Open-Meteo</string>
+    <string name="about_theme_pack">Theme Pack — отдельное приложение</string>
+    <string name="about_copyright">© Проект HTC Clock</string>
 </resources>

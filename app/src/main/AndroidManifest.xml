@@ -3,7 +3,6 @@
 
     <!-- Open-Meteo: no API key required. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Optional: only requested when the user turns on automatic city detection. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -23,7 +22,6 @@
     <!-- Exact minute ticks so the clock stays honest without a running service. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- The app's own alarm reaches the user as a full-screen-intent
          notification, which on Android 13+ needs this runtime permission; the

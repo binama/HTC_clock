@@ -37,6 +37,7 @@
     <string name="main_city_automatic">Automatic</string>
     <string name="main_city_not_set">Not set</string>
     <string name="main_no_data_yet">No data yet</string>
+    <string name="main_weather_empty_hint">Check internet connection, city, or location permission in Settings.</string>
     <string name="main_label_weather">WEATHER</string>
 
     <!-- Weather details screen (reference sheet §3 "DETAILS (CURRENT)"), opened
@@ -234,4 +235,14 @@
          meaning, the two words they stand for are long in every language that
          has them, and this row shares its width budget with the city line. -->
     <string name="sun_values" translatable="false">↑ %1$s  ↓ %2$s</string>
+
+<!-- About -->
+    <string name="settings_section_about">About</string>
+    <string name="about_app_name">HTC Clock</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_build">Build %1$d</string>
+    <string name="about_description">Clock, weather, alarms, and calendar in HTC Sense style.</string>
+    <string name="about_weather_source">Weather source: Open-Meteo</string>
+    <string name="about_theme_pack">Theme Pack is a separate app</string>
+    <string name="about_copyright">© HTC Clock project</string>
 </resources>
