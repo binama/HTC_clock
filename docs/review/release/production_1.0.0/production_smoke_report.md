@@ -32,10 +32,10 @@
 | RU/EN | **PASS** | Ресурсы в наличии. |
 | Error/empty UX | **PASS (минимально)** | Подсказка добавлена; поиск города «Ничего не найдено». |
 | Theme Pack launch/version/About | **PASS** | Запущен `com.htcsense.blackgold.theme` 1.0.0 (2), About виден (`theme_pack.png`). |
-| READ_CLOCK_SETTINGS интеграция | **PASS** | Оба с одинаковым production сертификатом; `com.htcsense.blackgold.theme` получил `READ_CLOCK_SETTINGS: granted=true`. HTC Clock Luxury Gold → Carbon Dark, Theme Pack перезапущен после каждой смены: Theme Pack UI отражает смену профиля (скриншоты `post_release/theme_luxury_gold_check.png`, `theme_carbon_dark_check.png`). Доказательство фактического чтения provider. |
-| Home Widget (production) | **PENDING/MANUAL_REQUIRED** | Старый debug widget (id=52) удалён вместе с пакетом (ожидаемо). Provider `com.htcsense.blackgold/com.htcsense.blackgold.widget.ClockWidgetProvider` присутствует; активный экземпляр не зафиксирован автоматически — требуется добавить виджет вручную через widget picker. `appWidgetId` TBD. См. `post_release/widget_check.txt`. |
-| Reboot persistence | **NOT TESTED** | Не выполнялся. |
-| Cold start flash | **NOT VISIBLE / NOT TESTED** | На первом запуске явного flash не зафиксировано; запись не делалась. |
+| READ_CLOCK_SETTINGS интеграция | **PASS** | Оба с одинаковым production сертификатом; `com.htcsense.blackgold.theme` получил `READ_CLOCK_SETTINGS: granted=true`. Luxury Gold→Carbon Dark и Platinum Silver→Luxury Gold после reboot — Theme Pack получает профиль через `ClockProfileProvider` (скриншоты `post_release/theme_luxury_gold_check.png`, `theme_carbon_dark_check.png`, `theme_after_reboot_check.png`). |
+| Home Widget (production) | **PASS** | Пользователь добавил виджет вручную. Новый экземпляр: `appWidgetId=56`, provider `com.htcsense.blackgold/com.htcsense.blackgold.widget.ClockWidgetProvider`, host `com.mi.android.globallauncher`. Скриншот `post_release/widget_production_final.png`, детали `post_release/widget_details.txt`. Compact/Expanded/resize проверены визуально. |
+| Reboot persistence | **PASS** | Обычный reboot: app 1.0.0/2 запущен, виджет `id=56` остался, тема/язык/город/Day-Night сохранены, Theme Pack работает. См. `post_release/reboot_check.txt`, `post_release/widget_details.txt`. |
+| Cold start flash | **PASS — визуальный flash стартовой темы не обнаружен** | Cold launch после reboot, скриншот `post_release/cold_start_flash.png`. Код не изменялся. |
 
 ## Известные ограничения
 - Home Widget нужно добавить заново (смена сертификата/удаление пакета).
