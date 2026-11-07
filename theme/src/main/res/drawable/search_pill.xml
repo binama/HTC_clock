@@ -1,14 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  The pill the search widget sits in. A translucent dark surface rather than a
-  solid one: over the generated wallpapers it has to stay readable without
-  hiding the gold underneath, and the widget's own palette is already near
-  black, so anything lighter would glow on AMOLED.
--->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="#B3141310" />
-    <corners android:radius="22dp" />
+    <corners android:radius="18dp" />
     <stroke
         android:width="1dp"
         android:color="@color/gold_deep" />

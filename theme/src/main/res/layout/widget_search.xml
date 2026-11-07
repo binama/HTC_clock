@@ -1,16 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Black & Gold search widget.
-
-  Same RemoteViews constraint as the frozen clock widget: only FrameLayout /
-  LinearLayout / ImageView / TextView. A bare <View> makes HyperOS refuse to
-  inflate the whole widget, so nothing here uses one.
-
-  Tapping opens the system search rather than a search implemented here: a real
-  query UI would need a search engine choice, history and privacy decisions that
-  are a separate piece of work. This is an entry point, and it is honest about
-  that.
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/search_root"
     android:layout_width="match_parent"
@@ -19,12 +7,14 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="12dp"
-    android:paddingEnd="12dp">
+    android:paddingTop="4dp"
+    android:paddingEnd="6dp"
+    android:paddingBottom="4dp">
 
     <ImageView
         android:id="@+id/search_icon"
-        android:layout_width="18dp"
-        android:layout_height="18dp"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
         android:contentDescription="@string/cd_search_icon"
         android:src="@drawable/ic_search_glyph" />
 
@@ -32,12 +22,42 @@
         android:id="@+id/search_hint"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="8dp"
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="1"
         android:text="@string/search_hint"
         android:textColor="@color/text_muted"
-        android:textSize="14sp" />
+        android:textSize="13sp" />
+
+    <ImageView
+        android:id="@+id/search_mic"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/cd_search_voice"
+        android:padding="6dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_search_mic" />
+
+    <ImageView
+        android:id="@+id/search_lens"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/cd_search_lens"
+        android:padding="6dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_search_lens" />
+
+    <ImageView
+        android:id="@+id/search_ai"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/cd_search_ai"
+        android:padding="6dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_search_ai" />
 
 </LinearLayout>

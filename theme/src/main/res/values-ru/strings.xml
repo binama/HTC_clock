@@ -44,7 +44,13 @@
     <string name="step_preview_body">Вкладка «Макет»: выберите пресет и проверьте, как часы, поиск и док смотрятся вместе. Макет — рисунок, он ничего не применяет.</string>
 
     <string name="search_hint">Поиск</string>
-    <string name="cd_search_icon">Поиск</string>
+    <string name="cd_search_icon">Поиск Google</string>
+    <string name="cd_search_voice">Голосовой поиск</string>
+    <string name="cd_search_lens">Поиск по фото</string>
+    <string name="cd_search_ai">ИИ-поиск</string>
+    <string name="search_google_voice">Голосовой поиск</string>
+    <string name="search_lens">Поиск по фото</string>
+    <string name="search_ai">ИИ-поиск</string>
     <!-- Навигация -->
     <string name="tab_wallpapers">Обои</string>
     <string name="tab_presets">Пресеты</string>

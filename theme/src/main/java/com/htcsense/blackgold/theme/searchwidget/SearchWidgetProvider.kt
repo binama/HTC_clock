@@ -6,35 +6,15 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.widget.RemoteViews
+import android.widget.Toast
 import com.htcsense.blackgold.theme.R
 import com.htcsense.blackgold.theme.catalog.LauncherSupport
+import org.json.JSONObject
 
-/**
- * Black & Gold search widget.
- *
- * Deliberately a launcher entry point, not a search engine. Tapping opens the
- * system search: choosing a provider, keeping history and handling the privacy
- * consequences are a separate product decision, and quietly shipping one engine
- * would be worse than not shipping search at all.
- *
- * The RemoteViews subset is the same one the frozen clock widget had to settle:
- * only FrameLayout / LinearLayout / ImageView / TextView. HyperOS refuses to
- * inflate a widget containing a bare `<View>`, which cost a full iteration on
- * the clock side, so it is not repeated here.
- */
 class SearchWidgetProvider : AppWidgetProvider() {
 
-    /**
-     * The launcher tells us the icon pack changed.
-     *
-     * `org.adw.launcher.THEMES` is declared on this receiver in the manifest, but
-     * the base AppWidgetProvider dispatches only on the appwidget actions and
-     * silently drops anything else, so [refresh] had no caller and a placed
-     * search pill could keep the views of a theme that had already been replaced.
-     * Handled here rather than in the activity: the activity is what a launcher
-     * opens to *pick* a pack, this is what it broadcasts once the pack is on.
-     */
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == LauncherSupport.ACTION_ICON_PACK) refresh(context)
         super.onReceive(context, intent)
@@ -53,45 +33,133 @@ class SearchWidgetProvider : AppWidgetProvider() {
     private fun buildViews(context: Context): RemoteViews = buildViewsOnce(context)
 
     companion object {
-        /**
-         * Resolves the system's own search activity.
-         *
-         * `ACTION_WEB_SEARCH` is the documented way for an app to hand off to
-         * whatever the user has configured, so no search provider is hard-coded.
-         * Verified on the target device: it resolves to the installed search
-         * app, and - importantly - it must NOT carry a data URI, because adding
-         * one makes the intent unresolvable there.
-         *
-         * FLAG_IMMUTABLE is required from API 31 and harmless below it.
-         */
+        private const val ACTION_VOICE = "com.htcsense.blackgold.theme.ACTION_SEARCH_VOICE"
+        private const val ACTION_LENS = "com.htcsense.blackgold.theme.ACTION_SEARCH_LENS"
+        private const val ACTION_AI = "com.htcsense.blackgold.theme.ACTION_SEARCH_AI"
+
         private fun searchIntent(context: Context): PendingIntent {
             val intent = Intent(Intent.ACTION_WEB_SEARCH).addCategory(Intent.CATEGORY_DEFAULT)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            return PendingIntent.getActivity(context, 0, intent, flags)
+            return PendingIntent.getActivity(context, 100, intent, flags)
         }
 
-        /**
-         * The widget is static, so every instance gets the same three views.
-         * Built in one place: an earlier draft had [onUpdate] and [refresh] each
-         * wire their own click handlers, which is how the two drift apart.
-         */
+        private fun voiceIntent(context: Context): PendingIntent {
+            val pkg = "com.google.android.googlequicksearchbox"
+            val intent = Intent("android.speech.action.VOICE_SEARCH_HANDS_FREE").apply {
+                setPackage(pkg)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (intent.resolveActivity(context.packageManager) == null) {
+                val alt = Intent(Intent.ACTION_SEARCH).apply {
+                    setPackage(pkg)
+                    putExtra("android.intent.extra.SPEECH_INPUT", true)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                if (alt.resolveActivity(context.packageManager) != null) {
+                    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    return PendingIntent.getActivity(context, 101, alt, flags)
+                }
+            }
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            return PendingIntent.getActivity(context, 101, intent, flags)
+        }
+
+        private fun lensIntent(context: Context): PendingIntent {
+            val pkg = "com.google.android.googlequicksearchbox"
+            val lens = Intent(Intent.ACTION_MAIN).apply {
+                setClassName(pkg, "com.google.android.apps.search.lens.LensLauncherActivity")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (lens.resolveActivity(context.packageManager) != null) {
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                return PendingIntent.getActivity(context, 102, lens, flags)
+            }
+            val view = Intent(Intent.ACTION_VIEW, Uri.parse("googlelens://lens")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (view.resolveActivity(context.packageManager) != null) {
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                return PendingIntent.getActivity(context, 102, view, flags)
+            }
+            val fallback = Intent(Intent.ACTION_VIEW, Uri.parse("https://lens.google/")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            return PendingIntent.getActivity(context, 102, fallback, flags)
+        }
+
+        private fun aiIntent(context: Context): PendingIntent {
+            val pkg = "com.google.android.googlequicksearchbox"
+            val ai = Intent(Intent.ACTION_VIEW, Uri.parse("googleapp://ai_mode")).apply {
+                setPackage(pkg)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (ai.resolveActivity(context.packageManager) != null) {
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                return PendingIntent.getActivity(context, 103, ai, flags)
+            }
+            val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/ai")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            return PendingIntent.getActivity(context, 103, web, flags)
+        }
+
+        private fun readClockTheme(context: Context): Pair<String?, Boolean> {
+            return try {
+                val uri = Uri.parse("content://com.htcsense.blackgold.profile/settings")
+                val cursor = context.contentResolver.query(uri, null, null, null, null)
+                cursor?.use {
+                    if (!it.moveToFirst()) return Pair(null, false)
+                    val idx = it.getColumnIndex("json")
+                    if (idx < 0 || idx >= it.columnCount) return Pair(null, false)
+                    val jsonStr = it.getString(idx) ?: return Pair(null, false)
+                    val json = JSONObject(jsonStr)
+                    val theme = if (json.isNull("digitSet")) null else json.optString("digitSet", null)
+                    val dayNight = json.optString("dayNight", "day")
+                    Pair(theme, dayNight == "night")
+                } ?: Pair(null, false)
+            } catch (_: Exception) {
+                Pair(null, false)
+            }
+        }
+
+        private fun pillFor(theme: String?, night: Boolean): Int = when (theme) {
+            "platinum" -> if (night) R.drawable.search_pill_platinum_night else R.drawable.search_pill_platinum
+            "carbon", "amoled" -> if (night) R.drawable.search_pill_carbon_night else R.drawable.search_pill_carbon
+            "luxury", "classic" -> if (night) R.drawable.search_pill_gold_night else R.drawable.search_pill_gold
+            else -> if (night) R.drawable.search_pill_gold_night else R.drawable.search_pill_gold
+        }
+
+        private fun iconTintFor(theme: String?): Int = when (theme) {
+            "platinum" -> 0xFFB8C4D4.toInt()
+            "carbon", "amoled" -> 0xFFB4BCC8.toInt()
+            "luxury", "classic" -> 0xFFE8C46A.toInt()
+            else -> 0xFFE8C46A.toInt()
+        }
+
         private fun buildViewsOnce(context: Context): RemoteViews {
+            val (theme, night) = readClockTheme(context)
             val views = RemoteViews(context.packageName, R.layout.widget_search)
-            val pending = searchIntent(context)
-            views.setOnClickPendingIntent(R.id.search_root, pending)
-            views.setOnClickPendingIntent(R.id.search_hint, pending)
-            views.setOnClickPendingIntent(R.id.search_icon, pending)
+            views.setInt(R.id.search_root, "setBackgroundResource", pillFor(theme, night))
+            val tint = iconTintFor(theme)
+            views.setInt(R.id.search_icon, "setColorFilter", tint)
+            views.setInt(R.id.search_mic, "setColorFilter", tint)
+            views.setInt(R.id.search_lens, "setColorFilter", tint)
+            views.setInt(R.id.search_ai, "setColorFilter", tint)
+            views.setOnClickPendingIntent(R.id.search_root, searchIntent(context))
+            views.setOnClickPendingIntent(R.id.search_hint, searchIntent(context))
+            views.setOnClickPendingIntent(R.id.search_icon, searchIntent(context))
+            views.setOnClickPendingIntent(R.id.search_mic, voiceIntent(context))
+            views.setOnClickPendingIntent(R.id.search_lens, lensIntent(context))
+            views.setOnClickPendingIntent(R.id.search_ai, aiIntent(context))
             return views
         }
 
-        /** Push the current look to every placed instance. */
         fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(
-                ComponentName(context, SearchWidgetProvider::class.java),
-            )
+            val ids = manager.getAppWidgetIds(ComponentName(context, SearchWidgetProvider::class.java))
             if (ids.isEmpty()) return
-
             ids.forEach { manager.updateAppWidget(it, buildViewsOnce(context)) }
         }
     }

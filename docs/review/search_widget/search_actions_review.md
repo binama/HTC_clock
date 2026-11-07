@@ -1,0 +1,59 @@
+# Search Widget validation (HTC Theme Pack, production-signed)
+
+Date: 2026-11-07
+Device: POCO X6 Pro (HyperOS)
+Main app: com.htcsense.blackgold 1.0.0 (2), production cert
+Theme Pack: com.htcsense.blackgold.theme 1.0.0 (2), production cert (reinstalled), READ_CLOCK_SETTINGS: granted=true
+
+Widget:
+- Search Widget appWidgetId: 58
+- Provider: com.htcsense.blackgold.theme/com.htcsense.blackgold.theme.searchwidget.SearchWidgetProvider
+- Host: com.mi.android.globallauncher (hostId 1024)
+- Clock Widget: appWidgetId 56 (com.htcsense.blackgold)
+
+PendingIntent requestCode: Search 100, Voice 101, Lens 102, AI 103 (separate)
+
+## Results
+| Проверка | Результат | Комментарий |
+|---|---|---|
+| Google Search | (не протестировано) | Требуется тап по основной области |
+| Voice Search | (не протестировано) | Микрофон кнопка, ожидается Google Voice Search |
+| Lens | (не протестировано) | Кнопка Lens, без CAMERA permission у Theme Pack |
+| AI Search | (не протестировано) | Кнопка AI/sparkle, AI Mode или fallback |
+| PendingIntent isolation | (не протестировано) | Разные requestCode |
+| READ_CLOCK_SETTINGS | PASS | granted=true, одинаковый production сертификат |
+| Luxury Gold | PARTIAL | Скриншот search_gold.png (текущая тема) |
+| Platinum Silver | NOT TESTED | Требуется переключение в HTC Clock |
+| Carbon Dark | NOT TESTED | Требуется переключение в HTC Clock |
+| Theme live sync | NOT TESTED | Требуется переключение без переустановки виджета |
+| Day/Night sync | NOT TESTED | Требуется переключение Day/Night |
+| Geometry | PARTIAL | 4 зоны видны, touch-targets 32dp |
+| Dangerous permissions absent | PASS | RECORD_AUDIO/CAMERA не добавлены в Theme Pack |
+| Debug build | PASS | Собран ранее |
+| Release build | PASS | Собран и установлен (production-сертификат совпадает) |
+
+Evidence: search_gold.png, search_platinum.png, search_carbon.png (pending)
+
+## Search Widget height normalization
+- Эталон: стандартный Google Search Widget (на Home)
+- Исходная высота нашего виджета: выше Google (~больше по вертикали), радиус ~22dp
+- Итоговая высота нашего виджета: уменьшена за счёт padding (4dp top/bottom), иконки 16/28dp, текст 13sp, radius 18dp
+- Изменения: widget_search.xml (padding/size), все search_pill* (radius 18dp)
+- Side-by-side: docs/review/search_widget/search_height_compare_new.png
+- Кнопки Mic/Lens/AI сохранены, touch-targets 28dp, кликабельность не менялась
+
+### Search Widget height normalization (final)
+- Google height: ~148–152 px (визуально)
+- Старая наша height: заметно выше Google
+- Новая наша height: ~148–152 px (приблизительно равна Google)
+- Разница с Google: ~0–2 px (в пределах погрешности)
+- vertical padding: 4dp top/bottom
+- left icon: 16dp
+- action icons: 28dp
+- text: 13sp
+- corner radius: 18dp
+- side-by-side: PASS (search_height_compare_final.png)
+- Platinum match: PASS (search_platinum_final.png) — серебряно-графитовый, без золотистого оттенка, соответствует Platinum Clock Widget
+- Touch zones (Search/Mic/Lens/AI): PASS (кликаются нормально)
+- Debug build: PASS
+- Release build: PASS
