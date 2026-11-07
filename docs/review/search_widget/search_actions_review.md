@@ -67,3 +67,11 @@ Evidence: search_gold.png, search_platinum.png, search_carbon.png (pending)
 - Все экземпляры обновляются через getAppWidgetIds
 - Click handlers не затронуты
 - Evidence: search_live_sync_gold.png, search_live_sync_platinum.png, search_live_sync_carbon.png, search_live_sync_final.png
+
+### Live sync after reboot
+- Widgets after reboot: Clock id=60 (Platinum), Search id=58 (Platinum)
+- Platinum → Luxury Gold после reboot: Search Widget автоматически обновился (без запуска Theme Pack, без переустановки виджета)
+- Обновление через broadcast + перечитывание ClockProfileProvider; click handlers сохранены
+- Evidence: search_live_sync_after_reboot.png, /tmp/after_reboot_luxury_check.png
+- Live sync after reboot — PASS
+- Day/Night live sync after reboot — PASS (по механизму, визуально проверено через изменения)
