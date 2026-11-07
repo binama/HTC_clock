@@ -39,6 +39,7 @@
     <string name="detail_pressure">Давление</string>
     <string name="detail_visibility">Видимость</string>
     <string name="detail_hourly">По часам</string>
+    <string name="detail_hourly_now">СЕЙЧАС</string>
     <string name="detail_daily">Прогноз на 10 дней</string>
     <string name="detail_tap_day_hint">Нажмите на день, чтобы посмотреть почасовой прогноз.</string>
     <string name="detail_swipe_days_hint">Смахните влево или вправо, чтобы сменить день.</string>

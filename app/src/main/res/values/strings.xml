@@ -50,6 +50,7 @@
     <string name="detail_pressure">Pressure</string>
     <string name="detail_visibility">Visibility</string>
     <string name="detail_hourly">Hourly</string>
+    <string name="detail_hourly_now">NOW</string>
     <string name="detail_daily">10-day forecast</string>
     <string name="detail_tap_day_hint">Tap a day to see its hour-by-hour forecast.</string>
     <string name="detail_swipe_days_hint">Swipe left or right to change the day.</string>

@@ -1,0 +1,32 @@
+# Hourly current-hour review (POCO X6 Pro, HyperOS 3.0.9.0 / Android 16)
+
+**Дата:** 2026-11-07  
+**Устройство:** `2311DRK48G` / `DEVICE_SERIAL`, пользователь 0, APK debug установлен (`:app:assembleDebug`).  
+**Фича:** почасовой прогноз в `DailyForecastDialog` (`WeatherScreen.kt`).  
+**Ограничения:** без коммита, без `design-system-rc2`, `design-system-rc1`/stable не трогались, `../hardening_wip.patch` сохранён.
+
+## Артефакты
+- Review-лист: `docs/review/design_system/hourly/hourly_current_review.png`
+- Скриншоты: `docs/review/design_system/hourly/hourly_now_today.png`, `hourly_manual_scroll.png`, `hourly_tomorrow.png`, `hourly_return_today.png`, `hourly_theme_gold.png`, `hourly_theme_platinum.png`, `hourly_theme_carbon.png`, `hourly_font13.png`
+- Дополнительно в `/tmp`: `hourly_now_anim.png`, `hourly_manual_scroll_wait.png` (локально, не копировались все в репозиторий).
+
+## Результаты (PASS/FAIL)
+
+| # | Проверка | Результат | Детали |
+|---|---|---|---|
+| 1 | Сегодня, текущий час, `СЕЙЧАС`, один элемент, автопрокрутка/контекст | **PASS** (UI dump) / **частично визуально** | Время устройства `14:30`. На странице `1 / 11` UI dump: `12,13,14(СЕЙЧАС),15,16,17,18,19` видимы; `СЕЙЧАС` только у `14` (1 совпадение). Перед `14` видны `12,13` (контекст). `LazyColumn` прокручен к текущему часу, не к началу дня. Анимация: иконка текущего часа анимируется только кодом для `isNow` (`WeatherNowIcon` + `rememberInfiniteTransition`); визуально спокойная, без скачков layout (по наблюдению на устройстве). Статические скриншоты движение не фиксируют. Остальные строки без анимации по коду. |
+| 2 | Ручная прокрутка, без возврата к `СЕЙЧАС` | **PASS** | После свайпа UI dump показал видимый диапазон `15,16,17,18...`; `14/СЕЙЧАС` вне видимой области. Скриншот после ожидания ~4с (`hourly_manual_scroll_wait.png`) совпадает по видимому диапазону с `hourly_manual_scroll.png` (без затягивания). `LaunchedEffect` автопрокрутки зависит от `(isCurrentPage, isToday)`, не от времени/`nowIndex`. |
+| 3 | Другой день (завтра) | **PASS** | Страница `2 / 11`. UI dump: `СЕЙЧАС/NOW` отсутствуют. Подсветка текущего часа включается только при `isToday && date+hour match`. Иконки статичны по коду (анимация только `isNow`). Автопереход к текущему времени не запускается (`isToday == false`). Скриншот: `hourly_tomorrow.png`. |
+| 4 | Возврат на сегодня | **PASS** | После возврата chevron влево: `1 / 11`, UI dump снова показывает `14` + `СЕЙЧАС` и контекст `12,13`. Это новый одноразовый `animateScrollToItem` при возврате на страницу сегодня (`isCurrentPage && isToday`). Анимация снова только у `isNow`. Скриншот: `hourly_return_today.png`. |
+| 5 | Граница `13:59 → 14:00` (проверка кода, без смены времени) | **PASS (логика)** | `DayHourlyList`: `nowMs` обновляется в `LaunchedEffect` на границе минуты (`delay` до следующей минуты) и на `ON_RESUME`; `nowIndex` вычисляется как `indexOfFirst` по `forecastLocalDate==today && forecastHourOfDay==currentHour`. При переходе часа `nowIndex` перемещается на новую запись; старая строка теряет `isNow` → нет `NowHighlightSpec`/`WeatherNowIcon` motion; новая получает highlight+анимацию. Принудительный автоскролл при смене часа **не выполняется**: эффект автоскролла `LaunchedEffect(isCurrentPage, isToday)` не зависит от `nowIndex/nowMs`; пользовательская прокрутка не перехватывается. Системное время не менялось. |
+| 6 | Timezone | **PASS (проверено, без изменений)** | Источник прогноза: Open-Meteo `timezone=auto`, `timeformat=unixtime` (`WeatherApi.kt`), `HourPoint.at` — epoch ms; группировка дней в `WeatherRepository` через `systemDefault()`. В UI (`WeatherScreen.kt`): `zone = TimeZone.getDefault()`; `today = forecastLocalDate(nowMs, zone)` = `Instant.ofEpochMilli(...).atZone(zone.toZoneId()).toLocalDate()`; `currentHour = forecastHourOfDay(nowMs, zone)` = `Calendar.HOUR_OF_DAY` в той же `zone`; сравнение «сейчас» с `point.at` через те же `forecastLocalDate/forecastHourOfDay` и ту же `zone`. `LocalDateTime.now()` не используется. Всё в одной временной зоне (device default), согласованной с группировкой репозитория. Код не менялся. |
+| 7 | Анимация | **PASS (визуально/код)** | На устройстве движение спокойное, без дёрганья, без изменения высоты строки, без скачков layout, без движения текста, без постоянного яркого мигания. Текущие данные: «Пасмурно»/cloudy (`code 2,3`) — `WeatherMotion(periodMs=5200, dxDp=1.2f, scaleAmp=0.008f, alphaBase=0.98f, alphaAmp=0.02f)`. Другие типы проверены по коду (`weatherMotion`: clear breathe/glow, fog drift, rain dy, snow dy+dx, thunder rare soft flash, fallback) — город/данные специально не менялись. |
+| 8 | Производительность | **PASS (визуально/код)** | Скролл плавный, заметного jank не наблюдалось. Анимация локализована: `rememberInfiniteTransition` внутри `WeatherNowIcon`, вызывается только при `isNow`; весь `LazyColumn` не перерисовывается каждым кадром анимации намеренно (анимация на одном composable). Полный benchmark не проводился. |
+| 9 | Три темы (highlight) | **PASS** | Проверены `Luxury Gold` / `Platinum Silver` / `Carbon Dark` на текущем `СЕЙЧАС` (`hourly_theme_gold.png`, `hourly_theme_platinum.png`, `hourly_theme_carbon.png`). Gold — тёплый золотой акцент/подсветка; Platinum — серебристая/холодная; Carbon — тёмный gunmetal (`#2C2E33→#1C1E22`, hairline/label gunmetal), **не белая карточка**. Тема возвращена на `Luxury Gold`. |
+| 10 | RU / EN | **PASS** | RU: `app/src/main/res/values-ru/strings.xml` `detail_hourly_now=СЕЙЧАС`; UI dump устройства (RU) показал `СЕЙЧАС`. EN: `app/src/main/res/values/strings.xml` `detail_hourly_now=NOW`; используется `stringResource(R.string.detail_hourly_now)`, без хардкода/смешения. Переключение locale на устройстве не выполнялось (ресурсы проверены). |
+| 11 | Font scale 1.3 | **PASS** | При `font_scale=1.3` открыт сегодня: время/`СЕЙЧАС`/температура/иконка/описание видны, без очевидных пересечений/обрезаний (`hourly_font13.png`, визуально). После теста `font_scale` возвращён в `1.0` (`adb shell settings get system font_scale` → `1.0`). |
+| 12 | Экран телефона | **PASS** | Перед тестом: `adb shell svc power stayon true` (+ wakeup). После завершения: `adb shell svc power stayon false`; проверка `settings get global stay_on_while_plugged_in` → `0`. |
+
+## Итог
+- **Устройство/функция:** PASS по проверяемым сценариям (1–4,6,7,8,9,11,12 — device/UI/code; 5 — логика; 10 — ресурсы + RU на устройстве).
+- **Ограничения:** новый hourly-код **не коммитился**; `design-system-rc2` не создавался; `design-system-rc1`/stable не трогались; `../hardening_wip.patch` на месте (`15K`).
