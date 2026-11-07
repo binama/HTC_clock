@@ -208,10 +208,13 @@ private fun WeatherHero(m: Material, settings: Settings, weather: Weather) {
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(
-            painter = painterResource(id = style.iconRes),
-            contentDescription = null,
-            modifier = Modifier.size(84.dp),
+        AnimatedWeatherArt(
+            iconRes = style.iconRes,
+            weatherCode = weather.weatherCode,
+            size = 84.dp,
+            animate = true,
+            label = "hero_weather",
+            motion = heroWeatherMotion(weather.weatherCode),
         )
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -628,9 +631,11 @@ private fun DayHourlyList(
 
     // Auto-scroll only when the user lands on today's page (initial or swiped
     // back from another day). Never after manual scroll / hour change.
+    // Index-based via LazyListState: taller NOW row still lands near center
+    // with 1-2 previous hours in view (no pixel hacks).
     LaunchedEffect(isCurrentPage, isToday) {
         if (isCurrentPage && isToday && nowIndex >= 0) {
-            listState.animateScrollToItem((nowIndex - 2).coerceAtLeast(0))
+            listState.animateScrollToItem((nowIndex - 1).coerceAtLeast(0))
         }
     }
 
@@ -665,7 +670,7 @@ private fun HourlyForecastRow(
     isNow: Boolean,
 ) {
     val spec = remember(settings.theme, m) { nowHighlightSpec(settings.theme, m) }
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(14.dp)
     val rowModifier = Modifier
         .fillMaxWidth()
         .then(
@@ -675,20 +680,21 @@ private fun HourlyForecastRow(
         )
         .then(
             if (isNow) Modifier
-                .padding(vertical = 2.dp)
-                .shadow(6.dp, shape, clip = false, ambientColor = spec.glow, spotColor = spec.glow)
+                .padding(vertical = 4.dp)
+                .shadow(8.dp, shape, clip = false, ambientColor = spec.glow, spotColor = spec.glow)
                 .clip(shape)
                 .background(Brush.verticalGradient(listOf(spec.surfaceTop, spec.surfaceBottom)), shape)
                 .border(BorderStroke(1.dp, spec.hairline), shape)
-                .padding(horizontal = 10.dp, vertical = 8.dp)
+                .padding(horizontal = 12.dp, vertical = 12.dp)
             else Modifier.padding(vertical = 10.dp),
         )
 
     Row(modifier = rowModifier, verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.width(if (isNow) 54.dp else 40.dp)) {
+        Column(modifier = Modifier.width(if (isNow) 64.dp else 40.dp)) {
             Text(
                 text = hourFormat.format(Date(point.at)),
                 style = Ds.value.copy(
+                    fontSize = if (isNow) 19.sp else Ds.value.fontSize,
                     fontWeight = if (isNow) FontWeight.Bold else FontWeight.SemiBold,
                 ),
                 color = if (isNow) m.textPrimary else m.textSecondary,
@@ -697,22 +703,28 @@ private fun HourlyForecastRow(
             if (isNow) {
                 Text(
                     text = stringResource(R.string.detail_hourly_now).uppercase(Locale.getDefault()),
-                    style = Ds.caption.copy(fontSize = 8.sp, letterSpacing = 0.8.sp),
+                    style = Ds.caption.copy(
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.sp,
+                    ),
                     color = spec.label,
                     maxLines = 1,
                 )
             }
         }
-        WeatherNowIcon(
+        AnimatedWeatherArt(
             iconRes = pointStyle.iconRes,
-            contentDescription = null,
-            isNow = isNow,
             weatherCode = point.weatherCode,
+            size = if (isNow) 38.dp else 30.dp,
+            animate = isNow,
+            label = "now_hourly",
+            motion = if (isNow) hourlyWeatherMotion(point.weatherCode) else null,
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(if (isNow) 14.dp else 12.dp))
         Text(
             text = stringResource(pointStyle.descriptionRes),
-            style = Ds.secondary,
+            style = Ds.secondary.copy(fontSize = if (isNow) 14.sp else Ds.secondary.fontSize),
             color = if (isNow) m.textSecondary else m.textMuted,
             modifier = Modifier.weight(1f),
             maxLines = 1,
@@ -720,7 +732,10 @@ private fun HourlyForecastRow(
         )
         Text(
             text = "${settings.temperature(point.temperatureC)}°",
-            style = Ds.value.copy(fontWeight = if (isNow) FontWeight.Bold else FontWeight.SemiBold),
+            style = Ds.value.copy(
+                fontSize = if (isNow) 20.sp else Ds.value.fontSize,
+                fontWeight = if (isNow) FontWeight.Bold else FontWeight.SemiBold,
+            ),
             color = m.textPrimary,
             maxLines = 1,
         )
@@ -748,7 +763,7 @@ private fun nowHighlightSpec(theme: WidgetTheme, m: Material): NowHighlightSpec 
                 Color(0x22E9EEF5),
             ),
         ),
-        glow = Color(0x40C8D4E4),
+        glow = Color(0x2EC8D4E4),
         label = Color(0xFFDCE4EE),
     )
 
@@ -763,7 +778,7 @@ private fun nowHighlightSpec(theme: WidgetTheme, m: Material): NowHighlightSpec 
                 Color(0x225C6470),
             ),
         ),
-        glow = Color(0x30505864),
+        glow = Color(0x1C505864),
         label = Color(0xFFB4BCC8),
     )
 
@@ -778,42 +793,45 @@ private fun nowHighlightSpec(theme: WidgetTheme, m: Material): NowHighlightSpec 
                 Color(0x22F5E2B8),
             ),
         ),
-        glow = Color(0x40D4A84A),
+        glow = Color(0x2ED4A84A),
         label = m.accent,
     )
 }
 
 /**
- * Weather icon; the "now" item gets a calm, weather-specific motion. Compose
- * animation only, no timers/threads; only this item animates.
+ * Weather art (hero or hourly). Animation is local to this composable
+ * (graphicsLayer only: scale/translation/alpha) — no layout changes, no
+ * text movement, no GIF/video/timer threads. Only animated when [animate].
  */
 @Composable
-private fun WeatherNowIcon(
+private fun AnimatedWeatherArt(
     iconRes: Int,
-    contentDescription: String?,
-    isNow: Boolean,
     weatherCode: Int,
+    size: androidx.compose.ui.unit.Dp,
+    animate: Boolean,
+    label: String,
+    motion: WeatherMotion?,
 ) {
-    val motion = if (!isNow) null else remember(weatherCode) { weatherMotion(weatherCode) }
-    val modifier = if (motion == null) {
-        Modifier.size(30.dp)
+    val resolved = if (!animate) null else motion ?: remember(weatherCode) { heroWeatherMotion(weatherCode) }
+    val modifier = if (resolved == null) {
+        Modifier.size(size)
     } else {
-        val t = rememberInfiniteTransition(label = "now_weather")
+        val t = rememberInfiniteTransition(label = label)
         val phase by t.animateFloat(
             initialValue = 0f,
             targetValue = (2.0 * PI).toFloat(),
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = motion.periodMs, easing = LinearEasing),
+                animation = tween(durationMillis = resolved.periodMs, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart,
             ),
-            label = "now_phase",
+            label = "${label}_phase",
         )
-        val scale = 1f + motion.scaleAmp * sin(phase)
-        val dx = motion.dxDp * sin(phase)
-        val dy = motion.dyDp * sin(phase * motion.dyFreq + motion.dyShift)
-        val alpha = (motion.alphaBase + motion.alphaAmp * sin(phase + motion.alphaShift))
+        val scale = 1f + resolved.scaleAmp * sin(phase)
+        val dx = resolved.dxDp * sin(phase)
+        val dy = resolved.dyDp * sin(phase * resolved.dyFreq + resolved.dyShift)
+        val alpha = (resolved.alphaBase + resolved.alphaAmp * sin(phase + resolved.alphaShift))
             .coerceIn(0f, 1f)
-        Modifier.size(30.dp).graphicsLayer {
+        Modifier.size(size).graphicsLayer {
             scaleX = scale
             scaleY = scale
             translationX = dx.dp.toPx()
@@ -823,7 +841,7 @@ private fun WeatherNowIcon(
     }
     Image(
         painter = painterResource(id = iconRes),
-        contentDescription = contentDescription,
+        contentDescription = null,
         modifier = modifier,
     )
 }
@@ -840,18 +858,32 @@ private data class WeatherMotion(
     val alphaShift: Float = 0f,
 )
 
-/** Calm, per-condition motion for the "now" icon (no full-list animation). */
-private fun weatherMotion(code: Int): WeatherMotion = when (code) {
-    0, 1 -> WeatherMotion(periodMs = 4200, scaleAmp = 0.018f, alphaBase = 0.97f, alphaAmp = 0.03f) // clear: slow breathe/glow
-    2, 3 -> WeatherMotion(periodMs = 5200, dxDp = 1.2f, scaleAmp = 0.008f, alphaBase = 0.98f, alphaAmp = 0.02f) // cloud drift
-    45, 48 -> WeatherMotion(periodMs = 6400, dxDp = 1.6f, alphaBase = 0.96f, alphaAmp = 0.04f) // fog layer
+/** Noticeable but calm motion for the current hourly icon (isNow only). */
+private fun hourlyWeatherMotion(code: Int): WeatherMotion = when (code) {
+    0, 1 -> WeatherMotion(periodMs = 4600, scaleAmp = 0.040f, alphaBase = 0.95f, alphaAmp = 0.05f) // clear: breathe/glow
+    2, 3 -> WeatherMotion(periodMs = 5400, dxDp = 2.8f, scaleAmp = 0.022f, alphaBase = 0.96f, alphaAmp = 0.04f) // cloud drift
+    45, 48 -> WeatherMotion(periodMs = 6800, dxDp = 3.2f, scaleAmp = 0.016f, alphaBase = 0.94f, alphaAmp = 0.06f) // fog
     51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82 ->
-        WeatherMotion(periodMs = 1800, dyDp = 1.3f, dyFreq = 1.6f, scaleAmp = 0.006f, alphaBase = 0.98f, alphaAmp = 0.02f) // rain
+        WeatherMotion(periodMs = 2200, dyDp = 2.8f, dyFreq = 1.7f, scaleAmp = 0.018f, alphaBase = 0.96f, alphaAmp = 0.04f) // rain
     71, 73, 75, 77, 85, 86 ->
-        WeatherMotion(periodMs = 3600, dyDp = 1.0f, dxDp = 0.6f, dyFreq = 0.9f, scaleAmp = 0.006f, alphaBase = 0.98f, alphaAmp = 0.02f) // snow
+        WeatherMotion(periodMs = 4000, dyDp = 2.4f, dxDp = 1.4f, dyFreq = 0.9f, scaleAmp = 0.018f, alphaBase = 0.96f, alphaAmp = 0.04f) // snow
     95, 96, 99 ->
-        WeatherMotion(periodMs = 7000, scaleAmp = 0.01f, alphaBase = 0.90f, alphaAmp = 0.10f, alphaShift = 1.2f) // rare soft flash
-    else -> WeatherMotion(periodMs = 4600, scaleAmp = 0.012f, dxDp = 0.8f, alphaBase = 0.98f, alphaAmp = 0.02f)
+        WeatherMotion(periodMs = 7600, scaleAmp = 0.024f, alphaBase = 0.88f, alphaAmp = 0.12f, alphaShift = 1.2f) // rare soft flash
+    else -> WeatherMotion(periodMs = 5000, scaleAmp = 0.028f, dxDp = 2.0f, alphaBase = 0.96f, alphaAmp = 0.04f)
+}
+
+/** Hero icon motion for today's current weather (static on other days). */
+private fun heroWeatherMotion(code: Int): WeatherMotion = when (code) {
+    0, 1 -> WeatherMotion(periodMs = 5200, scaleAmp = 0.030f, alphaBase = 0.95f, alphaAmp = 0.05f) // clear breathe/glow
+    2, 3 -> WeatherMotion(periodMs = 6200, dxDp = 3.2f, scaleAmp = 0.016f, alphaBase = 0.96f, alphaAmp = 0.04f) // part cloud drift/glow
+    45, 48 -> WeatherMotion(periodMs = 7600, dxDp = 3.6f, scaleAmp = 0.012f, alphaBase = 0.94f, alphaAmp = 0.06f) // fog breathe/drift
+    51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82 ->
+        WeatherMotion(periodMs = 3000, dyDp = 2.6f, dxDp = 0.8f, dyFreq = 1.5f, scaleAmp = 0.014f, alphaBase = 0.96f, alphaAmp = 0.04f) // rain
+    71, 73, 75, 77, 85, 86 ->
+        WeatherMotion(periodMs = 4800, dyDp = 2.2f, dxDp = 1.6f, dyFreq = 0.8f, scaleAmp = 0.014f, alphaBase = 0.96f, alphaAmp = 0.04f) // snow
+    95, 96, 99 ->
+        WeatherMotion(periodMs = 8400, scaleAmp = 0.018f, alphaBase = 0.90f, alphaAmp = 0.10f, alphaShift = 1.3f) // rare soft flash
+    else -> WeatherMotion(periodMs = 5600, scaleAmp = 0.022f, dxDp = 2.2f, alphaBase = 0.96f, alphaAmp = 0.04f)
 }
 
 /** Forecast "today"/hour in device default zone (matches existing repo/UI parsing). */
