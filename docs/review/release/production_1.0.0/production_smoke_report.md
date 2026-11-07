@@ -33,7 +33,7 @@
 | Error/empty UX | **PASS (минимально)** | Подсказка добавлена; поиск города «Ничего не найдено». |
 | Theme Pack launch/version/About | **PASS** | Запущен `com.htcsense.blackgold.theme` 1.0.0 (2), About виден (`theme_pack.png`). |
 | READ_CLOCK_SETTINGS интеграция | **BLOCKED/PENDING** | Оба подписаны одинаковым production сертификатом — технически готово, функциональная проверка экспорта/чтения провайдера не выполнялась в этом smoke. |
-| Home Widget (production) | **PENDING/REMOVED** | Старый debug widget удалён вместе с debug-пакетом (ожидаемо). Требуется добавить заново вручную/через лаунчер; автоматизация HyperOS ограничена. `appWidgetId` будет новым. |
+| Home Widget (production) | **PENDING/MANUAL_REQUIRED** | Старый debug widget (id=52) удалён вместе с пакетом (ожидаемо). Provider `com.htcsense.blackgold/com.htcsense.blackgold.widget.ClockWidgetProvider` присутствует; активный экземпляр не зафиксирован автоматически — требуется добавить виджет вручную через widget picker. `appWidgetId` TBD. См. `post_release/widget_check.txt`. |
 | Reboot persistence | **NOT TESTED** | Не выполнялся. |
 | Cold start flash | **NOT VISIBLE / NOT TESTED** | На первом запуске явного flash не зафиксировано; запись не делалась. |
 
