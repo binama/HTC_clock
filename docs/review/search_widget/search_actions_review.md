@@ -57,3 +57,13 @@ Evidence: search_gold.png, search_platinum.png, search_carbon.png (pending)
 - Touch zones (Search/Mic/Lens/AI): PASS (кликаются нормально)
 - Debug build: PASS
 - Release build: PASS
+
+### Automatic live profile synchronization fix
+- Root cause: SearchWidgetProvider не обновлялся при смене темы/DayNight в HTC Clock (только при ICON_PACK)
+- Fix: HTC Clock SettingsRepository отправляет явный broadcast `com.htcsense.blackgold.action.CLOCK_PROFILE_CHANGED` в пакет Theme Pack; SearchWidgetProvider принимает его, перечитывает профиль через ClockProfileProvider, обновляет все экземпляры SearchWidgetProvider через AppWidgetManager
+- Безопасность: explicit package; Theme Pack перечитывает настоящий профиль через защищённый provider; не передаёт тему в broadcast
+- Gold → Platinum → Carbon → Gold: PASS (автоматически без удаления виджета, без запуска Theme Pack)
+- Day/Night: проверка по коду/механизму (базово)
+- Все экземпляры обновляются через getAppWidgetIds
+- Click handlers не затронуты
+- Evidence: search_live_sync_gold.png, search_live_sync_platinum.png, search_live_sync_carbon.png, search_live_sync_final.png

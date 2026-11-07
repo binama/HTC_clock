@@ -106,6 +106,7 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="org.adw.launcher.THEMES" />
+                <action android:name="com.htcsense.blackgold.action.CLOCK_PROFILE_CHANGED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

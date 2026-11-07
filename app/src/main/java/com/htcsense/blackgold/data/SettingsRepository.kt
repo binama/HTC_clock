@@ -1,6 +1,7 @@
 package com.htcsense.blackgold.data
 
 import android.content.Context
+import android.content.Intent
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -202,8 +203,28 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun set24Hour(value: Boolean) = put { it[Keys.TIME_24H] = value }
     suspend fun setFahrenheit(value: Boolean) = put { it[Keys.FAHRENHEIT] = value }
-    suspend fun setTheme(theme: WidgetTheme) = put { it[Keys.THEME] = theme.key }
-    suspend fun setDayNight(mode: DayNightMode) = put { it[Keys.DAY_NIGHT] = mode.key }
+    suspend fun setTheme(theme: WidgetTheme) {
+        put { it[Keys.THEME] = theme.key }
+        notifyThemePack(context)
+    }
+
+    suspend fun setDayNight(mode: DayNightMode) {
+        put { it[Keys.DAY_NIGHT] = mode.key }
+        notifyThemePack(context)
+    }
+
+    private fun notifyThemePack(context: Context) {
+        try {
+            val intent = Intent(ACTION_CLOCK_PROFILE_CHANGED).setPackage(THEME_PACKAGE)
+            context.sendBroadcast(intent)
+        } catch (_: Throwable) {
+        }
+    }
+
+    companion object {
+        private const val THEME_PACKAGE = "com.htcsense.blackgold.theme"
+        const val ACTION_CLOCK_PROFILE_CHANGED = "com.htcsense.blackgold.action.CLOCK_PROFILE_CHANGED"
+    }
     suspend fun setAutoLocation(value: Boolean) = put { it[Keys.AUTO_LOCATION] = value }
     suspend fun setBackgroundAlpha(pct: Int) = put { it[Keys.BG_ALPHA] = pct.coerceIn(0, 100) }
     suspend fun setGoldIntensity(v: Float) = put { it[Keys.GOLD_INTENSITY] = v.coerceIn(0.5f, 1.5f) }

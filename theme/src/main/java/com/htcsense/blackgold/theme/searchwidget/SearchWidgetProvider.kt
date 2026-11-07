@@ -13,10 +13,23 @@ import com.htcsense.blackgold.theme.R
 import com.htcsense.blackgold.theme.catalog.LauncherSupport
 import org.json.JSONObject
 
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.os.Build
+
 class SearchWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == LauncherSupport.ACTION_ICON_PACK) refresh(context)
+        if (intent.action == LauncherSupport.ACTION_ICON_PACK) {
+            refresh(context)
+            super.onReceive(context, intent)
+            return
+        }
+        if (intent.action == ACTION_CLOCK_PROFILE_CHANGED) {
+            refresh(context)
+            super.onReceive(context, intent)
+            return
+        }
         super.onReceive(context, intent)
     }
 
@@ -33,6 +46,7 @@ class SearchWidgetProvider : AppWidgetProvider() {
     private fun buildViews(context: Context): RemoteViews = buildViewsOnce(context)
 
     companion object {
+        private const val ACTION_CLOCK_PROFILE_CHANGED = "com.htcsense.blackgold.action.CLOCK_PROFILE_CHANGED"
         private const val ACTION_VOICE = "com.htcsense.blackgold.theme.ACTION_SEARCH_VOICE"
         private const val ACTION_LENS = "com.htcsense.blackgold.theme.ACTION_SEARCH_LENS"
         private const val ACTION_AI = "com.htcsense.blackgold.theme.ACTION_SEARCH_AI"
