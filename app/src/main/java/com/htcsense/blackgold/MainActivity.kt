@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,6 +59,9 @@ class MainActivity : AppCompatActivity() {
     // (onNewIntent, because MainActivity is singleTop) can move the visible
     // screen without recreating it.
     private val screen = mutableStateOf(Screen.Main)
+    private var openedFromWidget = false
+    private val forecastDay = mutableStateOf<Long?>(null)
+    private val forecastLaunch = mutableIntStateOf(0)
 
     /**
      * The screen Settings was opened from.
@@ -121,9 +125,19 @@ class MainActivity : AppCompatActivity() {
 
         // Re-arm the user's alarms: a force-stop on this launcher can drop
         // pending wake-ups, and opening the app is a cheap chance to restore them.
-        com.htcsense.blackgold.alarms.AlarmScheduler.rescheduleAll(this, app.alarmRepository.current())
+        app.alarmRepository.restoreSchedule()
 
         applyLaunchIntent(intent, freshLaunch = false)
+        if (savedInstanceState != null) {
+            openedFromWidget = savedInstanceState.getBoolean(STATE_WIDGET_ENTRY, openedFromWidget)
+            screen.value = Screen.entries.firstOrNull { it.name == savedInstanceState.getString(STATE_SCREEN) }
+                ?: screen.value
+            settingsReturn.value = Screen.entries
+                .firstOrNull { it.name == savedInstanceState.getString(STATE_SETTINGS_RETURN) }
+                ?: Screen.Main
+            forecastDay.value = savedInstanceState.getLong(STATE_FORECAST_DAY, Long.MIN_VALUE)
+                .takeUnless { it == Long.MIN_VALUE }
+        }
 
         setContent {
             // Collected above the theme so the menu chrome follows the selected
@@ -158,11 +172,15 @@ class MainActivity : AppCompatActivity() {
                     screen = Screen.Settings
                 }
 
-                // System Back walks to Home rather than out of an app that has
-                // four tabs; from Home it is allowed to leave, as it always has.
-                BackHandler(enabled = screen != Screen.Main) {
-                    screen = if (screen == Screen.Settings) settingsReturn else Screen.Main
+                val navigateToTab: (RootTab) -> Unit = { tab ->
+                    val destination = tab.screen()
+                    if (screen != destination) {
+                        openedFromWidget = false
+                        forecastDay.value = null
+                        screen = destination
+                    }
                 }
+                BackHandler(enabled = screen != Screen.Main, onBack = ::goBack)
 
                 val ringing by AlarmRinging.current.collectAsStateWithLifecycle()
 
@@ -179,7 +197,7 @@ class MainActivity : AppCompatActivity() {
                             onRefresh = { refreshWeather(force = true) },
                             cityOverride = debugCity.value,
                             tempOverride = debugTempC.value,
-                            onNavigate = { tab -> screen = tab.screen() },
+                            onNavigate = navigateToTab,
                         )
 
                         Screen.Settings -> SettingsScreen(
@@ -187,17 +205,28 @@ class MainActivity : AppCompatActivity() {
                             repository = settingsRepository,
                             weatherRepository = app.weatherRepository,
                             onAutoLocationChanged = ::onAutoLocationChanged,
-                            onSettingsApplied = { refreshWeather(force = true) },
+                            onSettingsApplied = {
+                                lifecycleScope.launch {
+                                    WidgetPusher.pushAllWithLatestSettings(this@MainActivity)
+                                }
+                            },
+                            onCityChanged = { refreshWeather(force = true) },
                             onLanguageChanged = ::onLanguageChanged,
-                            onBack = { screen = settingsReturn },
+                            exactAlarmAllowed = exactAlarmAllowed,
+                            onRequestExactAlarm = ::launchExactAlarmSettings,
+                            onOpenAlarms = { screen = Screen.Alarm },
+                            onBack = ::goBack,
                         )
 
                         Screen.Weather -> WeatherScreen(
                             settings = settings,
                             weather = weather,
-                            onBack = { screen = Screen.Main },
+                            selectedDay = forecastDay.value,
+                            forecastLaunch = forecastLaunch.intValue,
+                            onSelectDay = { forecastDay.value = it },
+                            onBack = ::goBack,
                             onOpenSettings = openSettings,
-                            onNavigate = { tab -> screen = tab.screen() },
+                            onNavigate = navigateToTab,
                         )
 
                         Screen.Calendar -> CalendarScreen(
@@ -208,18 +237,18 @@ class MainActivity : AppCompatActivity() {
                             selected = calendarDate.value,
                             onMonthChange = { calendarMonth.value = it },
                             onSelect = { calendarDate.value = it },
-                            onBack = { screen = Screen.Main },
+                            onBack = ::goBack,
                             onOpenSettings = openSettings,
-                            onNavigate = { tab -> screen = tab.screen() },
+                            onNavigate = navigateToTab,
                         )
 
                         Screen.Alarm -> AlarmScreen(
                             settings = settings,
                             repository = app.alarmRepository,
                             weather = weather,
-                            onBack = { screen = Screen.Main },
+                            onBack = ::goBack,
                             onOpenSettings = openSettings,
-                            onNavigate = { tab -> screen = tab.screen() },
+                            onNavigate = navigateToTab,
                         )
                     }
 
@@ -307,9 +336,9 @@ class MainActivity : AppCompatActivity() {
     private fun onLanguageChanged(tag: String) {
         lifecycleScope.launch {
             settingsRepository.setLanguage(tag)
-            LocaleUtils.applyToApp(tag)
             val settings = settingsRepository.settings.first()
             WidgetPusher.pushAll(this@MainActivity, settings)
+            LocaleUtils.applyToApp(tag)
         }
     }
 
@@ -317,7 +346,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val settings = settingsRepository.settings.first()
             (application as HTCApp).weatherRepository.refresh(settings, force = force)
-            WidgetPusher.pushAll(this@MainActivity, settings)
+            WidgetPusher.pushAllWithLatestSettings(this@MainActivity)
         }
     }
 
@@ -338,25 +367,46 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * A widget tap on the weather block carries [WidgetRenderer.ACTION_OPEN_DETAILS]
-     * and lands on the Weather tab; any other launch opens the app home.
-     *
-     * MainActivity is singleTask, so a second launch does not recreate it - it
-     * arrives through onNewIntent while the previous screen is still showing.
-     * Without the reset below, tapping the weather and then the app icon left the
-     * user stranded on Weather, and the settings taps that followed hit the wrong
-     * screen. [freshLaunch] distinguishes that warm re-entry (reset to Main) from
-     * a cold start (already Main, only Weather if the action says so).
-     */
+    private fun goBack() {
+        if (screen.value == Screen.Settings) {
+            screen.value = settingsReturn.value
+            return
+        }
+        forecastDay.value = null
+        screen.value = Screen.Main
+        if (openedFromWidget) {
+            openedFromWidget = false
+            if (!moveTaskToBack(true)) finish()
+        }
+    }
+
+    /** A widget destination starts its own Back route even on a warm entry. */
     private fun applyLaunchIntent(intent: Intent?, freshLaunch: Boolean) {
         val action = intent?.action
-        when {
-            action == WidgetRenderer.ACTION_OPEN_DETAILS -> screen.value = Screen.Weather
-            action == WidgetRenderer.ACTION_OPEN_ALARM -> screen.value = Screen.Alarm
-            action == WidgetRenderer.ACTION_OPEN_CALENDAR -> screen.value = Screen.Calendar
-            freshLaunch -> screen.value = Screen.Main
+        val widgetDestination = when (action) {
+            WidgetRenderer.ACTION_OPEN_DETAILS -> Screen.Weather
+            WidgetRenderer.ACTION_OPEN_ALARM -> Screen.Alarm
+            WidgetRenderer.ACTION_OPEN_CALENDAR -> Screen.Calendar
+            else -> null
         }
+        openedFromWidget = widgetDestination != null
+        forecastDay.value = intent?.data
+            ?.takeIf {
+                action == WidgetRenderer.ACTION_OPEN_DETAILS &&
+                    it.scheme == WidgetRenderer.FORECAST_SCHEME && it.host == WidgetRenderer.FORECAST_HOST
+            }
+            ?.lastPathSegment?.toLongOrNull()
+        if (forecastDay.value != null) forecastLaunch.intValue++
+        if (widgetDestination != null) screen.value = widgetDestination
+        else if (freshLaunch) screen.value = Screen.Main
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_SCREEN, screen.value.name)
+        outState.putString(STATE_SETTINGS_RETURN, settingsReturn.value.name)
+        outState.putBoolean(STATE_WIDGET_ENTRY, openedFromWidget)
+        forecastDay.value?.let { outState.putLong(STATE_FORECAST_DAY, it) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -401,6 +451,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val STATE_SCREEN = "screen"
+        private const val STATE_SETTINGS_RETURN = "settings_return"
+        private const val STATE_WIDGET_ENTRY = "widget_entry"
+        private const val STATE_FORECAST_DAY = "forecast_day"
         /** Debug-only intent extras; see [debugCity]. */
         private const val EXTRA_DEBUG_CITY = "debug_city"
         private const val EXTRA_DEBUG_TEMP_C = "debug_temp_c"

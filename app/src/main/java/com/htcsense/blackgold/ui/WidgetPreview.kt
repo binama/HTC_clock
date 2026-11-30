@@ -2,7 +2,6 @@ package com.htcsense.blackgold.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,19 +18,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
 import com.htcsense.blackgold.R
 import com.htcsense.blackgold.data.City
 import com.htcsense.blackgold.data.Settings
@@ -43,9 +48,12 @@ import com.htcsense.blackgold.design.GoldPalette
 import com.htcsense.blackgold.design.ThemePalette
 import com.htcsense.blackgold.design.ThemeSkin
 import com.htcsense.blackgold.util.DateTimeUtils
+import java.time.format.DateTimeFormatter
 import com.htcsense.blackgold.weather.WeatherCodeMapper
+import com.htcsense.blackgold.weather.WeatherArtwork
 import com.htcsense.blackgold.widget.WidgetState
 import java.util.Calendar
+import kotlin.math.roundToInt
 
 /**
  * Compose replica of the home screen widget.
@@ -61,6 +69,7 @@ fun WidgetPreview(
     calendar: Calendar,
     modifier: Modifier = Modifier,
     device: DeviceInfo? = null,
+    cityOverride: String? = null,
 ) {
     val digits = DateTimeUtils.timeDigits(calendar, settings.use24Hour)
     // The same Settings.goldFactor WidgetRenderer applies, so a preview cannot
@@ -83,22 +92,17 @@ fun WidgetPreview(
 
     BoxWithConstraints(
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(
-                // The same three-stop bowl widget_bg_p100 fills with, at the
-                // alpha the background slider asks for. It used to be
-                // AMOLED_BLACK -> BG_LEVEL_2, a two-stop ramp to 22.9 that no
-                // shipped drawable contained.
-                Brush.verticalGradient(
-                    listOf(skin.housingTop, skin.housingMid, skin.housingBottom)
-                        .map { Color(it).copy(alpha = settings.backgroundAlphaPct / 100f) }
-                )
-            )
-            .border(1.dp, Color(skin.frame), RoundedCornerShape(20.dp))
+            .widgetSurface(ThemeSkin.housing(settings.theme, settings.backgroundVariant, night))
             .padding(8.dp),
     ) {
         val isShort = maxHeight < 120.dp
         val isNarrow = maxWidth < 220.dp
+        val date = DateTimeUtils.widgetDateLine(
+            calendar,
+            LocalContext.current.resources.configuration.locales[0],
+            maxWidth.value.toInt(),
+            LocalDensity.current.fontScale,
+        )
 
         Column(modifier = Modifier.fillMaxSize()) {
             // ---------- flip cards ----------
@@ -106,7 +110,7 @@ fun WidgetPreview(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 FlipCard(
                     digits.hourTens, digits.hourOnes, settings.theme,
@@ -121,15 +125,12 @@ fun WidgetPreview(
             }
 
             // ---------- next hours ----------
-            // Same cut and same all-or-nothing rule as WidgetState.hourlyPoints,
-            // computed here because the caption has to know whether the row is
-            // taking its space.
-            val hours = weather?.hourly
-                ?.filter { it.at > calendar.timeInMillis }
-                ?.take(WidgetState.HOURLY_SLOTS)
-                .orEmpty()
+            // Same cut and same all-or-nothing rule as WidgetState.hourlyPoints.
+            val forecast = WidgetState(settings, weather, calendar)
+            val hours = forecast.hourlyPoints
             val showHours = settings.showHourlyForecast && !isShort && !isNarrow &&
                 hours.size == WidgetState.HOURLY_SLOTS
+            val days = if (!isShort && !isNarrow) forecast.dailyForecast() else emptyList()
 
             // ---------- weather strip ----------
             Row(
@@ -141,19 +142,19 @@ fun WidgetPreview(
                 Column(modifier = Modifier.weight(1f).alpha(textAlpha)) {
                     if (settings.showDate) {
                         TextGold(
-                            text = DateTimeUtils.dateLine(calendar),
-                            size = 10.5.sp,
+                            text = date,
+                            size = 13.sp,
                             color = Color(skin.textPrimary),
                             fontWeight = FontWeight.Bold,
                         )
                     }
-                    val city = weather?.cityName?.takeIf { it.isNotBlank() }
+                    val city = cityOverride ?: weather?.cityName?.takeIf { it.isNotBlank() }
                         ?: settings.city?.shortName.orEmpty()
                     if (settings.showCity && !isShort && city.isNotBlank()) {
                         Spacer(Modifier.height(2.dp))
                         TextGold(
                             text = city,
-                            size = 8.sp,
+                            size = 9.5.sp,
                             color = Color(skin.textMuted),
                             letterSpacing = 1.2.sp,
                         )
@@ -174,20 +175,11 @@ fun WidgetPreview(
                         )
                     }
                     // ---------- charge and next alarm ----------
-                    // Same checks as WidgetState.showBattery / showAlarm, including
-                    // the line budget: the column holds four lines, or three while
-                    // the forecast row takes its height from the same body.
-                    val previewCity = weather?.cityName?.takeIf { it.isNotBlank() }
-                        ?: settings.city?.shortName.orEmpty()
-                    val leftLinesUsed = (if (settings.showDate) 1 else 0) +
-                        (if (settings.showCity && !isShort && previewCity.isNotBlank()) 1 else 0) +
-                        (if (settings.showSunTimes && !isShort && sunrise != null && sunset != null) 1 else 0)
-                    val deviceRoom = leftLinesUsed < if (showHours) 3 else 4
                     val batteryLevel = device?.batteryLevel ?: -1
                     val nextAlarmAt = device?.nextAlarmAt
-                    val showBattery = settings.showBattery && !isShort && deviceRoom &&
+                    val showBattery = settings.showBattery && !isShort &&
                         batteryLevel >= 0
-                    val showAlarm = settings.showNextAlarm && !isShort && deviceRoom &&
+                    val showAlarm = settings.showNextAlarm && !isShort &&
                         nextAlarmAt != null
                     if (showBattery || showAlarm) {
                         Spacer(Modifier.height(2.dp))
@@ -230,19 +222,19 @@ fun WidgetPreview(
                     }
                 }
 
-                val iconRes = weather?.let { WeatherCodeMapper.style(it.weatherCode, it.isDay).iconRes }
-                    ?: R.drawable.ic_partly
-                Image(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
+                val artwork = weather?.let { WeatherCodeMapper.style(it.weatherCode, it.isDay).artwork }
+                    ?: WeatherArtwork.PARTLY_CLOUDY_DAY
+                WeatherArt(
+                    artwork = artwork,
+                    theme = settings.theme,
+                    animate = weather != null,
                     modifier = Modifier
-                        .size(40.dp)
-                        .padding(horizontal = 6.dp)
-                        .alpha(textAlpha),
+                        .weight(1f)
+                        .height(if (isShort) 48.dp else 78.dp)
+                        .padding(horizontal = 2.dp),
                 )
 
-                Column(horizontalAlignment = Alignment.End) {
+                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                     if (weather != null) {
                         val unit = if (settings.useFahrenheit) "°F" else "°"
                         val high = weather.highC?.let {
@@ -260,7 +252,7 @@ fun WidgetPreview(
                                     if (settings.useFahrenheit) R.string.temp_value_f else R.string.temp_value,
                                     settings.temperature(weather.temperatureC),
                                 ),
-                                size = 26.sp,
+                                size = if (isNarrow || settings.useFahrenheit) 24.sp else 32.sp,
                                 color = gold,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -293,10 +285,10 @@ fun WidgetPreview(
                             }
                         }
 
-                        if (settings.showWeatherDesc && !isShort && !showHours) {
+                        if (settings.showWeatherDesc && !isShort) {
                             TextGold(
                                 stringResource(WeatherCodeMapper.style(weather.weatherCode, weather.isDay).descriptionRes),
-                                8.sp,
+                                9.sp,
                                 Color(skin.textPrimary),
                                 modifier = Modifier.alpha(textAlpha),
                             )
@@ -307,13 +299,46 @@ fun WidgetPreview(
                 }
             }
 
-            // ---------- next hours ----------
-            if (showHours) {
+            if (weather != null && days.isNotEmpty()) {
+                val today = weather.forecastDate(calendar.timeInMillis)
+                val weekday = DateTimeFormatter.ofPattern("EEE")
+                val unit = if (settings.useFahrenheit) R.string.temp_value_f else R.string.temp_value
+                Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+                    days.forEach { day ->
+                        val date = weather.forecastDate(day.dateMillis)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            TextGold(
+                                if (date == today) stringResource(R.string.widget_forecast_today) else weekday.format(date),
+                                7.sp,
+                                Color(skin.textMuted),
+                            )
+                            Image(
+                                painter = painterResource(
+                                    WeatherCodeMapper.style(day.weatherCode, isDay = true).artwork.drawable(settings.theme),
+                                ),
+                                contentDescription = null,
+                                modifier = Modifier.size(28.dp),
+                            )
+                            TextGold(
+                                stringResource(
+                                    R.string.widget_forecast_range,
+                                    stringResource(unit, settings.temperature(day.maxC)),
+                                    stringResource(unit, settings.temperature(day.minC)),
+                                ),
+                                7.sp,
+                                Color(skin.textPrimary),
+                            )
+                        }
+                    }
+                }
+            } else if (showHours) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 2.dp)
-                        .alpha(textAlpha),
+                        .padding(top = 2.dp),
                 ) {
                     hours.forEach { point ->
                         Column(
@@ -327,11 +352,11 @@ fun WidgetPreview(
                             )
                             Image(
                                 painter = painterResource(
-                                    WeatherCodeMapper.style(point.weatherCode, point.isDay).iconRes,
+                                    WeatherCodeMapper.style(point.weatherCode, point.isDay).artwork.drawable(settings.theme),
                                 ),
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(24.dp),
                             )
                             TextGold(
                                 stringResource(
@@ -365,13 +390,7 @@ private fun FlipCard(
         modifier = modifier
             .fillMaxHeight()
             .clip(RoundedCornerShape(10.dp))
-            .background(
-                // Matte panel, colour measured from the reference mockup.
-                Brush.verticalGradient(
-                    listOf(Color(skin.cardTop), Color(skin.cardMid), Color(skin.cardBottom))
-                )
-            )
-            .border(1.dp, Color(skin.cardEdge), RoundedCornerShape(10.dp))
+            .widgetSurface(ThemeSkin.card(theme))
             .padding(horizontal = 3.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -385,8 +404,8 @@ private fun FlipCard(
         }
 
         // Mechanical hinge barrels on both edges, centred on the seam.
-        Pivot(skin, Modifier.align(Alignment.CenterStart).padding(start = 2.dp))
-        Pivot(skin, Modifier.align(Alignment.CenterEnd).padding(end = 2.dp))
+        Pivot(theme, Modifier.align(Alignment.CenterStart).padding(start = 2.dp))
+        Pivot(theme, Modifier.align(Alignment.CenterEnd).padding(end = 2.dp))
 
         // The seam runs the full width of the card, as in the reference mockup,
         // and is drawn over the digits.
@@ -438,15 +457,21 @@ private fun Digit(
 }
 
 @Composable
-private fun Pivot(skin: ThemePalette, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .width(5.dp)
-            .height(18.dp)
-            .clip(RoundedCornerShape(3.dp))
-            .background(Color(skin.pivotBody))
-            .border(1.dp, Color(skin.pivotBorder), RoundedCornerShape(3.dp)),
-    )
+private fun Pivot(theme: WidgetTheme, modifier: Modifier = Modifier) {
+    Box(modifier.size(width = 5.dp, height = 30.dp).widgetSurface(ThemeSkin.pivot(theme)))
+}
+
+/** Layer-list and tiled Android drawables, shared with the launcher widget. */
+@Composable
+private fun Modifier.widgetSurface(@androidx.annotation.DrawableRes resource: Int): Modifier {
+    val context = LocalContext.current
+    val drawable = remember(context, resource) { ContextCompat.getDrawable(context, resource)?.mutate() }
+    return drawWithCache {
+        drawable?.setBounds(0, 0, size.width.roundToInt(), size.height.roundToInt())
+        onDrawBehind {
+            drawIntoCanvas { drawable?.draw(it.nativeCanvas) }
+        }
+    }
 }
 
 @Composable

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The light catches the round edge while the vertical sides stay warmer. -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="20dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#FFFFE4A6"
+                android:centerColor="#FFA97735"
+                android:endColor="#FFF2CA81" />
+        </shape>
+    </item>
+    <item android:left="0.75dp" android:top="0.75dp" android:right="0.75dp" android:bottom="0.75dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="19.25dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#FFF2C678"
+                android:centerColor="#FF634320"
+                android:endColor="#FFCC9549" />
+        </shape>
+    </item>
+    <item android:left="1.5dp" android:top="1.5dp" android:right="1.5dp" android:bottom="1.5dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="18.5dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#FF5C4122"
+                android:centerColor="#FF21180F"
+                android:endColor="#FF4F3319" />
+        </shape>
+    </item>
+    <item android:left="2.5dp" android:top="2.5dp" android:right="2.5dp" android:bottom="2.5dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="17.5dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="@color/housing_top"
+                android:centerColor="@color/housing_mid"
+                android:endColor="@color/housing_bottom" />
+        </shape>
+    </item>
+</layer-list>

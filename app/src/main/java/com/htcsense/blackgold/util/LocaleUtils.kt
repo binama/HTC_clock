@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.LocaleList
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.app.LocaleManagerCompat
 import androidx.core.os.LocaleListCompat
 import java.util.Locale
 
@@ -32,19 +33,21 @@ object LocaleUtils {
     val supported: List<String> = listOf("", "en", "ru")
 
     /**
-     * A Context that resolves resources in [tag], or [this] when the user
-     * follows the system locale.
+     * A Context that resolves resources in [tag], or in the device's locales
+     * when the user follows the system setting.
      *
      * Used when rendering RemoteViews: the string resources baked into the
      * widget must match the language chosen in Settings even though the render
      * happens outside any activity.
      */
     fun localized(context: Context, tag: String): Context {
-        if (tag.isBlank()) return context
-        val locale = Locale.forLanguageTag(tag)
-        val config = Configuration(context.resources.configuration)
-        config.setLocales(LocaleList(locale))
-        config.setLayoutDirection(locale)
+        val locales = if (tag.isBlank()) {
+            LocaleList.forLanguageTags(LocaleManagerCompat.getSystemLocales(context).toLanguageTags())
+        } else {
+            LocaleList(Locale.forLanguageTag(tag))
+        }
+        if (locales.isEmpty || locales == context.resources.configuration.locales) return context
+        val config = Configuration(context.resources.configuration).apply { setLocales(locales) }
         return context.createConfigurationContext(config)
     }
 }

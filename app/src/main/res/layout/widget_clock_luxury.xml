@@ -8,10 +8,8 @@
   minHeight/targetCellHeight, so the only way to get this layout is for the user
   to drag the widget taller; WidgetState.isLuxury decides.
 
-  Relative to widget_clock.xml (Compact) this variant only reclaims space for
-  the weather block. The flip cards keep their size, the seam stays painted at
-  the card centre by flip_card's layer-list, and the digits, frame and spacing
-  are untouched on purpose - they were approved as-is.
+  The tall layout gives the glyphs more height inside their existing slots.
+  Both images in each flipper use the same scale around the painted seam.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
@@ -47,7 +45,7 @@
             android:id="@+id/cards_row"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="62"
+            android:layout_weight="1"
             android:orientation="horizontal"
             android:baselineAligned="false"
             android:paddingLeft="10dp"
@@ -56,7 +54,7 @@
             <!-- hours card -->
             <FrameLayout
                 android:id="@+id/card_hours"
-                android:layout_marginEnd="10dp"
+                android:layout_marginEnd="6dp"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
@@ -83,7 +81,7 @@
                             android:id="@+id/digit_h_tens_a"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:scaleType="fitCenter"
+                            android:scaleType="fitXY"
                             android:contentDescription="@null"
                             android:src="@drawable/digit_0_luxury" />
 
@@ -91,7 +89,7 @@
                             android:id="@+id/digit_h_tens_b"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:scaleType="fitCenter"
+                            android:scaleType="fitXY"
                             android:contentDescription="@null"
                             android:src="@drawable/digit_0_luxury" />
                     </ViewFlipper>
@@ -109,7 +107,7 @@
                             android:id="@+id/digit_h_ones_a"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:scaleType="fitCenter"
+                            android:scaleType="fitXY"
                             android:contentDescription="@null"
                             android:src="@drawable/digit_0_luxury" />
 
@@ -117,7 +115,7 @@
                             android:id="@+id/digit_h_ones_b"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:scaleType="fitCenter"
+                            android:scaleType="fitXY"
                             android:contentDescription="@null"
                             android:src="@drawable/digit_0_luxury" />
                     </ViewFlipper>
@@ -172,7 +170,7 @@
             <!-- minutes card -->
             <FrameLayout
                 android:id="@+id/card_minutes"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="6dp"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
@@ -199,7 +197,7 @@
                             android:id="@+id/digit_m_tens_a"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:scaleType="fitCenter"
+                            android:scaleType="fitXY"
                             android:contentDescription="@null"
                             android:src="@drawable/digit_0_luxury" />
 
@@ -207,7 +205,7 @@
                             android:id="@+id/digit_m_tens_b"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:scaleType="fitCenter"
+                            android:scaleType="fitXY"
                             android:contentDescription="@null"
                             android:src="@drawable/digit_0_luxury" />
                     </ViewFlipper>
@@ -225,7 +223,7 @@
                             android:id="@+id/digit_m_ones_a"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:scaleType="fitCenter"
+                            android:scaleType="fitXY"
                             android:contentDescription="@null"
                             android:src="@drawable/digit_0_luxury" />
 
@@ -233,7 +231,7 @@
                             android:id="@+id/digit_m_ones_b"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:scaleType="fitCenter"
+                            android:scaleType="fitXY"
                             android:contentDescription="@null"
                             android:src="@drawable/digit_0_luxury" />
                     </ViewFlipper>
@@ -307,26 +305,24 @@
             android:background="@drawable/widget_hairline"
             android:orientation="vertical" />
 
-        <!-- ============ weather strip ============
-          paddingLeft 10dp restores the ring the content container used to
-          provide; paddingRight is 10 + the 6 dp this row already carried, so the
-          strip's right inset is unchanged. -->
+        <!-- The strip sizes to its icon and text. The cards take the remaining height. -->
         <LinearLayout
             android:id="@+id/weather_strip"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="38"
+            android:layout_height="wrap_content"
             android:orientation="horizontal"
+            android:baselineAligned="false"
             android:gravity="center_vertical"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
             android:paddingLeft="10dp"
-            android:paddingRight="16dp">
+            android:paddingRight="10dp">
 
             <LinearLayout
                 android:id="@+id/date_group"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
@@ -336,6 +332,7 @@
                     android:text="@string/widget_placeholder_date"
                     android:textColor="@color/text_primary"
                     android:textSize="15sp"
+                    android:includeFontPadding="false"
                     android:textStyle="bold"
                     android:letterSpacing="0.04"
                     android:ellipsize="end"
@@ -345,10 +342,11 @@
                     android:id="@+id/city_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:text="@string/widget_placeholder_city"
                     android:textColor="@color/text_muted"
                     android:textSize="11sp"
+                    android:includeFontPadding="false"
                     android:letterSpacing="0.10"
                     android:ellipsize="end"
                     android:maxLines="1" />
@@ -362,10 +360,11 @@
                     android:id="@+id/sun_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:text="@string/widget_placeholder_sun"
                     android:textColor="@color/text_muted"
                     android:textSize="11sp"
+                    android:includeFontPadding="false"
                     android:letterSpacing="0.10"
                     android:ellipsize="end"
                     android:maxLines="1"
@@ -382,7 +381,7 @@
                     android:id="@+id/device_row"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:orientation="horizontal"
                     android:baselineAligned="false"
                     android:gravity="center_vertical"
@@ -412,7 +411,8 @@
                             android:text="@string/widget_placeholder_battery"
                             android:textColor="@color/text_muted"
                             android:textSize="11sp"
-                            android:letterSpacing="0.10"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0.03"
                             android:ellipsize="end"
                             android:maxLines="1" />
                     </LinearLayout>
@@ -421,7 +421,7 @@
                         android:id="@+id/alarm_group"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginLeft="12dp"
+                        android:layout_marginLeft="5dp"
                         android:orientation="horizontal"
                         android:baselineAligned="false"
                         android:gravity="center_vertical">
@@ -442,7 +442,8 @@
                             android:text="@string/widget_placeholder_alarm"
                             android:textColor="@color/text_muted"
                             android:textSize="11sp"
-                            android:letterSpacing="0.10"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0.03"
                             android:ellipsize="end"
                             android:maxLines="1" />
                     </LinearLayout>
@@ -451,13 +452,14 @@
 
             <ImageView
                 android:id="@+id/weather_icon"
-                android:layout_width="104dp"
-                android:layout_height="104dp"
-                android:layout_marginLeft="4dp"
-                android:layout_marginRight="4dp"
+                android:layout_width="0dp"
+                android:layout_height="84dp"
+                android:layout_weight="1"
+                android:layout_marginLeft="2dp"
+                android:layout_marginRight="2dp"
                 android:scaleType="fitCenter"
                 android:contentDescription="@string/cd_weather_icon"
-                android:src="@drawable/ic_partly" />
+                android:src="@drawable/widget_ic_partly" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -467,19 +469,26 @@
                 android:gravity="end">
 
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
                     <TextView
                         android:id="@+id/temp_text"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
                         android:text="@string/widget_placeholder_temp"
                         android:textColor="@color/gold_light"
-                        android:textSize="42sp"
+                        android:textSize="38sp"
                         android:textStyle="bold"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="18sp"
+                        android:autoSizeMaxTextSize="38sp"
+                        android:autoSizeStepGranularity="1sp"
+                        android:gravity="end|center_vertical"
+                        android:includeFontPadding="false"
                         android:ellipsize="end"
                         android:maxLines="1" />
 
@@ -489,8 +498,8 @@
                         android:id="@+id/highlow_divider"
                         android:layout_width="1px"
                         android:layout_height="34dp"
-                        android:layout_marginLeft="7dp"
-                        android:layout_marginRight="9dp"
+                        android:layout_marginLeft="5dp"
+                        android:layout_marginRight="6dp"
                         android:background="@color/hl_divider"
                         android:orientation="vertical" />
 
@@ -523,31 +532,19 @@
 
                 <TextView
                     android:id="@+id/desc_text"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/widget_placeholder_desc"
                     android:textColor="@color/text_primary"
                     android:textSize="10sp"
+                    android:gravity="end"
+                    android:includeFontPadding="false"
                     android:ellipsize="end"
-                    android:maxLines="1" />
+                    android:maxLines="2" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- ============ next hours (clock.md §38) ============
-          Opt-in and gone by default, for the same reason the sun row is: the
-          composition the mockup was judged against has to stay what a fresh
-          install draws. A GONE child takes no part in the weight split, so
-          hiding this row leaves the cards and the strip exactly where they were
-          measured.
-
-          Its height is wrap_content, not a weight: a weighted band was measured
-          clipping the temperature line off the bottom of the row and pushing the
-          weather caption out of the strip above it. Taking its own height costs
-          the cards exactly what the row needs instead of whatever a fixed share
-          of the widget happens to be.
-
-          RemoteViews cannot create views at runtime, so the five slots are
-          written out and WidgetRenderer fills them by index. -->
+        <!-- The optional five-hour row takes its own height below the weather strip. -->
         <LinearLayout
             android:id="@+id/hourly_row"
             android:layout_width="match_parent"
@@ -581,8 +578,8 @@
 
                 <ImageView
                     android:id="@+id/hour_icon_0"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:scaleType="fitCenter"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_partly" />
@@ -616,8 +613,8 @@
 
                 <ImageView
                     android:id="@+id/hour_icon_1"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:scaleType="fitCenter"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_partly" />
@@ -651,8 +648,8 @@
 
                 <ImageView
                     android:id="@+id/hour_icon_2"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:scaleType="fitCenter"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_partly" />
@@ -686,8 +683,8 @@
 
                 <ImageView
                     android:id="@+id/hour_icon_3"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:scaleType="fitCenter"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_partly" />
@@ -721,8 +718,8 @@
 
                 <ImageView
                     android:id="@+id/hour_icon_4"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:scaleType="fitCenter"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_partly" />

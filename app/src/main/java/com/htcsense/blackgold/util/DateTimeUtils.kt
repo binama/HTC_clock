@@ -1,6 +1,8 @@
 package com.htcsense.blackgold.util
 
+import android.text.format.DateFormat
 import java.text.DateFormatSymbols
+import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
@@ -28,6 +30,20 @@ object DateTimeUtils {
         return String.format(
             locale, "%s, %d %s", dow, calendar.get(Calendar.DAY_OF_MONTH), month
         )
+    }
+
+    /** Use the locale's numeric date when an abbreviated month would no longer fit. */
+    fun widgetDateLine(calendar: Calendar, locale: Locale, widthDp: Int, fontScale: Float): String {
+        val effectiveWidth = (widthDp.takeIf { it > 0 } ?: 350) / fontScale.coerceAtLeast(1f)
+        val skeleton = when {
+            effectiveWidth < 220 -> "ddMM"
+            effectiveWidth < 290 -> "EEEddMM"
+            else -> return dateLine(calendar, locale)
+        }
+        val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
+        return SimpleDateFormat(pattern, locale).apply {
+            timeZone = calendar.timeZone
+        }.format(calendar.time).uppercase(locale)
     }
 
     /** Same text as [dateLine]; kept as an alias for call sites that read better. */

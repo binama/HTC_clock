@@ -5,6 +5,7 @@ Colours and the vertical gradient stops are measured from the reference mockup
 lifting again toward the bottom. The split-flap seam sits at 49.8% of the digit
 height (measured), so the seam is drawn into the asset itself.
 """
+import argparse
 import os
 
 import numpy as np
@@ -28,6 +29,19 @@ GOLD_HALO = (0xC8, 0x96, 0x3E)
 SEAM = (0x06, 0x05, 0x04)
 SEAM_HI = (0x8A, 0x6A, 0x34)
 SPECULAR = (0xFF, 0xE6, 0xA8)
+FONT_PATH = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
+LUXURY_FONT_PATH = "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf"
+
+# A bright upper flap and warmer lower flap, with crisp edges and a dark cut.
+LUXURY_GOLD = [
+    (0.00, (247, 215, 156)),
+    (0.18, (247, 214, 154)),
+    (0.43, (225, 184, 111)),
+    (0.50, (196, 151, 77)),
+    (0.53, (178, 129, 60)),
+    (0.76, (206, 158, 84)),
+    (1.00, (234, 186, 110)),
+]
 
 # The two silver themes in the second reference sheet. Their digits are neutral
 # chrome, so they cannot be made from the gold gradient by tinting: a tint can
@@ -63,9 +77,9 @@ SILVER_CARBON = [
     (1.00, (0x9A, 0x9B, 0x9E)),
 ]
 
-# theme -> the parts of the render that are not gold. Defaults below are the
-# gold values, so Classic/AMOLED/Luxury render byte-for-byte as before.
+# Overrides for faces with their own metal or numeral shapes.
 PALETTES = {
+    "luxury": dict(grad=LUXURY_GOLD, font_path=LUXURY_FONT_PATH),
     "platinum": dict(
         grad=SILVER_PLATINUM,
         edge_shadow=(0x16, 0x19, 0x1F),
@@ -82,13 +96,11 @@ PALETTES = {
 
 # theme -> (brightness multiplier, shadow strength, glow strength, tint)
 #
-# Luxury must read as visibly richer than Classic, so it gets a stronger
-# specular, a deeper seam shadow and a warmer halo. AMOLED is the opposite: a
-# muted #B78A38 gold over true black with almost no glow, so it stays the most
-# economical of the three on a real AMOLED panel.
+# The Luxury face gets its shine from the metal gradient. Its restrained halo
+# keeps the digit silhouette legible. AMOLED uses muted gold over true black.
 THEMES = {
     "classic": (1.00, 1.00, 0.40, (0xFF, 0xFF, 0xFF)),
-    "luxury": (1.10, 1.45, 0.80, (0xFF, 0xF6, 0xE4)),
+    "luxury": (1.00, 1.00, 0.25, (0xFF, 0xFF, 0xFF)),
     "amoled": (0.62, 0.50, 0.10, (0xB7, 0x8A, 0x38)),
 
     # The bright end of the gold-intensity slider.
@@ -104,13 +116,9 @@ THEMES = {
     # shadow_k or glow_k. Alpha is a function of the glyph mask plus those two
     # coefficients - the drop shadow at int(190*shadow_k) and the halo at
     # int(150*glow_k) - so holding them fixed makes the bright alpha bit-identical
-    # to its own theme, and the approved geometry travels with it. The first
-    # attempt here did break it: raising luxury's glow_k 0.80 -> 1.00 lengthened
-    # the halo tail, digit 4 measured 191 px instead of 189 at the alpha>8 bound,
-    # and the 44 pair dropped from 5.4 dp to 3.9 dp, under the >= 5 dp floor the
-    # V3 digit growth was accepted against. `mult` and `tint` touch rgb only.
+    # to its own theme. `mult` and `tint` touch rgb only.
     "classic_bright": (1.22, 1.00, 0.40, (0xFF, 0xFF, 0xFF)),
-    "luxury_bright": (1.32, 1.45, 0.80, (0xFF, 0xF6, 0xE4)),
+    "luxury_bright": (1.12, 1.00, 0.25, (0xFF, 0xFF, 0xFF)),
     "amoled_bright": (0.80, 0.50, 0.10, (0xC7, 0x9A, 0x46)),
 
     # Silver themes. The normal/bright pair of each theme shares shadow_k and
@@ -121,43 +129,6 @@ THEMES = {
     "platinum_bright": (1.12, 1.25, 0.65, (0xFF, 0xFF, 0xFF)),
     "carbon": (0.92, 1.30, 0.45, (0xFF, 0xFF, 0xFF)),
     "carbon_bright": (1.06, 1.30, 0.45, (0xFF, 0xFF, 0xFF)),
-}
-
-# Themes whose committed asset is not the raw render.
-#
-# The Luxury digits were grown to the mockup weight in c988780 (glyph x1.06,
-# alpha field +2 px per side horizontally, +7 vertically), and the tool that
-# derived that recipe, tools/digit_sweep.py, reads and writes the drawable
-# folder. Before this table existed, `python3 tools/gen_digits.py` handed back
-# the pre-growth digits for those ten files: the regeneration path silently
-# undid an approved decision, which is how this run started. Applying the same
-# pass here makes one command reproduce exactly what is committed.
-#
-# Needs scipy - digit_sweep imports ndimage from it.
-#
-# Classic and AMOLED are deliberately NOT in here, and the attempt is why.
-# Measured by alpha they looked like a glow difference - at alpha>8 the three
-# themes fill 76.3 %, 73.9 % and 87.2 % of the canvas, which "минимум glow"
-# (clock.md §54) would excuse - but at alpha>200, where only the solid glyph
-# counts, Classic and AMOLED are identical to each other at 68.2 % and both
-# 13 % under Luxury's 77.4 %. Same canvas, same ImageView, fitCenter: switching
-# theme shrinks the clock. Size is not a theme axis.
-#
-# Reusing this pass to close that gap does not work. `digit_sweep.grow` dilates
-# a binary alpha mask with a rectangular structuring element, and a rectangular
-# SE on a curved boundary throws a radial comb. Luxury hides it because its
-# glow_k=0.80 leaves a soft ramp for the recolour step to blend; Classic at 0.40
-# and AMOLED at 0.10 have hard edges, so the comb survives into the asset.
-# Rendered digit 3, grown with (1.06, 2, 7): a starburst around the whole glyph
-# and a visible blocky offset across the seam. Confirmed on the device in the
-# Classic theme, not just in the file.
-#
-# The fix is to render those themes' glyphs larger at the source - the mask is
-# built at SCALE=4 and downscaled, so it stays clean - not to post-warp the
-# asset. That is what INK_BOX below does, and this table stays Luxury-only.
-GROW = {
-    "luxury": (1.06, 2, 7),
-    "luxury_bright": (1.06, 2, 7),
 }
 
 H = 256           # final digit height in px
@@ -173,19 +144,10 @@ GLYPH_FILL = 0.92
 # Per-theme ink box: (horizontal fill of the cell, vertical stretch on top of
 # the font's own aspect).
 #
-# Classic and AMOLED are drawn bigger than the default because Luxury's
-# approved growth (1.06, 2, 7) took its solid body to 223 px tall and the other
-# two stayed at 196 px - same canvas, same ImageView, fitCenter, so switching
-# theme shrank the clock by 13 %. Growing them here rather than post-warping
-# the asset is the whole point: the mask is built at SCALE=4 and downscaled
-# once, so there is no binary dilation and no rectangular-SE comb on the curve.
-#
-# 0.99 is the ceiling, not a choice - ink wider than the cell is clipped by the
-# mask itself. The missing height is then paid with the vertical stretch, which
-# is what Luxury's own anisotropic (2, 7) growth did to it anyway: Luxury ends
-# up 4.2 % taller-for-its-width than the raw font, and 1.05 puts these two at
-# 142x223 against Luxury's 144x223, digit by digit.
+# Render at the intended size in the supersampled mask to keep curves smooth.
 INK_BOX = {
+    "luxury": (0.95, 1.09),
+    "luxury_bright": (0.95, 1.09),
     "classic": (0.99, 1.05),
     "classic_bright": (0.99, 1.05),
     "amoled": (0.99, 1.05),
@@ -198,7 +160,6 @@ INK_BOX = {
     "carbon": (0.99, 1.05),
     "carbon_bright": (0.99, 1.05),
 }
-FONT_PATH = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
 
 
 def grad_at(t, grad=GRAD):
@@ -224,13 +185,13 @@ def vertical_gradient(w, h, mult):
     )
 
 
-def glyph_mask(ch, fill=GLYPH_FILL, stretch=1.0):
+def glyph_mask(ch, fill=GLYPH_FILL, stretch=1.0, font_path=FONT_PATH):
     """Alpha mask of ch, optically scaled so every digit fills the same box."""
-    font = ImageFont.truetype(FONT_PATH, int(H * SCALE * 0.98))
+    font = ImageFont.truetype(font_path, int(H * SCALE * 0.98))
     bbox = font.getbbox(ch)
     glyph_w = max(1, bbox[2] - bbox[0])
     size = int(H * SCALE * 0.98 * (W * SCALE * fill) / glyph_w)
-    font = ImageFont.truetype(FONT_PATH, size)
+    font = ImageFont.truetype(font_path, size)
     bb = font.getbbox(ch)
 
     mask = Image.new("L", (W * SCALE, H * SCALE), 0)
@@ -238,6 +199,13 @@ def glyph_mask(ch, fill=GLYPH_FILL, stretch=1.0):
         ((W * SCALE - (bb[2] + bb[0])) / 2, (H * SCALE - (bb[3] + bb[1])) / 2),
         ch, font=font, fill=255,
     )
+    if font_path == LUXURY_FONT_PATH:
+        # FreeSans uses tabular advances, but the visible 1 sits left of its cell centre.
+        left, _, right, _ = mask.getbbox()
+        centered = Image.new("L", mask.size, 0)
+        centered.paste(mask, ((mask.width - left - right) // 2, 0))
+        mask = centered
+
     if stretch == 1.0:
         return mask.resize((W, H), Image.LANCZOS)
     # Stretch about the glyph centre; the cell itself stays H tall.
@@ -256,9 +224,9 @@ def _masked(layer, alpha_mask):
 def render_digit(ch, mult, shadow_k, glow_k, tint=(0xFF, 0xFF, 0xFF),
                  fill=GLYPH_FILL, stretch=1.0, grad=GRAD,
                  edge_shadow=EDGE_SHADOW, halo_color=GOLD_HALO,
-                 specular=SPECULAR):
+                 specular=SPECULAR, font_path=FONT_PATH):
     """Compose the digit entirely in float RGBA so shading never eats the alpha."""
-    mask = np.asarray(glyph_mask(ch, fill, stretch), dtype=np.float32) / 255.0
+    mask = np.asarray(glyph_mask(ch, fill, stretch, font_path), dtype=np.float32) / 255.0
 
     # Metallic base colour, varying only with y.
     stops = np.array(
@@ -281,8 +249,7 @@ def render_digit(ch, mult, shadow_k, glow_k, tint=(0xFF, 0xFF, 0xFF),
     ring = np.clip(mask - soft, 0.0, 1.0) * (0.95 * shadow_k)
     rgb = rgb * (1.0 - ring[..., None]) + np.array(edge_shadow, np.float32) * ring[..., None]
 
-    # Specular highlight along the upper edge of the stroke. Luxury pushes this
-    # hardest: the bright band just above the seam is what reads as "metal".
+    # Specular highlight along the upper edge of the stroke.
     shifted = np.zeros_like(mask)
     shifted[2:, :] = mask[:-2, :]
     spec_k = 0.45 * shadow_k * (1.35 if glow_k > 0.6 else 1.0)
@@ -296,7 +263,7 @@ def render_digit(ch, mult, shadow_k, glow_k, tint=(0xFF, 0xFF, 0xFF),
     seam[max(0, ym - 1):ym + 2, :] = 1.0
     seam[max(0, ym - 2), :] = 0.45
     seam = np.repeat(seam, W, axis=1)
-    # A deeper, slightly wider shadow band under the seam gives Luxury its lift.
+    # The profiles with more glow use a wider shadow under the seam.
     depth = 2.0 if glow_k > 0.6 else 1.0
     soft_seam = np.zeros((H, W), np.float32)
     ym_d = int(H * SEAM_AT)
@@ -336,53 +303,24 @@ def render_digit(ch, mult, shadow_k, glow_k, tint=(0xFF, 0xFF, 0xFF),
     return canvas
 
 
-def grow_asset(path, ch, s, dx, dy, fill=GLYPH_FILL, stretch=1.0):
-    """Re-apply the approved growth pass to one freshly rendered digit.
-
-    The ink mask is rebuilt here rather than read off the asset: the file on
-    disk is the composite, and its alpha is glyph+halo+shadow, which cannot be
-    separated afterwards. sweep.recolour needs the glyph body on its own or it
-    mistakes the blurred black drop shadow for ink.
-    """
-    import digit_sweep as sweep
-
-    arr = np.asarray(Image.open(path).convert("RGBA")).astype(np.float64) / 255.0
-    mask = np.asarray(glyph_mask(ch, fill, stretch), dtype=np.float64) / 255.0
-    pad = Image.new("RGBA", (W + PAD * 2, H + PAD * 2), (0, 0, 0, 0))
-    pad.paste(Image.fromarray((mask * 255).astype(np.uint8)), (PAD, PAD),
-              Image.fromarray((mask * 255).astype(np.uint8)))
-    pad.putalpha(Image.new("L", pad.size, 255))
-    ink = sweep.warp(np.asarray(pad).astype(np.float64) / 255.0, s)[:, :, 0]
-
-    warped = sweep.warp(arr, s)
-    alpha, _, _ = sweep.grow(warped, dx, dy, 0.70)
-    out = sweep.recolour(warped, alpha, ink)
-    Image.fromarray(
-        (out * 255).round().clip(0, 255).astype(np.uint8), "RGBA"
-    ).save(path, "WEBP", lossless=True, quality=100, method=6)
-
-
 def main():
-    os.makedirs(OUT, exist_ok=True)
-    for theme, (mult, shadow_k, glow_k, tint) in THEMES.items():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--theme", action="append", choices=THEMES, help="Theme to render (repeatable)")
+    parser.add_argument("--out", default=OUT, help="Destination for the WebP files")
+    args = parser.parse_args()
+    os.makedirs(args.out, exist_ok=True)
+
+    for theme in args.theme or THEMES:
+        mult, shadow_k, glow_k, tint = THEMES[theme]
         fill, stretch = INK_BOX.get(theme, (GLYPH_FILL, 1.0))
-        # The bright variants share their base theme's palette: the silver
-        # gradient lives under "platinum"/"carbon", not "platinum_bright", so
-        # without this strip the top bucket fell through to the gold default and
-        # Platinum/Carbon brightened into gold digits.
-        base = theme[:-7] if theme.endswith("_bright") else theme
+        base = theme.removesuffix("_bright")
         palette = PALETTES.get(base, {})
         for ch in "0123456789":
-            path = os.path.join(OUT, f"digit_{ch}_{theme}.webp")
-            render_digit(ch, mult, shadow_k, glow_k, tint, fill, stretch,
-                         **palette).save(
+            path = os.path.join(args.out, f"digit_{ch}_{theme}.webp")
+            render_digit(ch, mult, shadow_k, glow_k, tint, fill, stretch, **palette).save(
                 path, "WEBP", lossless=True, quality=100, method=6,
             )
-            if theme in GROW:
-                grow_asset(path, ch, *GROW[theme], fill=fill, stretch=stretch)
-        note = f" (grown {GROW[theme]})" if theme in GROW else ""
-        print(f"theme {theme}: 10 digits written{note} ink {fill}x{stretch}")
-    print("assets ->", OUT)
+        print(f"{theme}: 10 digits written to {args.out}")
 
 
 if __name__ == "__main__":

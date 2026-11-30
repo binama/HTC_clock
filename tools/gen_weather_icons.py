@@ -19,6 +19,7 @@ separately gave every lobe its own bright cap and dark seam, which on device
 read as a pile of eggs; a single surface keeps the white crown continuous and
 turns the gaps between lobes into soft creases.
 """
+import argparse
 import gc
 import math
 import os
@@ -496,11 +497,24 @@ ICONS = {
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--widget-only", action="store_true", help="Use the existing square icons as input")
+    args = parser.parse_args()
     os.makedirs(OUT, exist_ok=True)
     for name, fn in ICONS.items():
-        im = fn().resize((SIZE, SIZE), Image.LANCZOS)
-        im.save(os.path.join(OUT, f"{name}.webp"), "WEBP", lossless=True, quality=100, method=6)
-        print(f"  {name}.webp  coverage={100*(np.asarray(im)[:,:,3]>8).mean():.1f}%")
+        path = os.path.join(OUT, f"{name}.webp")
+        if args.widget_only:
+            with Image.open(path) as source:
+                im = source.convert("RGBA")
+        else:
+            im = fn().resize((SIZE, SIZE), Image.LANCZOS)
+            im.save(path, "WEBP", lossless=True, quality=100, method=6)
+            print(f"  {name}.webp  coverage={100*(np.asarray(im)[:,:,3]>8).mean():.1f}%")
+        # Keep the halo and every visible pixel. Trim only the empty canvas so
+        # wide artwork can fill the low weather strip without being cropped.
+        left, top, right, bottom = im.getchannel("A").getbbox()
+        widget_icon = im.crop((left - 6, top - 6, right + 6, bottom + 6))
+        widget_icon.save(os.path.join(OUT, f"widget_{name}.webp"), "WEBP", lossless=True, quality=100, method=6)
         del im
         gc.collect()
     print("icons ->", OUT)

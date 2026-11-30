@@ -157,26 +157,29 @@ fun CalendarScreen(
                 onOpenSettings = onOpenSettings,
             )
 
-            MonthHeader(
-                material = m,
-                month = month,
-                locale = locale,
-                onPrevious = { goTo(YearMonth.from(month).minusMonths(1)) },
-                onNext = { goTo(YearMonth.from(month).plusMonths(1)) },
-            )
+            Spacer(Modifier.height(12.dp))
+            Column(Modifier.fillMaxWidth().dsHero(m)) {
+                MonthHeader(
+                    material = m,
+                    month = month,
+                    locale = locale,
+                    onPrevious = { goTo(YearMonth.from(month).minusMonths(1)) },
+                    onNext = { goTo(YearMonth.from(month).plusMonths(1)) },
+                )
 
-            MonthPanel(
-                material = m,
-                month = month,
-                today = today,
-                selected = selected,
-                eventDays = eventDays,
-                locale = locale,
-                onSelect = { date ->
-                    onSelect(date)
-                    onMonthChange(YearMonth.from(date))
-                },
-            )
+                MonthPanel(
+                    material = m,
+                    month = month,
+                    today = today,
+                    selected = selected,
+                    eventDays = eventDays,
+                    locale = locale,
+                    onSelect = { date ->
+                        onSelect(date)
+                        onMonthChange(YearMonth.from(date))
+                    },
+                )
+            }
 
             Spacer(Modifier.height(12.dp))
 
@@ -221,7 +224,7 @@ private fun MonthHeader(
     onNext: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 10.dp, top = 8.dp, end = 10.dp, bottom = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -273,7 +276,7 @@ private fun MonthPanel(
     val leading = (firstOfMonth.dayOfWeek.value - DayOfWeek.MONDAY.value + 7) % 7
     val rows = (leading + month.lengthOfMonth() + 6) / 7
 
-    Column(modifier = Modifier.fillMaxWidth().dsPrimary(material).padding(vertical = 10.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             WEEK.forEach { day ->
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -437,9 +440,9 @@ private fun SelectedDayCard(
             if (day != null) {
                 Spacer(Modifier.width(6.dp))
                 Image(
-                    painter = painterResource(WeatherCodeMapper.style(day.weatherCode, isDay = true).iconRes),
+                    painter = painterResource(WeatherCodeMapper.style(day.weatherCode, isDay = true).artwork.drawable(settings.theme)),
                     contentDescription = null,
-                    modifier = Modifier.size(width = 52.dp, height = 46.dp),
+                    modifier = Modifier.size(width = 56.dp, height = 52.dp),
                 )
                 Text(
                     text = "${day.maxC.toInt()}°",

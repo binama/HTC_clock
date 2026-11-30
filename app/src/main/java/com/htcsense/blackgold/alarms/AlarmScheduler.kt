@@ -4,10 +4,13 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.util.Log
 import android.os.Build
+import com.htcsense.blackgold.MainActivity
 import com.htcsense.blackgold.data.Alarm
 import com.htcsense.blackgold.data.AlarmRepository
+import com.htcsense.blackgold.widget.WidgetRenderer
 
 /**
  * Arms the app's own alarms with the real AlarmManager.
@@ -28,38 +31,24 @@ import com.htcsense.blackgold.data.AlarmRepository
 object AlarmScheduler {
 
     /**
-     * Re-arm the whole set. [removed] carries the alarms that just disappeared,
-     * and it is not cosmetic: `am.cancel` only matches the pending intents it is
-     * handed, so a list without the deleted alarm leaves its wake-up armed. That
-     * was measured on the POCO — deleting an alarm left its entry in
-     * `dumpsys alarm`, and it still fired.
+     * Re-arm the regular schedule. [replaced] includes edited and deleted
+     * records so their old wake-ups and snoozes can be cancelled by identity.
      */
-    fun rescheduleAll(context: Context, alarms: List<Alarm>, removed: List<Alarm> = emptyList()) {
+    fun rescheduleAll(context: Context, alarms: List<Alarm>, replaced: List<Alarm> = emptyList()) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        (removed + alarms).distinctBy { it.id }.forEach { am.cancel(pending(context, it, 0L)) }
-        val canExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            runCatching { am.canScheduleExactAlarms() }.getOrDefault(false)
-        } else {
-            true
+        (replaced + alarms).distinctBy { it.id }.forEach { am.cancel(pending(context, it, 0L)) }
+        (replaced + alarms.filterNot { it.enabled }).distinctBy { it.id }.forEach {
+            cancelSnooze(context, it)
         }
         alarms.filter { it.enabled }.forEach { alarm ->
             val at = AlarmRepository.nextFireMillis(alarm) ?: return@forEach
-            val pi = pending(context, alarm, at)
-            runCatching {
-                if (canExact) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-                } else {
-                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-                }
-            }.onFailure { Log.w(TAG, "could not arm alarm ${alarm.id} for $at", it) }
+            scheduleAt(context, alarm, at)
         }
     }
 
     /**
-     * Re-arm a single alarm after a snooze, leaving the others untouched.
-     * [snoozedFrom] is the instant the signal was armed for before it was put
-     * off, and it rides along in the snapshot: the record of a one-shot is
-     * already gone by now, so this is the only place that knowledge can live.
+     * Schedule one occurrence. Android can show it as the next alarm clock.
+     * A snooze uses its own wake-up so it can coexist with the regular repeat.
      */
     fun scheduleAt(context: Context, alarm: Alarm, at: Long, snoozedFrom: Long? = null) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -68,9 +57,20 @@ object AlarmScheduler {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
             } else {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                val show = PendingIntent.getActivity(
+                    context,
+                    0,
+                    Intent(context, MainActivity::class.java).setAction(WidgetRenderer.ACTION_OPEN_ALARM),
+                    PendingIntent.FLAG_IMMUTABLE,
+                )
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi)
             }
         }.onFailure { Log.w(TAG, "could not re-arm alarm ${alarm.id} for $at", it) }
+    }
+
+    fun cancelSnooze(context: Context, alarm: Alarm) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        am.cancel(pending(context, alarm, 0L, snoozedFrom = 0L))
     }
 
     private fun pending(context: Context, alarm: Alarm, at: Long, snoozedFrom: Long? = null): PendingIntent =
@@ -78,7 +78,12 @@ object AlarmScheduler {
             context,
             alarm.id.toInt(),
             AlarmFirePayload.of(alarm, at).copy(snoozedFrom = snoozedFrom).writeInto(
-                Intent(context, AlarmFiredReceiver::class.java).setAction(ACTION_FIRE)
+                Intent(context, AlarmFiredReceiver::class.java).setAction(ACTION_FIRE).apply {
+                    if (snoozedFrom != null) {
+                        data = Uri.parse("htc-clock://alarm/snooze/${alarm.id}")
+                        putExtra(EXTRA_STORED_SNOOZE, true)
+                    }
+                }
             ).putExtra(EXTRA_ALARM_ID, alarm.id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -87,4 +92,5 @@ object AlarmScheduler {
 
     const val ACTION_FIRE = "com.htcsense.blackgold.alarm.FIRE"
     const val EXTRA_ALARM_ID = "alarm_id"
+    const val EXTRA_STORED_SNOOZE = "stored_snooze"
 }

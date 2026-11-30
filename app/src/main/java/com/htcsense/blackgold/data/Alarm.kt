@@ -38,3 +38,5 @@ data class Alarm(
         const val SOUND_SILENT = "silent"
     }
 }
+
+data class SnoozedAlarm(val alarm: Alarm, val resumeAt: Long, val previousAt: Long)

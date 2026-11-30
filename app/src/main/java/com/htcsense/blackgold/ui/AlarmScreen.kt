@@ -1,6 +1,7 @@
 package com.htcsense.blackgold.ui
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -48,8 +49,12 @@ import com.htcsense.blackgold.alarms.AlarmFirePayload
 import com.htcsense.blackgold.data.Alarm
 import com.htcsense.blackgold.data.AlarmRepository
 import com.htcsense.blackgold.data.Settings
+import com.htcsense.blackgold.data.SnoozedAlarm
 import com.htcsense.blackgold.data.Weather
 import java.time.DayOfWeek
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Calendar
 import java.util.Locale
@@ -84,6 +89,7 @@ fun AlarmScreen(
 ) {
     val context = LocalContext.current
     val alarms by repository.alarms.collectAsState()
+    val snoozes by repository.snoozes.collectAsState()
     var editing by remember { mutableStateOf<Alarm?>(null) }
     var creating by remember { mutableStateOf(false) }
 
@@ -149,12 +155,12 @@ fun AlarmScreen(
                 }
             }
 
-            if (alarms.isEmpty()) {
+            if (alarms.isEmpty() && snoozes.isEmpty()) {
                 Spacer(Modifier.height(14.dp))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .dsPrimary(m)
+                        .dsHero(m)
                         .padding(horizontal = 20.dp, vertical = 32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -164,6 +170,13 @@ fun AlarmScreen(
                         color = m.textSecondary,
                         textAlign = TextAlign.Center,
                     )
+                }
+            }
+
+            snoozes.forEach { snooze ->
+                Spacer(Modifier.height(12.dp))
+                SnoozedAlarmCard(m, settings, snooze) {
+                    repository.cancelSnooze(snooze.alarm.id)
                 }
             }
 
@@ -271,6 +284,38 @@ fun AlarmScreen(
                 repository.remove(alarm.id)
                 editing = null
             },
+        )
+    }
+}
+
+@Composable
+private fun SnoozedAlarmCard(
+    material: Material,
+    settings: Settings,
+    snooze: SnoozedAlarm,
+    onCancel: () -> Unit,
+) {
+    val pattern = if (settings.use24Hour) "HH:mm" else "h:mm a"
+    val time = DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
+        .withZone(ZoneId.systemDefault())
+        .format(Instant.ofEpochMilli(snooze.resumeAt))
+    Column(
+        modifier = Modifier.fillMaxWidth().dsPrimary(material).padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Text(
+            stringResource(R.string.alarm_snoozed_until, time),
+            color = material.accent,
+            style = Ds.value,
+        )
+        Text(
+            snooze.alarm.label.ifBlank { stringResource(R.string.alarm_notification_title) },
+            color = material.textSecondary,
+            style = Ds.secondary,
+        )
+        DsTextButton(
+            label = stringResource(R.string.alarm_cancel_snooze),
+            color = material.accent,
+            onClick = onCancel,
         )
     }
 }
@@ -470,9 +515,10 @@ private fun AlarmEditor(
     val ringtonePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
-        val picked = result.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-        // The picker returns a null URI when the user chooses "None" (silent).
-        soundUri = picked?.toString() ?: Alarm.SOUND_SILENT
+        if (result.resultCode == Activity.RESULT_OK) {
+            val picked = result.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            soundUri = picked?.toString() ?: Alarm.SOUND_SILENT
+        }
     }
     fun openRingtonePicker() {
         val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
@@ -511,7 +557,7 @@ private fun AlarmEditor(
             Spacer(Modifier.height(8.dp))
             StepperRow(
                 m, stringResource(R.string.alarm_minutes), "%02d".format(minute),
-                onMinus = { minute = (minute + 55) % 60 }, onPlus = { minute = (minute + 5) % 60 },
+                onMinus = { minute = (minute + 59) % 60 }, onPlus = { minute = (minute + 1) % 60 },
             )
 
             Spacer(Modifier.height(16.dp))

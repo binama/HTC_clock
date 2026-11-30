@@ -58,7 +58,7 @@ class TimeTickReceiver : BroadcastReceiver() {
                     }
                 }
                 if (fresh != null && fresh.fetchedAt != WidgetPusher.lastWeather?.fetchedAt) {
-                    WidgetPusher.pushAll(appContext, settings)
+                    WidgetPusher.pushAllWithLatestSettings(appContext)
                 }
             } catch (t: Throwable) {
                 Log.w(TAG, "tick failed, keeping the last painted frame", t)

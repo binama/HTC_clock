@@ -1,7 +1,8 @@
 package com.htcsense.blackgold.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,20 +66,21 @@ fun AppBottomBar(
                 .background(material.divider),
         )
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
+            modifier = Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 10.dp),
         ) {
             RootTab.entries.forEach { tab ->
                 val active = tab == selected
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
                     modifier = Modifier
-                        .width(72.dp)
-                        .clickable { onSelect(tab) },
+                        .weight(1f)
+                        .height(64.dp)
+                        .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) }),
                 ) {
                     Icon(
                         painter = painterResource(id = tab.iconRes),
-                        contentDescription = stringResource(tab.labelRes),
+                        contentDescription = null,
                         tint = if (active) material.accent else material.textCaption,
                         modifier = Modifier.size(20.dp),
                     )

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.htcsense.blackgold.HTCApp
+import com.htcsense.blackgold.data.AlarmRepository
 
 /**
  * Fires when an AlarmManager wake-up lands. It does not play sound or post the
@@ -33,6 +34,9 @@ class AlarmFiredReceiver : BroadcastReceiver() {
             val alarm = app.alarmRepository.current().firstOrNull { it.id == id } ?: return
             AlarmFirePayload.of(alarm, System.currentTimeMillis())
         }
+        if (intent.getBooleanExtra(AlarmScheduler.EXTRA_STORED_SNOOZE, false) &&
+            !app.alarmRepository.consumeSnooze(payload.alarmId, payload.scheduledAt)
+        ) return
 
         Log.i(TAG, "signal ${payload.alarmId} due ${payload.timeLabel(true)} " +
             "reached the receiver (snooze=${payload.snoozedFrom != null}, " +
@@ -58,9 +62,14 @@ class AlarmFiredReceiver : BroadcastReceiver() {
                 }.onFailure { Log.w(TAG, "the ringing screen was refused too", it) }
             }
 
-        // One-shot alarms disarm after firing; repeating ones stay and re-arm.
-        // The repository makes that decision itself, from the record it still has.
-        app.alarmRepository.consumeIfOneShot(payload.alarmId)
+        if (payload.snoozedFrom == null) {
+            val alarm = app.alarmRepository.current().firstOrNull { it.id == payload.alarmId }
+            if (alarm?.repeatDays?.isNotEmpty() == true) {
+                AlarmRepository.nextFireMillis(alarm)?.let { AlarmScheduler.scheduleAt(context, alarm, it) }
+            } else {
+                app.alarmRepository.consumeIfOneShot(payload.alarmId)
+            }
+        }
     }
 
     private companion object {

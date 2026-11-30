@@ -14,6 +14,7 @@
     <string name="widget_no_weather">Нет данных</string>
     <string name="widget_weather_pending">Ожидание погоды</string>
     <string name="widget_refresh">Обновить погоду</string>
+    <string name="widget_refresh_with_status">Обновить погоду. %1$s</string>
     <string name="widget_updated_never">Ни разу не обновлялось</string>
     <string name="widget_updated_at">Обновлено %1$s</string>
     <string name="widget_stale">Офлайн · последние данные</string>
@@ -66,6 +67,7 @@
     <string name="alarm_in">через %1$d ч %2$d мин</string>
     <string name="alarm_soon">меньше чем через минуту</string>
     <string name="alarm_snoozed_until">Отложено до %1$s</string>
+    <string name="alarm_cancel_snooze">Отменить отсрочку</string>
     <string name="alarm_snooze_duration">Длительность отсрочки</string>
     <string name="alarm_notification_permission">Разрешите уведомления, чтобы будильник звонил поверх экрана блокировки.</string>
     <string name="alarm_allow">Разрешить</string>
@@ -143,12 +145,18 @@
     <string name="pref_show_weather_desc">Показывать описание погоды</string>
     <string name="pref_show_sun">Показывать восход и закат</string>
     <string name="pref_show_sun_summary">Нужен высокий виджет и загруженная погода.</string>
-    <string name="pref_show_hourly">Показывать ближайшие часы</string>
-    <string name="pref_show_hourly_summary">Пять часов под погодой. Карточки сожмутся, а описание погоды и строка заряда уступят ей место.</string>
+    <string name="pref_widget_forecast">Прогноз на виджете</string>
+    <string name="pref_widget_forecast_summary">Показывается под текущей погодой, когда в высоком виджете достаточно места.</string>
+    <string name="pref_forecast_daily">По дням</string>
+    <string name="pref_forecast_hourly">По часам</string>
+    <string name="pref_forecast_off">Скрыт</string>
+    <string name="widget_forecast_today">Сегодня</string>
+    <string name="widget_forecast_range">%1$s / %2$s</string>
+    <string name="widget_forecast_day_description">%1$s, %2$s. Максимум %3$s, минимум %4$s.</string>
     <string name="pref_show_battery">Показывать заряд батареи</string>
-    <string name="pref_show_battery_summary">Процент заряда на виджете, с молнией при зарядке. Прячется, пока показаны ближайшие часы.</string>
+    <string name="pref_show_battery_summary">Заряд на высоком виджете. При зарядке появляется молния.</string>
     <string name="pref_show_alarm">Показывать следующий будильник</string>
-    <string name="pref_show_alarm_summary">Ближайший будильник, о котором знает система. Если его нет или показаны ближайшие часы — строки нет.</string>
+    <string name="pref_show_alarm_summary">Ближайший будильник по данным Android. Показывается на высоком виджете.</string>
     <string name="pref_auto_location">Использовать текущее местоположение</string>
     <string name="pref_auto_location_desc">Если нет разрешения, используется город, выбранный ниже.</string>
     <string name="pref_city_search">Найти город</string>
@@ -220,7 +228,11 @@
     <string name="low_value">Н: %1$s</string>
 
 <!-- About -->
-    <string name="settings_section_about">О программе</string>
+    <string name="settings_section_about">О приложении</string>
+    <string name="settings_menu_general">Общие</string>
+    <string name="settings_menu_widget">Виджет и оформление</string>
+    <string name="settings_menu_advanced">Расширенные</string>
+    <string name="settings_open_alarms">Открыть список будильников</string>
     <string name="about_app_name">HTC Clock</string>
     <string name="about_version">Версия %1$s</string>
     <string name="about_build">Сборка %1$d</string>

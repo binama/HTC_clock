@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HTC Sense Black & Gold - home screen widget.
+
+  Layout notes:
+  - RemoteViews only supports FrameLayout / LinearLayout / ImageView / TextView /
+    View, so the split-flap seam is composed from views rather than drawn.
+  - Each card ends with a weighted LinearLayout that paints the seam across the
+    FULL card width at exactly the vertical centre. Two weight-1 transparent
+    spacers above and below a 3dp seam band put it at 50%, matching the 49.8%
+    measured from the reference mockup. It is declared after the digits so it
+    draws on top of them, as the physical hinge does.
+  - "Less important" rows are hidden by WidgetRenderer when the launcher
+    resizes the widget down.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:contentDescription="@null"
+        android:src="@drawable/widget_bg_p100" />
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="10dp">
+
+        <!-- ============ flip cards ============ -->
+        <include
+            layout="@layout/widget_flip_cards"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="61" />
+
+        <!-- ============ weather strip ============ -->
+        <include
+            layout="@layout/widget_weather_band"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="39" />
+
+        <TextView
+            android:id="@+id/updated_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_muted"
+            android:textSize="8sp"
+            android:gravity="center"
+            android:maxLines="1" />
+    </LinearLayout>
+</FrameLayout>

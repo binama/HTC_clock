@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -27,13 +28,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,7 +41,6 @@ import com.htcsense.blackgold.R
 import com.htcsense.blackgold.data.WidgetTheme
 import com.htcsense.blackgold.design.MaterialSpec
 import java.util.Locale
-import kotlin.math.roundToInt
 
 /**
  * The Design System Pass primitives, in Compose.
@@ -51,9 +50,7 @@ import kotlin.math.roundToInt
  * differ in material, light and metal, never in layout" - is enforced by
  * construction instead of by discipline.
  *
- * Only the hero surface is allowed a hairline edge and a glow. That restriction
- * is the whole point: when every block carries the same gold outline, nothing on
- * the screen reads as more important than anything else.
+ * The hero has a metal edge and a glow. Other surfaces use a quieter edge.
  */
 @Immutable
 data class Material(
@@ -137,11 +134,11 @@ object Ds {
         letterSpacing = 3.4.sp,
     )
 
-    val radiusHero = RoundedCornerShape(22.dp)
-    val radiusPrimary = RoundedCornerShape(22.dp)
-    val radiusSecondary = RoundedCornerShape(18.dp)
-    val radiusTile = RoundedCornerShape(16.dp)
-    val radiusSunk = RoundedCornerShape(14.dp)
+    val radiusHero = RoundedCornerShape(16.dp)
+    val radiusPrimary = RoundedCornerShape(14.dp)
+    val radiusSecondary = RoundedCornerShape(12.dp)
+    val radiusTile = RoundedCornerShape(10.dp)
+    val radiusSunk = RoundedCornerShape(8.dp)
 }
 
 /**
@@ -156,29 +153,26 @@ fun Modifier.dsHero(m: Material, shape: Shape = Ds.radiusHero): Modifier = this
     .background(Brush.verticalGradient(listOf(m.panelLift, m.panel)), shape)
     .border(BorderStroke(1.dp, m.hairline), shape)
 
-/** Elevated matte panel: shadow and a lit top edge, no outline. */
+/** Matte metal with a narrow upper highlight, like the reference tiles. */
 fun Modifier.dsPrimary(
     m: Material,
     shape: Shape = Ds.radiusPrimary,
 ): Modifier = this
     .shadow(
-        12.dp, shape, clip = false,
+        4.dp, shape, clip = false,
         ambientColor = Color.Black.copy(alpha = 0.55f),
         spotColor = Color.Black.copy(alpha = 0.75f),
     )
     .background(Brush.verticalGradient(listOf(m.panelLift, m.panel)), shape)
-    .drawBehind {
-        drawLine(
-            color = Color.White.copy(alpha = 0.06f),
-            start = Offset(size.width * 0.06f, 0.5f),
-            end = Offset(size.width * 0.94f, 0.5f),
-            strokeWidth = 1f,
-        )
-    }
+    .border(BorderStroke(1.dp, panelEdge(m)), shape)
 
-/** Flat matte panel: separated from its neighbour by lightness, not by a stroke. */
+/** Individual weather tiles carry the same subdued edge as grouped panels. */
 fun Modifier.dsSecondary(m: Material, shape: Shape = Ds.radiusSecondary): Modifier =
-    this.background(m.panel, shape)
+    this.background(m.panel, shape).border(BorderStroke(1.dp, panelEdge(m)), shape)
+
+private fun panelEdge(m: Material): Brush = Brush.verticalGradient(
+    listOf(m.accent.copy(alpha = 0.38f), m.divider, m.accent.copy(alpha = 0.20f)),
+)
 
 /** The lowest layer: insets, strips and rows that sit inside a panel. */
 fun Modifier.dsSunk(m: Material, shape: Shape = Ds.radiusSunk): Modifier =
@@ -213,7 +207,7 @@ fun DsSwitch(
             .clip(CircleShape)
             .background(track)
             .border(1.dp, if (checked) Color.Transparent else m.divider, CircleShape)
-            .clickable(enabled = enabled) { onCheckedChange(!checked) },
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
     ) {
         Box(
             modifier = Modifier
@@ -246,30 +240,6 @@ fun Modifier.dsScreen(m: Material): Modifier = this
             ),
         )
     }
-
-/**
- * Draws the content smaller while laying it out at its real size. *
- * Needed for the Home clock preview. Shrinking the box instead clips it: the
- * preview is a faithful picture of the widget, and the widget sizes its digits
- * in fixed sp, so a narrower box keeps the same text in less room. Here the
- * child is measured exactly as it would be on the home screen and only the
- * drawing is scaled, so digits, seam, frame and weather strip survive intact
- * while the column gets the freed height back.
- *
- * Presentation only - nothing here reaches the widget or its resources.
- */
-fun Modifier.dsPresentationScale(scale: Float): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    val width = (placeable.width * scale).roundToInt()
-    val height = (placeable.height * scale).roundToInt()
-    layout(width, height) {
-        placeable.placeWithLayer(0, 0) {
-            transformOrigin = TransformOrigin(0f, 0f)
-            scaleX = scale
-            scaleY = scale
-        }
-    }
-}
 
 /**
  * A text input in the system's lowest layer.

@@ -3,7 +3,7 @@ package com.htcsense.blackgold.widget
 import android.content.Context
 
 /**
- * Decides whether a widget instance renders Compact or Luxury.
+ * Resolves the widget layout from the space reported by the launcher.
  *
  * Why this exists: HyperOS normalises the size of a freshly placed widget and
  * ignores both `minHeight` and `targetCellHeight`. Measured on a POCO X6 Pro
@@ -26,6 +26,10 @@ object ModeResolver {
 
     /** Stay Luxury until the height drops below this. */
     const val LUXURY_EXIT_DP = 225
+
+    /** Use the low profile when the host is wide enough for three weather columns. */
+    fun isWide(widthDp: Int, heightDp: Int, fontScale: Float): Boolean =
+        widthDp >= 320 && heightDp >= 155 && fontScale <= 1.25f && widthDp / heightDp.toFloat() >= 1.9f
 
     private const val PREFS = "widget_modes"
     private const val KEY_PREFIX = "luxury_"

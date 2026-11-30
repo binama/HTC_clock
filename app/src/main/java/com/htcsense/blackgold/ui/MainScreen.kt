@@ -32,9 +32,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import com.htcsense.blackgold.data.WidgetForecast
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,6 +44,7 @@ import com.htcsense.blackgold.data.DeviceInfo
 import com.htcsense.blackgold.data.DeviceRepository
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
+import com.htcsense.blackgold.weather.WeatherArtwork
 import com.htcsense.blackgold.weather.WeatherCodeMapper
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -57,7 +60,6 @@ import kotlin.math.roundToInt
  * that the first viewport can show the hero, the clock, the forecast and the
  * start of the details row instead of the clock alone.
  */
-private const val PREVIEW_PRESENTATION_SCALE = 0.75f
 
 /**
  * Home / Weather — the reference screen of the Design System Pass. *
@@ -130,15 +132,6 @@ fun MainScreen(
         ) {
             BrandZone(m = m, settings = settings, onOpenSettings = onOpenSettings)
 
-            Spacer(Modifier.height(14.dp))
-            HeroWeather(
-                m = m,
-                settings = settings,
-                weather = weather,
-                cityOverride = cityOverride,
-                tempOverride = tempOverride,
-            )
-
             Spacer(Modifier.height(12.dp))
             ClockCard(
                 m = m,
@@ -151,6 +144,15 @@ fun MainScreen(
 
             Spacer(Modifier.height(14.dp))
             ForecastStrip(m = m, settings = settings, weather = weather, locale = locale)
+
+            Spacer(Modifier.height(12.dp))
+            HeroWeather(
+                m = m,
+                settings = settings,
+                weather = weather,
+                cityOverride = cityOverride,
+                tempOverride = tempOverride,
+            )
 
             Spacer(Modifier.height(12.dp))
             DetailsStrip(m = m, settings = settings, weather = weather)
@@ -223,30 +225,25 @@ private fun HeroWeather(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .dsHero(m)
-            .padding(16.dp),
+            .dsPrimary(m)
+            .padding(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = tempOverride?.let { "${settings.temperature(it.toDouble())}°" }
                     ?: weather?.let { "${settings.temperature(it.temperatureC)}°" }
                     ?: "—",
-                style = Ds.hero.copy(brush = m.heroMetal),
+                style = Ds.hero.copy(fontSize = 40.sp, lineHeight = 42.sp, brush = m.heroMetal),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.width(6.dp))
-            // Hero-sized art: the same artwork the widget uses, rendered at
-            // 512 px so this size downscales instead of upscaling.
-            Image(
-                painter = painterResource(
-                    id = weather?.let {
-                        WeatherHero.iconRes(it.weatherCode, it.isDay)
-                    } ?: R.drawable.weather_hero_clear_night,
-                ),
-                contentDescription = null,
-                modifier = Modifier.size(104.dp),
-                contentScale = ContentScale.Fit,
+            WeatherArt(
+                artwork = weather?.let { WeatherCodeMapper.style(it.weatherCode, it.isDay).artwork }
+                    ?: WeatherArtwork.CLEAR_NIGHT,
+                theme = settings.theme,
+                animate = weather != null,
+                modifier = Modifier.size(68.dp),
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -311,79 +308,35 @@ private fun ClockCard(
     device: DeviceInfo?,
     cityOverride: String?,
 ) {
-    val context = LocalContext.current
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .dsPrimary(m)
-            .padding(14.dp),
-    ) {
-        // Presentation scale, Home only. The widget itself is untouched: this is
-        // a picture of it, and at full width it ate the first viewport, leaving
-        // the hero and the clock on screen and everything else below the fold.
-        // The preview is laid out exactly as the widget would be and only drawn
-        // smaller, so the digits, seam, frame and weather strip all survive;
-        // narrowing the box instead clipped the cards.
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            WidgetPreview(
-                settings = settings,
-                weather = weather,
-                calendar = now,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1.3f)
-                    .dsPresentationScale(PREVIEW_PRESENTATION_SCALE),
-                device = device,
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        val sunriseAt = weather?.sunriseAt
-        val sunsetAt = weather?.sunsetAt
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = SimpleDateFormat("EEE, d MMM", Locale.getDefault()).format(now.time),
-                    style = Ds.caption,
-                    color = m.textCaption,
-                )
-                Spacer(Modifier.height(3.dp))
-                // Same precedence the widget and the preview use: name the city
-                // the reading belongs to. Reading it from the setting instead
-                // made the card disagree with the hero whenever the two differ.
-                // Home shows the short locality name by product rule — the full
-                // city / region / country belongs to Settings, not to the hero.
-                // The ellipsis stays only as a safety net for a long locality.
-                Text(
-                    text = cityOverride
-                        ?: weather?.cityName?.takeIf { it.isNotBlank() }
-                        ?: settings.city?.shortName
-                        ?: stringResource(R.string.main_city_not_set),
-                    style = Ds.secondary,
-                    color = m.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (sunriseAt != null && sunsetAt != null) {
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = stringResource(R.string.home_sun_times).uppercase(Locale.getDefault()),
-                        style = Ds.caption,
-                        color = m.textCaption,
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    val time = android.text.format.DateFormat.getTimeFormat(context)
-                    Text(
-                        text = "${time.format(Date(sunriseAt))} · ${time.format(Date(sunsetAt))}",
-                        style = Ds.secondary,
-                        color = m.textSecondary,
-                    )
-                }
-            }
-        }
+    val sunHeight = if (settings.showSunTimes || settings.showBattery || settings.showNextAlarm) 0.10f else 0f
+    val forecastHeight = when (settings.widgetForecast) {
+        WidgetForecast.DAILY -> if (weather?.daily.isNullOrEmpty()) 0f else 0.21f
+        WidgetForecast.HOURLY -> if (weather?.hourly.isNullOrEmpty()) 0f else 0.21f
+        WidgetForecast.OFF -> 0f
+    }
+    val fontScale = LocalDensity.current.fontScale
+    val currentWeatherHeight = if (weather != null) 0.04f else 0f
+    val ratio = 1.69f / ((1f + sunHeight + currentWeatherHeight + forecastHeight) * fontScale.coerceAtLeast(1f))
+    WidgetPreview(
+        settings = settings,
+        weather = weather,
+        calendar = now,
+        modifier = Modifier.fillMaxWidth().aspectRatio(ratio),
+        device = device,
+        cityOverride = cityOverride,
+    )
+
+    val sunrise = weather?.sunriseAt
+    val sunset = weather?.sunsetAt
+    if (!settings.showSunTimes && sunrise != null && sunset != null) {
+        val time = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+        Text(
+            text = stringResource(R.string.sun_values, time.format(Date(sunrise)), time.format(Date(sunset))),
+            style = Ds.secondary,
+            color = m.textSecondary,
+            modifier = Modifier.fillMaxWidth().padding(top = 7.dp, end = 2.dp),
+            textAlign = TextAlign.End,
+        )
     }
 }
 
@@ -430,21 +383,15 @@ private fun ForecastStrip(
                 )
                 Spacer(Modifier.height(8.dp))
                 Image(
-                    painter = painterResource(id = style.iconRes),
+                    painter = painterResource(id = style.artwork.drawable(settings.theme)),
                     contentDescription = null,
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(50.dp),
                 )
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "${settings.temperature(day.maxC)}°",
-                    style = Ds.title.copy(fontSize = 21.sp),
-                    color = m.textPrimary,
-                )
-                Text(
-                    text = "${settings.temperature(day.minC)}°",
-                    style = Ds.secondary,
-                    color = m.textMuted,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${settings.temperature(day.maxC)}°", style = Ds.value, color = m.accent)
+                    Text("${settings.temperature(day.minC)}°", style = Ds.secondary, color = m.textMuted)
+                }
             }
         }
     }

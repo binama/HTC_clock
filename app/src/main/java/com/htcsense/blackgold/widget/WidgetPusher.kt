@@ -3,6 +3,7 @@ package com.htcsense.blackgold.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import com.htcsense.blackgold.HTCApp
+import com.htcsense.blackgold.data.DeviceInfo
 import com.htcsense.blackgold.data.DeviceRepository
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
@@ -26,60 +27,58 @@ object WidgetPusher {
      * The provider's zero-IO first frame used to hardcode defaults, so every
      * host-driven update flashed the wrong theme, the wrong 12/24 format and a
      * placeholder weather icon for as long as the refined paint took. Reusing
-     * what is already in RAM keeps that frame free of disk, network and
-     * location, and after a process death it is simply empty again - which is
-     * exactly when defaults are the right answer.
+     * what is already in RAM keeps that frame independent of the weather cache,
+     * network and location. After a process death the snapshot is empty again.
      */
-    @Volatile
-    var lastSettings: Settings? = null
-        private set
+    private data class Snapshot(val settings: Settings, val weather: Weather?, val device: DeviceInfo?)
 
     @Volatile
-    var lastWeather: Weather? = null
-        private set
+    private var lastSnapshot: Snapshot? = null
+
+    val lastWeather: Weather? get() = lastSnapshot?.weather
+
+    fun pushInstant(context: Context, ids: IntArray) {
+        if (ids.isEmpty()) return
+        paint(context.applicationContext, ids)
+    }
 
     suspend fun pushAll(context: Context, settings: Settings) {
         val appContext = context.applicationContext
-        val manager = AppWidgetManager.getInstance(appContext)
         val ids = WidgetRenderer.widgetIds(appContext)
         if (ids.isEmpty()) return
-
-        // A placed widget is inflated by the launcher, outside any activity, so
-        // the App Languages API never reaches it. Render through a Context that
-        // already carries the chosen language, otherwise the widget would keep
-        // showing the system locale after a language change.
-        val renderContext = LocaleUtils.localized(appContext, settings.languageTag)
 
         val weather = HTCApp.graph(appContext).weatherRepository.cached()
         // A sticky-broadcast read and one call into AlarmManagerService. Both
         // are cheap, but this path also runs from the activity on Dispatchers.Main,
         // and a binder round trip does not belong there.
         val device = withContext(Dispatchers.Default) { DeviceRepository.read(appContext) }
-        lastSettings = settings
-        lastWeather = weather
+        paint(appContext, ids, Snapshot(settings, weather, device))
+        // Mark only a full push so an instant frame cannot hide a dead tick chain.
+        WidgetUpdater.markTick(appContext)
+    }
+
+    // Keep the per-widget flipper state and its host update in the same order.
+    @Synchronized
+    private fun paint(appContext: Context, ids: IntArray, freshSnapshot: Snapshot? = null) {
+        if (freshSnapshot != null) lastSnapshot = freshSnapshot
+        val snapshot = lastSnapshot ?: Snapshot(Settings(), null, null)
+        val manager = AppWidgetManager.getInstance(appContext)
+        val renderContext = LocaleUtils.localized(appContext, snapshot.settings.languageTag)
         for (id in ids) {
             val options = manager.getAppWidgetOptions(id)
+            val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
             val state = WidgetState(
-                settings = settings,
-                weather = weather,
+                settings = snapshot.settings,
+                weather = snapshot.weather,
                 calendar = DateTimeUtils.now(),
-                minWidthPx = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0),
-                minHeightPx = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0),
-                // OPTION_APPWIDGET_MIN_HEIGHT is already in dp, which is what
-                // ModeResolver expects.
-                device = device,
-                isLuxury = ModeResolver.isLuxury(
-                    appContext,
-                    id,
-                    options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0),
-                ),
+                minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0),
+                minHeightDp = heightDp,
+                fontScale = renderContext.resources.configuration.fontScale,
+                device = snapshot.device,
+                isLuxury = ModeResolver.isLuxury(appContext, id, heightDp),
             )
             manager.updateAppWidget(id, WidgetRenderer.render(renderContext, state, id))
         }
-        // Single shared paint path, so this is the one honest place to record
-        // that the digits really were redrawn (WidgetUpdater uses it to tell a
-        // fresh tick from a dead chain).
-        WidgetUpdater.markTick(appContext)
     }
 
     suspend fun pushAllWithLatestSettings(context: Context) {

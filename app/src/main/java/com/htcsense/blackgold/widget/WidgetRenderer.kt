@@ -1,12 +1,15 @@
 package com.htcsense.blackgold.widget
 
+import android.animation.ValueAnimator
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.text.format.DateFormat
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.htcsense.blackgold.MainActivity
@@ -19,6 +22,8 @@ import com.htcsense.blackgold.design.ThemeSkin
 import com.htcsense.blackgold.receiver.TimeTickReceiver
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
+import com.htcsense.blackgold.weather.WeatherArtwork
+import java.time.format.DateTimeFormatter
 
 /**
  * Turns a [WidgetState] into a RemoteViews tree.
@@ -34,9 +39,8 @@ object WidgetRenderer {
     const val ACTION_OPEN_CALENDAR = "com.htcsense.blackgold.action.OPEN_CALENDAR"
     const val ACTION_REFRESH = "com.htcsense.blackgold.action.REFRESH_WEATHER"
     const val ACTION_OPEN_DETAILS = "com.htcsense.blackgold.action.OPEN_DETAILS"
-
-    /** Paints every instance with one RemoteViews; gets one shared parity slot. */
-    const val BATCH_WIDGET_ID = -1
+    const val FORECAST_SCHEME = "htc-clock"
+    const val FORECAST_HOST = "forecast"
 
     /**
      * Which flipper child each widget was last left showing, and the digit that
@@ -53,16 +57,23 @@ object WidgetRenderer {
      * four digits and the digit itself. Per digit rather than one parity shared
      * by all four, so only the wheels whose glyph actually moved turn.
      */
-    private val flipState = java.util.concurrent.ConcurrentHashMap<Int, IntArray>()
+    private class FlipFrame(val layout: Int, val childrenAndDigits: IntArray)
 
-    fun render(context: Context, state: WidgetState, widgetId: Int = BATCH_WIDGET_ID): RemoteViews {
-        // Two layouts share the same ids on purpose: the host inflates whatever
-        // we hand it, so switching the resource is all it takes to swap the
-        // whole composition when the user resizes the widget.
-        val layout = if (state.isLuxury) R.layout.widget_clock_luxury else R.layout.widget_clock
+    private val flipState = java.util.concurrent.ConcurrentHashMap<Int, FlipFrame>()
+
+    fun forgetWidget(widgetId: Int) {
+        flipState.remove(widgetId)
+    }
+
+    fun render(context: Context, state: WidgetState, widgetId: Int): RemoteViews {
+        val layout = when {
+            state.isLuxury -> R.layout.widget_clock_luxury
+            state.isWide -> R.layout.widget_clock_wide
+            else -> R.layout.widget_clock
+        }
         val views = RemoteViews(context.packageName, layout)
         try {
-            populate(context, views, state, widgetId)
+            populate(context, views, state, widgetId, layout)
         } catch (t: Throwable) {
             // Never let one bad value (weather, settings, formatting) leave the
             // host with an unpopulated view tree: that is what makes HyperOS
@@ -81,13 +92,15 @@ object WidgetRenderer {
         views: RemoteViews,
         state: WidgetState,
         widgetId: Int,
+        layout: Int,
     ) {
         val s = state.settings
+        val night = state.isNight
 
         // Background opacity: RemoteViews has no setAlpha, so swap drawable variants.
         // The variant is also where the theme's outer rim comes from: Platinum and
         // Carbon ship their own p25..p100 housing, all with the gold geometry.
-        views.setImageViewResource(R.id.widget_bg, ThemeSkin.housing(s.theme, s.backgroundVariant))
+        views.setImageViewResource(R.id.widget_bg, ThemeSkin.housing(s.theme, s.backgroundVariant, night))
 
         // Card face, seam and hinge. The four pivot ids exist in both layouts,
         // so a theme swap costs seven resource actions and no new view types.
@@ -115,7 +128,6 @@ object WidgetRenderer {
         // Night spends the same alpha as extra dimming rather than forcing the
         // normal bucket: the bright/normal choice is the user's, and darkening
         // it is reversible without rewriting that choice.
-        val night = state.isNight
         val bright = s.useBrightDigits
         val alpha = s.digitAlpha * if (night) WidgetState.NIGHT_DIGIT_ALPHA else 1f
 
@@ -143,7 +155,7 @@ object WidgetRenderer {
         // Indices 0..3 are the child each flipper is showing, 4..7 the digit
         // painted there. Absent on the first paint, where the layout default
         // already shows the right digit and an animation would be a lie.
-        val last = flipState[widgetId]
+        val last = flipState[widgetId]?.takeIf { it.layout == layout }?.childrenAndDigits
         val next = IntArray(8)
         for (i in 0 until 4) {
             val shownChild = if (last == null) 0 else last[i]
@@ -174,13 +186,16 @@ object WidgetRenderer {
                 views.setInt(flipper[i], "setDisplayedChild", 0)
             }
         }
-        flipState[widgetId] = next
+        flipState[widgetId] = FlipFrame(layout, next)
 
         // Locale.getDefault() is not affected by createConfigurationContext, so read
         // the locale the resources were resolved with; otherwise a widget left in
         // Russian after a language change would still print "TUE, 16 APR".
         val locale = context.resources.configuration.locales[0]
-        views.setTextViewText(R.id.date_text, DateTimeUtils.dateLine(state.calendar, locale))
+        val date = DateTimeUtils.widgetDateLine(state.calendar, locale, state.minWidthDp, state.fontScale)
+        val fullDate = DateTimeUtils.dateLine(state.calendar, locale)
+        views.setTextViewText(R.id.date_text, date)
+        views.setContentDescription(R.id.date_text, fullDate.takeIf { it != date })
         views.setViewVisibility(R.id.date_text, if (state.showDate) View.VISIBLE else View.GONE)
 
         // 12-hour mode has to say which half of the day it means. The flag was
@@ -199,13 +214,15 @@ object WidgetRenderer {
             R.id.city_text,
             city.ifBlank { context.getString(R.string.widget_city_unknown) },
         )
-        // The city line stays visible whenever there is room for it. On the Compact
-        // container it was measured at a 1042x528 body and the row was clipped
-        // at the bottom edge, so a cut-off city is worse than no city: Luxury
-        // shows it, Compact drops it.
+        // Compact has room for two lines at the usual 4×2 size. Reserve more
+        // height at larger system font sizes so the city yields before clipping.
         views.setViewVisibility(
             R.id.city_text,
-            if (state.showCity && state.isLuxury) View.VISIBLE else View.GONE,
+            if (state.showCity && (state.isLuxury || state.isWide || state.compactCityFits || !state.showDate)) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            },
         )
 
         // Sunrise and sunset - clock.md §38, the first of the V3 rows. Hidden
@@ -269,25 +286,25 @@ object WidgetRenderer {
         // daytime look on the same paint that unfreezes it.
         val secondaryAlpha = if (night) WidgetState.NIGHT_TEXT_ALPHA else 1f
         views.setFloat(R.id.date_group, "setAlpha", secondaryAlpha)
-        views.setFloat(R.id.weather_icon, "setAlpha", secondaryAlpha)
+        views.setFloat(R.id.weather_icon, "setAlpha", 1f)
         views.setFloat(R.id.high_text, "setAlpha", secondaryAlpha)
         views.setFloat(R.id.low_text, "setAlpha", secondaryAlpha)
         views.setFloat(R.id.desc_text, "setAlpha", secondaryAlpha)
-        views.setFloat(R.id.hourly_row, "setAlpha", secondaryAlpha)
+        if (state.isLuxury) views.setFloat(R.id.hourly_row, "setAlpha", 1f)
         views.setFloat(R.id.updated_text, "setAlpha", secondaryAlpha)
 
         renderWeather(context, views, state)
-        renderHourly(context, views, state)
+        if (state.isLuxury) renderForecast(context, views, state)
         renderDevice(context, views, state)
-        // The updated row collapsed to an empty string whenever there is no
-        // weather, yet it still reserved a full 33px line inside the strip and
-        // squeezed the high/low values down to a 2px sliver. It is only given
-        // back its height when it has something to say.
         val stamp = updatedLabel(context, state.weather)
         views.setTextViewText(R.id.updated_text, stamp)
-        views.setViewVisibility(R.id.updated_text, if (stamp.isBlank()) View.GONE else View.VISIBLE)
+        views.setContentDescription(
+            R.id.updated_text,
+            if (state.weather == null) stamp else context.getString(R.string.widget_refresh_with_status, stamp),
+        )
+        views.setViewVisibility(R.id.updated_text, View.VISIBLE)
 
-        attachClicks(context, views)
+        attachClicks(context, views, state.isLuxury)
     }
 
     /**
@@ -308,12 +325,16 @@ object WidgetRenderer {
     private fun renderWeather(context: Context, views: RemoteViews, state: WidgetState) {
         val s = state.settings
         val w = state.weather
+        views.setContentDescription(R.id.weather_icon, context.getString(R.string.cd_weather_icon))
         if (w == null) {
             // No data yet. Showing a large "Weather unavailable" made a healthy
             // widget look broken, so the fallback keeps the row's shape: the city
             // stays visible, the values are neutral placeholders and the reason
             // is a small secondary line.
-            views.setImageViewResource(R.id.weather_icon, R.drawable.ic_partly)
+            views.setImageViewResource(
+                R.id.weather_icon,
+                WeatherArtwork.PARTLY_CLOUDY_DAY.drawable(s.theme),
+            )
             views.setTextViewText(R.id.temp_text, context.getString(R.string.widget_placeholder_temp))
             views.setTextViewText(R.id.high_text, context.getString(R.string.widget_placeholder_high))
             views.setTextViewText(R.id.low_text, context.getString(R.string.widget_placeholder_low))
@@ -327,7 +348,10 @@ object WidgetRenderer {
         }
 
         val style = WeatherCodeMapper.style(w.weatherCode, w.isDay)
-        views.setImageViewResource(R.id.weather_icon, style.iconRes)
+        views.setImageViewResource(
+            R.id.weather_icon,
+            style.artwork.drawable(s.theme, animate = ValueAnimator.areAnimatorsEnabled()),
+        )
         views.setTextViewText(R.id.temp_text, temperature(context, s, w.temperatureC))
 
         val high = w.highC?.let { context.getString(R.string.high_value, temperature(context, s, it)) }
@@ -341,44 +365,72 @@ object WidgetRenderer {
     }
 
     /**
-     * The next-hours row (clock.md §38).
-     *
-     * Five slots are written out in the layout because RemoteViews cannot create
-     * views, so the renderer fills them by index and asks for the row only when
-     * all five have an hour - an empty column at the end of a forecast reads as
-     * a rendering fault, the same reason the divider follows the high/low pair.
-     *
-     * The row lives in the Luxury tree only - [WidgetState.showHourly] carries
-     * that, so every action here is gated and the compact layout has no ids to
-     * address.
+     * Daily and hourly forecasts share the tall layout's five RemoteViews slots.
      */
-    private fun renderHourly(context: Context, views: RemoteViews, state: WidgetState) {
-        val show = state.showHourly
-        views.setViewVisibility(R.id.hourly_row, if (show) View.VISIBLE else View.GONE)
-        if (!show) return
+    private fun renderForecast(context: Context, views: RemoteViews, state: WidgetState) {
+        val days = state.widgetDays()
+        val hours = if (state.showHourly) state.hourlyPoints else emptyList()
+        val count = days.size + hours.size
+        views.setViewVisibility(R.id.hourly_row, if (count > 0) View.VISIBLE else View.GONE)
+        if (count == 0) return
 
         val s = state.settings
         val skin = ThemeSkin.palette(s.theme)
         val locale = context.resources.configuration.locales[0]
+        val reading = state.weather ?: return
+        val today = reading.forecastDate(state.calendar.timeInMillis)
+        val weekday = DateTimeFormatter.ofPattern("EEE", locale)
+        val fullDate = DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)
         val slot = intArrayOf(R.id.hour_slot_0, R.id.hour_slot_1, R.id.hour_slot_2, R.id.hour_slot_3, R.id.hour_slot_4)
         val time = intArrayOf(R.id.hour_time_0, R.id.hour_time_1, R.id.hour_time_2, R.id.hour_time_3, R.id.hour_time_4)
         val icon = intArrayOf(R.id.hour_icon_0, R.id.hour_icon_1, R.id.hour_icon_2, R.id.hour_icon_3, R.id.hour_icon_4)
         val temp = intArrayOf(R.id.hour_temp_0, R.id.hour_temp_1, R.id.hour_temp_2, R.id.hour_temp_3, R.id.hour_temp_4)
 
         for (i in 0 until WidgetState.HOURLY_SLOTS) {
-            val point = state.hourlyPoints[i]
-            views.setTextViewText(
-                time[i],
-                DateTimeUtils.hourLabel(point.at, s.use24Hour, locale),
-            )
-            views.setImageViewResource(
-                icon[i],
-                WeatherCodeMapper.style(point.weatherCode, point.isDay).iconRes,
-            )
-            views.setTextViewText(temp[i], temperature(context, s, point.temperatureC))
+            views.setViewVisibility(slot[i], if (i < count) View.VISIBLE else View.GONE)
+            if (i >= count) continue
+
+            val day = days.getOrNull(i)
+            if (day != null) {
+                val date = reading.forecastDate(day.dateMillis)
+                val style = WeatherCodeMapper.style(day.weatherCode, isDay = true)
+                val high = temperature(context, s, day.maxC)
+                val low = temperature(context, s, day.minC)
+                views.setTextViewText(
+                    time[i],
+                    if (date == today) context.getString(R.string.widget_forecast_today)
+                    else weekday.format(date),
+                )
+                views.setImageViewResource(icon[i], style.artwork.drawable(s.theme))
+                views.setTextViewText(temp[i], context.getString(R.string.widget_forecast_range, high, low))
+                views.setTextViewTextSize(temp[i], TypedValue.COMPLEX_UNIT_SP, 9f)
+                views.setContentDescription(
+                    slot[i],
+                    context.getString(
+                        R.string.widget_forecast_day_description,
+                        fullDate.format(date),
+                        context.getString(style.descriptionRes),
+                        high,
+                        low,
+                    ),
+                )
+                val route = Uri.Builder().scheme(FORECAST_SCHEME).authority(FORECAST_HOST)
+                    .appendPath(date.toEpochDay().toString()).build()
+                views.setOnClickPendingIntent(slot[i], activityIntent(context, ACTION_OPEN_DETAILS, route))
+            } else {
+                val hour = hours[i]
+                views.setTextViewText(time[i], DateTimeUtils.hourLabel(hour.at, s.use24Hour, locale))
+                views.setImageViewResource(icon[i], WeatherCodeMapper.style(hour.weatherCode, hour.isDay).artwork.drawable(s.theme))
+                views.setTextViewText(temp[i], temperature(context, s, hour.temperatureC))
+                views.setTextViewTextSize(temp[i], TypedValue.COMPLEX_UNIT_SP, 11f)
+                views.setContentDescription(slot[i], null)
+                views.setOnClickPendingIntent(slot[i], activityIntent(context, ACTION_OPEN_DETAILS))
+            }
             views.setTextColor(time[i], skin.textMuted)
             views.setTextColor(temp[i], skin.textPrimary)
-            views.setViewVisibility(slot[i], View.VISIBLE)
+            val labelAlpha = if (state.isNight) WidgetState.NIGHT_TEXT_ALPHA else 1f
+            views.setFloat(time[i], "setAlpha", labelAlpha)
+            views.setFloat(temp[i], "setAlpha", labelAlpha)
         }
     }
 
@@ -405,6 +457,7 @@ object WidgetRenderer {
         val locale = context.resources.configuration.locales[0]
 
         if (showBattery) {
+            views.setContentDescription(R.id.battery_icon, context.getString(R.string.cd_battery))
             views.setTextViewText(
                 R.id.battery_text,
                 context.getString(R.string.widget_battery_percent, device.batteryLevel),
@@ -416,6 +469,7 @@ object WidgetRenderer {
         }
         val nextAlarmAt = device.nextAlarmAt
         if (showAlarm && nextAlarmAt != null) {
+            views.setContentDescription(R.id.alarm_icon, context.getString(R.string.cd_alarm))
             views.setTextViewText(
                 R.id.alarm_text,
                 DateTimeUtils.timeLine(nextAlarmAt, s.use24Hour, locale),
@@ -443,19 +497,23 @@ object WidgetRenderer {
         )
     }
 
-    private fun attachClicks(context: Context, views: RemoteViews) {
+    private fun attachClicks(context: Context, views: RemoteViews, hasHourlyRow: Boolean) {
         // Clock and date now open the app's own alarm and calendar screens
         // (widget-styled), not the system clock/calendar. Each is an activity
         // PendingIntent; MainActivity routes on the action.
         val alarm = activityIntent(context, ACTION_OPEN_ALARM)
         views.setOnClickPendingIntent(R.id.card_hours, alarm)
         views.setOnClickPendingIntent(R.id.card_minutes, alarm)
+        views.setOnClickPendingIntent(R.id.alarm_group, alarm)
 
         views.setOnClickPendingIntent(R.id.date_group, activityIntent(context, ACTION_OPEN_CALENDAR))
-        // The weather block opens the details screen (reference §3).
+        // The date column handles its own tap. The rest of the strip, including
+        // the high/low values and caption, opens the weather details.
         val details = activityIntent(context, ACTION_OPEN_DETAILS)
+        views.setOnClickPendingIntent(R.id.weather_strip, details)
         views.setOnClickPendingIntent(R.id.weather_icon, details)
         views.setOnClickPendingIntent(R.id.temp_text, details)
+        if (hasHourlyRow) views.setOnClickPendingIntent(R.id.hourly_row, details)
         views.setOnClickPendingIntent(
             R.id.updated_text,
             broadcast(context, ACTION_REFRESH, TimeTickReceiver::class.java),
@@ -485,8 +543,8 @@ object WidgetRenderer {
         )
     }
 
-    private fun activityIntent(context: Context, action: String): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).setAction(action)
+    private fun activityIntent(context: Context, action: String, route: Uri? = null): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).setAction(action).setData(route)
         return PendingIntent.getActivity(
             context,
             action.hashCode(),
@@ -495,15 +553,9 @@ object WidgetRenderer {
         )
     }
 
-    /**
-     * "Updated 14:32", an offline note, or "" which collapses the row.
-     *
-     * The home screen widget deliberately returns "" while there is no weather:
-     * a technical "no data" line competed with the clock for attention and made
-     * a perfectly healthy widget look broken.
-     */
+    /** The footer doubles as the manual refresh control, even before the first reading. */
     private fun updatedLabel(context: Context, weather: Weather?): String {
-        if (weather == null) return ""
+        if (weather == null) return context.getString(R.string.widget_refresh)
         if (weather.isStale) return context.getString(R.string.widget_stale)
         val time = DateFormat.getTimeFormat(context).format(weather.fetchedAt)
         return context.getString(R.string.widget_updated_at, time)

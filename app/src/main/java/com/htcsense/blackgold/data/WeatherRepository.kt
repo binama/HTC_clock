@@ -76,6 +76,8 @@ class WeatherRepository(context: Context) {
                     Log.w(TAG, "forecast returned no current temperature")
                     return@withLock cached()
                 }
+                val offset = response.utc_offset_seconds?.takeIf { it in -64800..64800 }
+                val zone = offset?.let(java.time.ZoneOffset::ofTotalSeconds) ?: java.time.ZoneId.systemDefault()
                 val reading = Weather(
                     temperatureC = temp,
                     weatherCode = current.weather_code ?: 0,
@@ -93,7 +95,8 @@ class WeatherRepository(context: Context) {
                     pressureHpa = current.pressure_msl,
                     uvIndex = currentHourValue(response.hourly) { it.uv_index },
                     visibilityM = currentHourValue(response.hourly) { it.visibility },
-                    daily = dailyPoints(response.daily, response.hourly),
+                    daily = dailyPoints(response.daily, response.hourly, zone),
+                    forecastOffsetSeconds = offset,
                 )
                 persist(reading)
                 reading
@@ -182,6 +185,7 @@ class WeatherRepository(context: Context) {
             }
             put("n", weather.cityName)
             put("at", weather.fetchedAt)
+            weather.forecastOffsetSeconds?.let { put("tz", it) }
             if (weather.daily.isNotEmpty()) {
                 put("dy", JSONArray().apply {
                     weather.daily.forEach { d ->
@@ -267,17 +271,17 @@ class WeatherRepository(context: Context) {
      * grouped by local calendar day so tapping a day in the outlook can show
      * that day's hour-by-hour forecast without a second network call.
      */
-    private fun dailyPoints(dto: DailyDto?, hourly: HourlyDto?): List<DailyPoint> {
+    private fun dailyPoints(dto: DailyDto?, hourly: HourlyDto?, zone: java.time.ZoneId): List<DailyPoint> {
         if (dto == null) return emptyList()
         val times = dto.time.orEmpty()
         if (times.isEmpty()) return emptyList()
-        val byDay = hourlyByDay(hourly)
+        val byDay = hourlyByDay(hourly, zone)
         val out = ArrayList<DailyPoint>(DAILY_KEEP)
         for (i in times.indices) {
             val millis = times[i]?.times(1000L) ?: continue
             val max = dto.temperature_2m_max?.getOrNull(i) ?: continue
             val min = dto.temperature_2m_min?.getOrNull(i) ?: continue
-            val dayKey = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
+            val dayKey = java.time.Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().toEpochDay()
             out += DailyPoint(
                 dateMillis = millis,
                 weatherCode = dto.weather_code?.getOrNull(i) ?: 0,
@@ -291,11 +295,10 @@ class WeatherRepository(context: Context) {
     }
 
     /** The hourly arrays grouped by local calendar day (epoch-day → points, oldest first). */
-    private fun hourlyByDay(dto: HourlyDto?): Map<Long, List<HourPoint>> {
+    private fun hourlyByDay(dto: HourlyDto?, zone: java.time.ZoneId): Map<Long, List<HourPoint>> {
         val h = dto ?: return emptyMap()
         val times = h.time.orEmpty()
         if (times.isEmpty()) return emptyMap()
-        val zone = java.time.ZoneId.systemDefault()
         val out = HashMap<Long, MutableList<HourPoint>>()
         for (i in times.indices) {
             val seconds = times[i] ?: continue
@@ -354,6 +357,7 @@ class WeatherRepository(context: Context) {
             uvIndex = if (json.has("uv")) json.optDouble("uv") else null,
             visibilityM = if (json.has("vi")) json.optDouble("vi") else null,
             daily = parseDaily(json.optJSONArray("dy")),
+            forecastOffsetSeconds = json.optInt("tz", Int.MIN_VALUE).takeIf { it in -64800..64800 },
         )
     }
 

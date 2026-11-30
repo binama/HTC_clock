@@ -21,6 +21,7 @@
     <string name="widget_no_weather">No data</string>
     <string name="widget_weather_pending">Weather pending</string>
     <string name="widget_refresh">Refresh weather</string>
+    <string name="widget_refresh_with_status">Refresh weather. %1$s</string>
     <string name="widget_updated_never">Never updated</string>
     <string name="widget_updated_at">Updated %1$s</string>
     <string name="widget_stale">Offline · last known</string>
@@ -79,6 +80,7 @@
     <string name="alarm_in">in %1$d h %2$d min</string>
     <string name="alarm_soon">in under a minute</string>
     <string name="alarm_snoozed_until">Snoozed until %1$s</string>
+    <string name="alarm_cancel_snooze">Cancel snooze</string>
     <string name="alarm_snooze_duration">Snooze duration</string>
     <string name="alarm_notification_permission">Allow notifications so alarms can ring over the lock screen.</string>
     <string name="alarm_allow">Allow</string>
@@ -156,12 +158,18 @@
     <string name="pref_show_weather_desc">Show weather description</string>
     <string name="pref_show_sun">Show sunrise / sunset</string>
     <string name="pref_show_sun_summary">Needs the tall widget size and a weather reading.</string>
-    <string name="pref_show_hourly">Show next hours</string>
-    <string name="pref_show_hourly_summary">Five hours under the weather. The cards shrink to make room, and the weather caption and the battery line give way to it.</string>
+    <string name="pref_widget_forecast">Widget forecast</string>
+    <string name="pref_widget_forecast_summary">Shown below the current weather when there is room in the tall widget.</string>
+    <string name="pref_forecast_daily">By day</string>
+    <string name="pref_forecast_hourly">By hour</string>
+    <string name="pref_forecast_off">Hidden</string>
+    <string name="widget_forecast_today">Today</string>
+    <string name="widget_forecast_range">%1$s / %2$s</string>
+    <string name="widget_forecast_day_description">%1$s, %2$s. High %3$s, low %4$s.</string>
     <string name="pref_show_battery">Show battery</string>
-    <string name="pref_show_battery_summary">Charge on the widget, with a bolt when the phone is plugged in. Drops out while the next hours are shown.</string>
+    <string name="pref_show_battery_summary">Charge on the tall widget, with a bolt when the phone is plugged in.</string>
     <string name="pref_show_alarm">Show next alarm</string>
-    <string name="pref_show_alarm_summary">The next alarm the system knows about. Nothing shows when none is set, or while the next hours are shown.</string>
+    <string name="pref_show_alarm_summary">The next scheduled alarm reported by Android, on the tall widget.</string>
     <string name="pref_auto_location">Use current location</string>
     <string name="pref_auto_location_desc">Falls back to the city below when permission is missing.</string>
     <string name="pref_city_search">Search a city</string>
@@ -238,6 +246,10 @@
 
 <!-- About -->
     <string name="settings_section_about">About</string>
+    <string name="settings_menu_general">General</string>
+    <string name="settings_menu_widget">Widget and appearance</string>
+    <string name="settings_menu_advanced">Advanced</string>
+    <string name="settings_open_alarms">Open alarm list</string>
     <string name="about_app_name">HTC Clock</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_build">Build %1$d</string>

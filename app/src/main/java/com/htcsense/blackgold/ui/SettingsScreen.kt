@@ -1,8 +1,11 @@
 package com.htcsense.blackgold.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -15,23 +18,32 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +57,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -65,24 +80,11 @@ import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.SettingsRepository
 import com.htcsense.blackgold.data.WeatherRepository
 import com.htcsense.blackgold.data.WidgetTheme
+import com.htcsense.blackgold.data.WidgetForecast
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import java.util.Locale
 
-/**
- * Settings, on the Design System Pass layout.
- *
- * The approved mockup moved three things: the three primary themes became
- * swatches that paint with their own metal, the legacy themes left the main
- * choice for a labelled extra row, and everything else became rows on one panel
- * - value at the right, a chevron where the row opens something, a segmented
- * control or a switch where it does not.
- *
- * What the settings *do* is unchanged: every row calls the same repository
- * method and the same repaint the old screen did. The screen carries no bottom
- * navigation, because it is reached through the gear - a root bar under it
- * would light a tab and claim the user is somewhere else.
- */
 @Composable
 fun SettingsScreen(
     settings: Settings,
@@ -90,7 +92,11 @@ fun SettingsScreen(
     weatherRepository: WeatherRepository,
     onAutoLocationChanged: (Boolean) -> Unit,
     onSettingsApplied: () -> Unit,
+    onCityChanged: () -> Unit,
     onLanguageChanged: (String) -> Unit,
+    exactAlarmAllowed: Boolean,
+    onRequestExactAlarm: () -> Unit,
+    onOpenAlarms: () -> Unit,
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -99,30 +105,62 @@ fun SettingsScreen(
     val night = settings.dayNight == DayNightMode.NIGHT
     val m = remember(settings.theme, night) { materialFor(settings.theme, night) }
 
-    var pick by remember { mutableStateOf<Pick?>(null) }
+    var section by rememberSaveable { mutableStateOf<SettingsSection?>(null) }
+    var pick by rememberSaveable { mutableStateOf<Pick?>(null) }
     var cityOpen by remember { mutableStateOf(false) }
 
-    fun repaint() = scope.launch { onSettingsApplied() }
+    fun repaint() = onSettingsApplied()
     fun setTheme(theme: WidgetTheme) = scope.launch { repository.setTheme(theme); repaint() }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .dsScreen(m)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp),
-    ) {
-        DsTopBar(m = m, title = stringResource(R.string.settings_title), onBack = onBack)
+    val languageOptions = listOf(
+        stringResource(R.string.pref_language_system) to "",
+        "English" to "en",
+        "Русский" to "ru",
+    )
+    val changeFlag: (ShowFlag, Boolean) -> Unit = { flag, value ->
+        scope.launch {
+            flag.set(repository, value)
+            repaint()
+        }
+    }
 
-        Spacer(Modifier.height(10.dp))
+    val lockSection: @Composable () -> Unit = {
+        SectionHead(m = m, label = stringResource(R.string.settings_section_lock_screen))
+        Spacer(Modifier.height(8.dp))
+        LockNotice(material = m)
+    }
 
-        // ------------------------------- theme -------------------------------
-        SectionHead(
-            m = m,
-            label = stringResource(R.string.settings_section_theme),
-            note = stringResource(R.string.settings_theme_primary_count),
+    val weatherRows: @Composable () -> Unit = {
+        ValueRow(
+            material = m,
+            label = stringResource(R.string.pref_units),
+            value = if (settings.useFahrenheit) "°F" else "°C",
+        ) { pick = Pick.Units }
+        ValueRow(
+            material = m,
+            label = stringResource(R.string.settings_row_city),
+            value = settings.city?.shortName ?: stringResource(R.string.main_city_not_set),
+        ) { cityOpen = true }
+        ValueRow(
+            material = m,
+            label = stringResource(R.string.pref_provider),
+            value = stringResource(R.string.pref_provider_open_meteo),
+            clickable = false,
         )
+        ValueRow(
+            material = m,
+            label = stringResource(R.string.pref_update_interval),
+            value = stringResource(
+                R.string.unit_minutes,
+                (WeatherRepository.DEFAULT_INTERVAL_MS / 60_000L).toInt(),
+            ),
+            clickable = false,
+            last = true,
+        )
+    }
+
+    val appearance: @Composable () -> Unit = {
+        SectionHead(m = m, label = stringResource(R.string.settings_section_theme))
         Spacer(Modifier.height(8.dp))
         ThemeSwatches(
             ui = m,
@@ -132,12 +170,7 @@ fun SettingsScreen(
         )
 
         Spacer(Modifier.height(14.dp))
-        SectionHead(
-            m = m,
-            label = stringResource(R.string.settings_theme_extra),
-            note = stringResource(R.string.settings_theme_legacy),
-            muted = true,
-        )
+        SectionHead(m = m, label = stringResource(R.string.settings_theme_extra))
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LEGACY.forEach { theme ->
@@ -145,65 +178,13 @@ fun SettingsScreen(
                     material = m,
                     text = stringResource(theme.labelRes),
                     selected = theme == settings.theme,
-                    onClick = { scope.launch { repository.setTheme(theme); repaint() } },
+                    onClick = { setTheme(theme) },
                 )
             }
         }
 
         Spacer(Modifier.height(18.dp))
 
-        // ------------------------------- rows -------------------------------
-        Panel(m) {
-            SegmentedRow(
-                material = m,
-                label = stringResource(R.string.pref_day_night),
-                options = DayNightMode.entries.map { stringResource(it.labelRes) to it },
-                selected = settings.dayNight,
-                onSelect = { scope.launch { repository.setDayNight(it); repaint() } },
-            )
-            ValueRow(
-                material = m,
-                label = stringResource(R.string.pref_language),
-                value = languageLabel(settings.languageTag),
-            ) { pick = Pick.Language }
-            ValueRow(
-                material = m,
-                label = stringResource(R.string.pref_time_format),
-                value = stringResource(
-                    if (settings.use24Hour) R.string.pref_time_24 else R.string.pref_time_12,
-                ),
-            ) { pick = Pick.TimeFormat }
-            ValueRow(
-                material = m,
-                label = stringResource(R.string.pref_units),
-                value = if (settings.useFahrenheit) "°F" else "°C",
-            ) { pick = Pick.Units }
-            ValueRow(
-                material = m,
-                label = stringResource(R.string.settings_row_city),
-                value = settings.city?.shortName ?: stringResource(R.string.main_city_not_set),
-            ) { cityOpen = true }
-            ValueRow(
-                material = m,
-                label = stringResource(R.string.pref_provider),
-                value = stringResource(R.string.pref_provider_open_meteo),
-                clickable = false,
-            )
-            ValueRow(
-                material = m,
-                label = stringResource(R.string.pref_update_interval),
-                value = stringResource(
-                    R.string.unit_minutes,
-                    (WeatherRepository.DEFAULT_INTERVAL_MS / 60_000L).toInt(),
-                ),
-                clickable = false,
-                last = true,
-            )
-        }
-
-        Spacer(Modifier.height(14.dp))
-
-        // ----------------------------- clock look -----------------------------
         SectionHead(m = m, label = stringResource(R.string.settings_section_clock_look))
         Spacer(Modifier.height(8.dp))
         Panel(m) {
@@ -241,41 +222,170 @@ fun SettingsScreen(
                 last = true,
             )
         }
+    }
 
-        Spacer(Modifier.height(14.dp))
+    val forecastRow: @Composable (Boolean) -> Unit = { last ->
+        ValueRow(
+            material = m,
+            label = stringResource(R.string.pref_widget_forecast),
+            value = stringResource(settings.widgetForecast.labelRes),
+            last = last,
+        ) { pick = Pick.Forecast }
+    }
 
-        // ---------------------------- what to show ----------------------------
-        SectionHead(m = m, label = stringResource(R.string.settings_section_what_to_show))
-        Spacer(Modifier.height(8.dp))
-        Panel(m) {
-            SHOW_FLAGS.forEachIndexed { index, key ->
-                SwitchRow(
-                    material = m,
-                    label = stringResource(key.labelRes),
-                    checked = key.get(settings),
-                    last = index == SHOW_FLAGS.lastIndex,
-                    onChange = { value ->
-                        scope.launch { key.set(repository, value); repaint() }
-                    },
-                )
+    val dayNightRow: @Composable (Boolean) -> Unit = { last ->
+        SegmentedRow(
+            material = m,
+            label = stringResource(R.string.pref_day_night),
+            options = DayNightMode.entries.map { stringResource(it.labelRes) to it },
+            selected = settings.dayNight,
+            last = last,
+            onSelect = { scope.launch { repository.setDayNight(it); repaint() } },
+        )
+    }
+
+    val timeRow: @Composable (Boolean) -> Unit = { last ->
+        ValueRow(
+            material = m,
+            label = stringResource(R.string.pref_time_format),
+            value = stringResource(
+                if (settings.use24Hour) R.string.pref_time_24 else R.string.pref_time_12,
+            ),
+            last = last,
+        ) { pick = Pick.TimeFormat }
+    }
+
+    val goBack: () -> Unit = {
+        if (section == null) onBack() else section = null
+    }
+    BackHandler(enabled = section != null, onBack = goBack)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .dsScreen(m)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 18.dp),
+    ) {
+        SettingsTopBar(
+            material = m,
+            title = stringResource(section?.label ?: R.string.settings_title),
+            onBack = goBack,
+        )
+
+        key(section) {
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            ) {
+                Spacer(Modifier.height(12.dp))
+                when (section) {
+                    null -> SettingsMenu(material = m, onSelect = { section = it })
+
+                    SettingsSection.General -> {
+                        Panel(m) { timeRow(true) }
+                        Spacer(Modifier.height(16.dp))
+                        lockSection()
+                    }
+
+                    SettingsSection.Widget -> {
+                        Panel(m) { dayNightRow(true) }
+                        Spacer(Modifier.height(16.dp))
+                        appearance()
+                        Spacer(Modifier.height(16.dp))
+                        SectionHead(m = m, label = stringResource(R.string.settings_section_what_to_show))
+                        Spacer(Modifier.height(8.dp))
+                        Panel(m) { FlagRows(m, settings, CLOCK_FLAGS + BATTERY_FLAG, onChange = changeFlag) }
+                    }
+
+                    SettingsSection.Weather -> {
+                        Panel(m) { weatherRows() }
+                        Spacer(Modifier.height(16.dp))
+                        SectionHead(m = m, label = stringResource(R.string.settings_section_what_to_show))
+                        Spacer(Modifier.height(8.dp))
+                        Panel(m) {
+                            FlagRows(m, settings, WEATHER_FLAGS, withTrailingRow = true, onChange = changeFlag)
+                            forecastRow(true)
+                        }
+                    }
+
+                    SettingsSection.Advanced -> {
+                        Panel(m) {
+                            dayNightRow(false)
+                            ValueRow(
+                                material = m,
+                                label = stringResource(R.string.pref_language),
+                                value = languageOptions.firstOrNull { it.second == settings.languageTag }?.first
+                                    ?: settings.languageTag,
+                            ) { pick = Pick.Language }
+                            timeRow(false)
+                            weatherRows()
+                        }
+
+                        Spacer(Modifier.height(14.dp))
+                        appearance()
+
+                        Spacer(Modifier.height(14.dp))
+                        SectionHead(m = m, label = stringResource(R.string.settings_section_what_to_show))
+                        Spacer(Modifier.height(8.dp))
+                        Panel(m) {
+                            FlagRows(
+                                m, settings, CLOCK_FLAGS + WEATHER_FLAGS,
+                                withTrailingRow = true,
+                                onChange = changeFlag,
+                            )
+                            forecastRow(false)
+                            FlagRows(m, settings, listOf(BATTERY_FLAG) + ALARM_FLAGS, onChange = changeFlag)
+                        }
+
+                        Spacer(Modifier.height(14.dp))
+                        lockSection()
+                        Spacer(Modifier.height(14.dp))
+                        SectionHead(m = m, label = stringResource(R.string.settings_section_about))
+                        Spacer(Modifier.height(8.dp))
+                        AboutSection(material = m)
+                    }
+
+                    SettingsSection.Alarms -> Panel(m) {
+                        FlagRows(m, settings, ALARM_FLAGS, withTrailingRow = true, onChange = changeFlag)
+                        NavigationRow(
+                            material = m,
+                            label = stringResource(R.string.settings_open_alarms),
+                            last = exactAlarmAllowed,
+                            onClick = onOpenAlarms,
+                        )
+                        if (!exactAlarmAllowed) {
+                            NavigationRow(
+                                material = m,
+                                label = stringResource(R.string.action_grant_exact_alarm),
+                                last = true,
+                                onClick = onRequestExactAlarm,
+                            )
+                        }
+                    }
+
+                    SettingsSection.Language -> {
+                        Panel(m) {
+                            ChoiceRows(
+                                material = m,
+                                options = languageOptions,
+                                selected = settings.languageTag,
+                                onSelect = onLanguageChanged,
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.pref_language_summary),
+                            style = Ds.secondary,
+                            color = m.textSecondary,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        )
+                    }
+
+                    SettingsSection.About -> AboutSection(material = m)
+                }
+                Spacer(Modifier.height(24.dp))
             }
         }
-
-        Spacer(Modifier.height(14.dp))
-
-        // ----------------------------- lock screen -----------------------------
-        SectionHead(m = m, label = stringResource(R.string.settings_section_lock_screen))
-        Spacer(Modifier.height(8.dp))
-        LockNotice(material = m)
-
-        Spacer(Modifier.height(14.dp))
-
-        // ------------------------------- about -------------------------------
-        SectionHead(m = m, label = stringResource(R.string.settings_section_about))
-        Spacer(Modifier.height(8.dp))
-        AboutSection(material = m)
-
-        Spacer(Modifier.height(28.dp))
     }
 
     when (pick) {
@@ -283,14 +393,13 @@ fun SettingsScreen(
             material = m,
             title = stringResource(R.string.pref_language),
             summary = stringResource(R.string.pref_language_summary),
-            options = listOf(
-                stringResource(R.string.pref_language_system) to "",
-                "English" to "en",
-                "Русский" to "ru",
-            ),
+            options = languageOptions,
             selected = settings.languageTag,
             onDismiss = { pick = null },
-            onSelect = { pick = null; onLanguageChanged(it) },
+            onSelect = {
+                pick = null
+                onLanguageChanged(it)
+            },
         )
 
         Pick.TimeFormat -> PickerDialog(
@@ -319,6 +428,22 @@ fun SettingsScreen(
             onSelect = { pick = null; scope.launch { repository.setFahrenheit(it); repaint() } },
         )
 
+        Pick.Forecast -> PickerDialog(
+            material = m,
+            title = stringResource(R.string.pref_widget_forecast),
+            summary = stringResource(R.string.pref_widget_forecast_summary),
+            options = WidgetForecast.entries.map { stringResource(it.labelRes) to it },
+            selected = settings.widgetForecast,
+            onDismiss = { pick = null },
+            onSelect = {
+                pick = null
+                scope.launch {
+                    repository.setWidgetForecast(it)
+                    repaint()
+                }
+            },
+        )
+
         null -> Unit
     }
 
@@ -329,59 +454,148 @@ fun SettingsScreen(
             repository = repository,
             weatherRepository = weatherRepository,
             onAutoLocationChanged = onAutoLocationChanged,
-            onApplied = { repaint() },
+            onApplied = onCityChanged,
             onDismiss = { cityOpen = false },
         )
     }
 }
 
-private enum class Pick { Language, TimeFormat, Units }
+private enum class Pick { Language, TimeFormat, Units, Forecast }
 
-/** The two themes the review moved out of the primary choice, not deleted. */
+private enum class SettingsSection(
+    @androidx.annotation.StringRes val label: Int,
+    @androidx.annotation.DrawableRes val icon: Int,
+) {
+    General(R.string.settings_menu_general, R.drawable.ic_gear),
+    Widget(R.string.settings_menu_widget, R.drawable.ic_settings_widget),
+    Weather(R.string.details_title, R.drawable.ic_nav_weather),
+    Alarms(R.string.alarm_title, R.drawable.ic_nav_alarm),
+    Language(R.string.pref_language, R.drawable.ic_settings_language),
+    Advanced(R.string.settings_menu_advanced, R.drawable.ic_settings_advanced),
+    About(R.string.settings_section_about, R.drawable.ic_settings_about),
+}
+
 private val LEGACY = listOf(WidgetTheme.CLASSIC, WidgetTheme.AMOLED)
 
-/**
- * The eight visibility flags as data.
- *
- * Eight near-identical call sites in the body of the screen is how the old
- * version read; one table of (label, getter, setter) keeps the rows honest about
- * which setting each switch owns.
- */
 private class ShowFlag(
     val labelRes: Int,
     val get: (Settings) -> Boolean,
     val set: suspend (SettingsRepository, Boolean) -> Unit,
 )
 
-private val SHOW_FLAGS = listOf(
+private val CLOCK_FLAGS = listOf(
     ShowFlag(R.string.pref_show_date, { it.showDate }, { r, v -> r.setShowDate(v) }),
     ShowFlag(R.string.pref_show_city, { it.showCity }, { r, v -> r.setShowCity(v) }),
+)
+
+private val BATTERY_FLAG =
+    ShowFlag(R.string.pref_show_battery, { it.showBattery }, { r, v -> r.setShowBattery(v) })
+
+private val WEATHER_FLAGS = listOf(
     ShowFlag(R.string.pref_show_high_low, { it.showHighLow }, { r, v -> r.setShowHighLow(v) }),
     ShowFlag(R.string.pref_show_weather_desc, { it.showWeatherDesc }, { r, v -> r.setShowWeatherDesc(v) }),
     ShowFlag(R.string.pref_show_sun, { it.showSunTimes }, { r, v -> r.setShowSunTimes(v) }),
-    ShowFlag(R.string.pref_show_hourly, { it.showHourlyForecast }, { r, v -> r.setShowHourlyForecast(v) }),
-    ShowFlag(R.string.pref_show_battery, { it.showBattery }, { r, v -> r.setShowBattery(v) }),
+)
+
+private val ALARM_FLAGS = listOf(
     ShowFlag(R.string.pref_show_alarm, { it.showNextAlarm }, { r, v -> r.setShowNextAlarm(v) }),
 )
+
+@Composable
+private fun FlagRows(
+    material: Material,
+    settings: Settings,
+    flags: List<ShowFlag>,
+    withTrailingRow: Boolean = false,
+    onChange: (ShowFlag, Boolean) -> Unit,
+) {
+    flags.forEachIndexed { index, flag ->
+        SwitchRow(
+            material = material,
+            label = stringResource(flag.labelRes),
+            checked = flag.get(settings),
+            last = !withTrailingRow && index == flags.lastIndex,
+            onChange = { onChange(flag, it) },
+        )
+    }
+}
+
+@Composable
+private fun SettingsTopBar(material: Material, title: String, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.action_back),
+                tint = material.textPrimary,
+            )
+        }
+        Text(
+            text = title,
+            style = Ds.title.copy(fontSize = 20.sp),
+            color = material.textPrimary,
+            modifier = Modifier.weight(1f).semantics { heading() },
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.width(48.dp))
+    }
+}
+
+@Composable
+private fun SettingsMenu(material: Material, onSelect: (SettingsSection) -> Unit) {
+    val shape = RoundedCornerShape(10.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsSection.entries.forEach { section ->
+            NavigationRow(
+                material = material,
+                label = stringResource(section.label),
+                leadingIcon = section.icon,
+                modifier = Modifier.clip(shape).dsPrimary(material, shape),
+                last = true,
+                onClick = { onSelect(section) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun NavigationRow(
+    material: Material,
+    label: String,
+    last: Boolean,
+    modifier: Modifier = Modifier,
+    leadingIcon: Int? = null,
+    onClick: () -> Unit,
+) {
+    RowShell(
+        material = material,
+        label = label,
+        last = last,
+        modifier = modifier.heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick),
+        leadingIcon = leadingIcon,
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = material.textSecondary,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
 
 @Composable
 private fun Panel(m: Material, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().dsPrimary(m).padding(vertical = 2.dp), content = content)
 }
 
-/** `THEME` at the left, `3 PRIMARY` in accent at the right. */
 @Composable
-private fun SectionHead(m: Material, label: String, note: String? = null, muted: Boolean = false) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = label, style = Ds.caption, color = m.textCaption)
-        if (note != null) {
-            Text(text = note, style = Ds.caption, color = if (muted) m.textMuted else m.accent)
-        }
-    }
+private fun SectionHead(m: Material, label: String) {
+    Text(text = label, style = Ds.caption, color = m.textCaption)
 }
 
 /**
@@ -490,6 +704,7 @@ private fun RowShell(
     label: String,
     last: Boolean,
     modifier: Modifier = Modifier,
+    leadingIcon: Int? = null,
     content: @Composable () -> Unit,
 ) {
     Row(
@@ -510,6 +725,14 @@ private fun RowShell(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        if (leadingIcon != null) {
+            Icon(
+                painter = painterResource(leadingIcon),
+                contentDescription = null,
+                tint = material.textSecondary,
+                modifier = Modifier.size(22.dp),
+            )
+        }
         Text(
             text = label,
             style = Ds.value.copy(fontWeight = FontWeight.Medium),
@@ -543,7 +766,7 @@ private fun ValueRow(
             color = if (clickable) material.textSecondary else material.textMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(170.dp),
+            modifier = Modifier.widthIn(max = 148.dp),
             textAlign = TextAlign.End,
         )
         if (clickable) Text("›", color = material.textCaption, fontSize = 15.sp)
@@ -586,9 +809,10 @@ private fun <T> SegmentedRow(
     label: String,
     options: List<Pair<String, T>>,
     selected: T,
+    last: Boolean = false,
     onSelect: (T) -> Unit,
 ) {
-    RowShell(material = material, label = label, last = false) {
+    RowShell(material = material, label = label, last = last) {
         Row(
             modifier = Modifier
                 .width(170.dp)
@@ -744,34 +968,46 @@ private fun <T> PickerDialog(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
                 )
             }
-            options.forEach { (label, value) ->
-                val isOn = value == selected
-                Row(
+            ChoiceRows(material, options, selected, onSelect)
+        }
+    }
+}
+
+@Composable
+private fun <T> ChoiceRows(
+    material: Material,
+    options: List<Pair<String, T>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) {
+    Column(Modifier.selectableGroup()) {
+        options.forEach { (label, value) ->
+            val isOn = value == selected
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(selected = isOn, role = Role.RadioButton) { onSelect(value) }
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelect(value) }
-                        .padding(horizontal = 16.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(16.dp)
-                            .clip(CircleShape)
-                            .border(1.5.dp, if (isOn) material.accent else material.divider, CircleShape)
-                            .then(
-                                if (isOn) Modifier.padding(3.5.dp).background(material.accent, CircleShape)
-                                else Modifier,
-                            ),
-                    )
-                    Text(
-                        text = label,
-                        style = Ds.value,
-                        color = if (isOn) material.textPrimary else material.textSecondary,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                    )
-                }
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .border(1.5.dp, if (isOn) material.accent else material.divider, CircleShape)
+                        .then(
+                            if (isOn) Modifier.padding(3.5.dp).background(material.accent, CircleShape)
+                            else Modifier,
+                        ),
+                )
+                Text(
+                    text = label,
+                    style = Ds.value,
+                    color = if (isOn) material.textPrimary else material.textSecondary,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                )
             }
         }
     }
@@ -1019,11 +1255,4 @@ private fun AboutSection(material: Material) {
             color = material.textCaption,
         )
     }
-}
-
-private fun languageLabel(tag: String): String = when (tag) {
-    "" -> "System"
-    "en" -> "English"
-    "ru" -> "Русский"
-    else -> tag
 }

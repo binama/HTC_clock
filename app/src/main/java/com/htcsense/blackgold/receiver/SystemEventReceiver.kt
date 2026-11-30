@@ -52,9 +52,9 @@ class SystemEventReceiver : BroadcastReceiver() {
         // The same is true for the user's own alarms — a reboot or a clock change
         // cancels the pending wake-ups, so re-arm them from the stored list.
         runCatching {
-            com.htcsense.blackgold.alarms.AlarmScheduler.rescheduleAll(
-                appContext,
-                HTCApp.graph(appContext).alarmRepository.current(),
+            HTCApp.graph(appContext).alarmRepository.restoreSchedule(
+                dropOverdueSnoozes = intent.action == Intent.ACTION_BOOT_COMPLETED ||
+                    intent.action == Intent.ACTION_MY_PACKAGE_REPLACED,
             )
         }.onFailure { Log.w(TAG, "alarm reschedule failed", it) }
 

@@ -36,6 +36,12 @@ enum class WidgetTheme(val key: String, @androidx.annotation.StringRes val label
     }
 }
 
+enum class WidgetForecast(val key: String, @androidx.annotation.StringRes val labelRes: Int) {
+    DAILY("daily", com.htcsense.blackgold.R.string.pref_forecast_daily),
+    HOURLY("hourly", com.htcsense.blackgold.R.string.pref_forecast_hourly),
+    OFF("off", com.htcsense.blackgold.R.string.pref_forecast_off),
+}
+
 /** Everything the renderer needs, resolved in one read. */
 data class Settings(
     val use24Hour: Boolean = true,
@@ -63,11 +69,7 @@ data class Settings(
      * against has to stay what a fresh install draws.
      */
     val showSunTimes: Boolean = false,
-    /**
-     * Next-hours forecast row (clock.md §38, V3). Also off by default, for the
-     * same reason as the sun row - and because it costs the cards height.
-     */
-    val showHourlyForecast: Boolean = false,
+    val widgetForecast: WidgetForecast = WidgetForecast.DAILY,
     /**
      * Battery charge (clock.md §38, V3). Off by default like every other V3
      * row, and separate from the alarm half: the charge is always known, the
@@ -86,6 +88,8 @@ data class Settings(
     /** Empty string means "follow the system locale". */
     val languageTag: String = "",
 ) {
+    val showHourlyForecast: Boolean get() = widgetForecast == WidgetForecast.HOURLY
+
     /** BCP-47 tags offered in Settings, in menu order. */
     val languageLocale: Locale?
         get() = if (languageTag.isBlank()) null else Locale.forLanguageTag(languageTag)
@@ -164,6 +168,7 @@ class SettingsRepository(private val context: Context) {
         val SHOW_DESC = booleanPreferencesKey("show_desc")
         val SHOW_SUN = booleanPreferencesKey("show_sun")
         val SHOW_HOURLY = booleanPreferencesKey("show_hourly")
+        val WIDGET_FORECAST = stringPreferencesKey("widget_forecast")
         val SHOW_BATTERY = booleanPreferencesKey("show_battery")
         val SHOW_ALARM = booleanPreferencesKey("show_alarm")
         val FLIP_ANIM = booleanPreferencesKey("flip_anim")
@@ -193,7 +198,8 @@ class SettingsRepository(private val context: Context) {
             showHighLow = p[Keys.SHOW_HIGH_LOW] ?: true,
             showWeatherDesc = p[Keys.SHOW_DESC] ?: true,
             showSunTimes = p[Keys.SHOW_SUN] ?: false,
-            showHourlyForecast = p[Keys.SHOW_HOURLY] ?: false,
+            widgetForecast = WidgetForecast.entries.firstOrNull { it.key == p[Keys.WIDGET_FORECAST] }
+                ?: if (p[Keys.SHOW_HOURLY] == true) WidgetForecast.HOURLY else WidgetForecast.DAILY,
             showBattery = p[Keys.SHOW_BATTERY] ?: false,
             showNextAlarm = p[Keys.SHOW_ALARM] ?: false,
             flipAnimation = p[Keys.FLIP_ANIM] ?: false,
@@ -234,7 +240,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setShowHighLow(v: Boolean) = put { it[Keys.SHOW_HIGH_LOW] = v }
     suspend fun setShowWeatherDesc(v: Boolean) = put { it[Keys.SHOW_DESC] = v }
     suspend fun setShowSunTimes(v: Boolean) = put { it[Keys.SHOW_SUN] = v }
-    suspend fun setShowHourlyForecast(v: Boolean) = put { it[Keys.SHOW_HOURLY] = v }
+    suspend fun setWidgetForecast(mode: WidgetForecast) = put { it[Keys.WIDGET_FORECAST] = mode.key }
     suspend fun setShowBattery(v: Boolean) = put { it[Keys.SHOW_BATTERY] = v }
     suspend fun setShowNextAlarm(v: Boolean) = put { it[Keys.SHOW_ALARM] = v }
     suspend fun setFlipAnimation(v: Boolean) = put { it[Keys.FLIP_ANIM] = v }

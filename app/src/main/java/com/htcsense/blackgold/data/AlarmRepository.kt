@@ -1,13 +1,13 @@
 package com.htcsense.blackgold.data
 
 import android.content.Context
+import com.htcsense.blackgold.alarms.AlarmScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.DayOfWeek
-import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
@@ -24,6 +24,8 @@ class AlarmRepository(context: Context) {
 
     private val _alarms = MutableStateFlow(read())
     val alarms: StateFlow<List<Alarm>> = _alarms.asStateFlow()
+    private val _snoozes = MutableStateFlow(readSnoozes())
+    val snoozes: StateFlow<List<SnoozedAlarm>> = _snoozes.asStateFlow()
 
     fun current(): List<Alarm> = _alarms.value
 
@@ -54,60 +56,115 @@ class AlarmRepository(context: Context) {
         if (alarm.repeatDays.isEmpty()) remove(id)
     }
 
+    fun addSnooze(alarm: Alarm, resumeAt: Long, previousAt: Long) {
+        val snooze = SnoozedAlarm(alarm, resumeAt, previousAt)
+        writeSnoozes(_snoozes.value.filterNot { it.alarm.id == alarm.id } + snooze)
+        AlarmScheduler.scheduleAt(appContext, alarm, resumeAt, snoozedFrom = previousAt)
+    }
+
+    fun cancelSnooze(id: Long) {
+        val snooze = _snoozes.value.firstOrNull { it.alarm.id == id } ?: return
+        writeSnoozes(_snoozes.value - snooze)
+        AlarmScheduler.cancelSnooze(appContext, snooze.alarm)
+    }
+
+    /** Ignore stale deliveries after the user cancels or replaces a stored snooze. */
+    fun consumeSnooze(id: Long, resumeAt: Long): Boolean {
+        val snooze = _snoozes.value.firstOrNull {
+            it.alarm.id == id && it.resumeAt == resumeAt
+        } ?: return false
+        writeSnoozes(_snoozes.value - snooze)
+        return true
+    }
+
+    fun restoreSchedule(dropOverdueSnoozes: Boolean = false) {
+        AlarmScheduler.rescheduleAll(appContext, current())
+        val now = System.currentTimeMillis()
+        for (snooze in _snoozes.value) {
+            if (snooze.resumeAt > now) {
+                AlarmScheduler.scheduleAt(appContext, snooze.alarm, snooze.resumeAt, snooze.previousAt)
+            } else if (dropOverdueSnoozes) {
+                cancelSnooze(snooze.alarm.id)
+            }
+        }
+    }
+
     private fun write(list: List<Alarm>) {
-        val gone = _alarms.value.filterNot { old -> list.any { it.id == old.id } }
+        val incoming = list.associateBy { it.id }
+        val replaced = _alarms.value.filter { old -> incoming[old.id] != old }
+        val replacedIds = replaced.map { it.id }.toSet()
+        val remainingSnoozes = _snoozes.value.filterNot { it.alarm.id in replacedIds }
+        val records = JSONArray().apply { list.forEach { put(encode(it)) } }
+        // Editing an alarm and removing its old snooze must survive together.
+        val edit = prefs.edit().putString(KEY, records.toString())
+        if (remainingSnoozes != _snoozes.value) {
+            edit.putString(SNOOZE_KEY, encodeSnoozes(remainingSnoozes))
+        }
+        edit.apply()
         _alarms.value = list
-        persist(list)
-        // Any change to the set re-arms AlarmManager: an edit to one alarm
-        // cancels and replaces the whole schedule, which is cheap at a handful
-        // of alarms and leaves no stale wake-up behind. The alarms that are no
-        // longer in the list are handed over separately, because a wake-up can
-        // only be cancelled by the pending intent it was armed with.
-        com.htcsense.blackgold.alarms.AlarmScheduler.rescheduleAll(appContext, list, gone)
+        _snoozes.value = remainingSnoozes
+        AlarmScheduler.rescheduleAll(appContext, list, replaced)
     }
 
-    private fun persist(list: List<Alarm>) {
-        val arr = JSONArray()
-        list.forEach { a ->
-            arr.put(
-                JSONObject()
-                    .put("id", a.id)
-                    .put("h", a.hour)
-                    .put("m", a.minute)
-                    .put("on", if (a.enabled) 1 else 0)
-                    .put("lb", a.label)
-                    .put("su", a.soundUri ?: "")
-                    .put("rd", JSONArray().apply { a.repeatDays.forEach { put(it.value) } }),
-            )
+    private fun writeSnoozes(list: List<SnoozedAlarm>) {
+        val sorted = list.sortedBy { it.resumeAt }
+        prefs.edit().putString(SNOOZE_KEY, encodeSnoozes(sorted)).apply()
+        _snoozes.value = sorted
+    }
+
+    private fun encodeSnoozes(list: List<SnoozedAlarm>): String = JSONArray().apply {
+        list.forEach { snooze ->
+            put(encode(snooze.alarm).put("at", snooze.resumeAt).put("from", snooze.previousAt))
         }
-        prefs.edit().putString(KEY, arr.toString()).apply()
+    }.toString()
+
+    private fun read(): List<Alarm> = readRecords(KEY).mapIndexed { i, record ->
+        decode(record, record.optLong("id", System.currentTimeMillis() + i))
     }
 
-    private fun read(): List<Alarm> {
-        val raw = prefs.getString(KEY, null) ?: return emptyList()
+    private fun readSnoozes(): List<SnoozedAlarm> = readRecords(SNOOZE_KEY).mapNotNull { record ->
+        val id = record.optLong("id", -1L)
+        val at = record.optLong("at", -1L)
+        val from = record.optLong("from", -1L)
+        if (id < 0 || at <= 0 || from < 0) null else SnoozedAlarm(decode(record, id), at, from)
+    }.sortedBy { it.resumeAt }
+
+    private fun readRecords(key: String): List<JSONObject> {
+        val raw = prefs.getString(key, null) ?: return emptyList()
         val arr = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
-        val out = ArrayList<Alarm>(arr.length())
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            val days = o.optJSONArray("rd")?.let { d ->
-                (0 until d.length()).mapNotNull { idx -> DayOfWeek.of(d.optInt(idx)) }.toSet()
-            }.orEmpty()
-            out += Alarm(
-                id = o.optLong("id", System.currentTimeMillis() + i),
-                hour = o.optInt("h"),
-                minute = o.optInt("m"),
-                enabled = o.optInt("on", 1) == 1,
-                label = o.optString("lb"),
-                repeatDays = days,
-                soundUri = o.optString("su").takeIf { it.isNotBlank() },
-            )
-        }
-        return out
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+    }
+
+    private fun encode(alarm: Alarm): JSONObject = JSONObject()
+        .put("id", alarm.id)
+        .put("h", alarm.hour)
+        .put("m", alarm.minute)
+        .put("on", if (alarm.enabled) 1 else 0)
+        .put("lb", alarm.label)
+        .put("su", alarm.soundUri.orEmpty())
+        .put("rd", JSONArray().apply { alarm.repeatDays.forEach { put(it.value) } })
+
+    private fun decode(record: JSONObject, id: Long): Alarm {
+        val repeatDays = record.optJSONArray("rd")?.let { days ->
+            (0 until days.length()).mapNotNull { i ->
+                days.optInt(i).takeIf { it in 1..7 }?.let(DayOfWeek::of)
+            }.toSet()
+        }.orEmpty()
+        return Alarm(
+            id = id,
+            hour = record.optInt("h"),
+            minute = record.optInt("m"),
+            enabled = record.optInt("on", 1) == 1,
+            label = record.optString("lb"),
+            repeatDays = repeatDays,
+            soundUri = record.optString("su").takeIf { it.isNotBlank() },
+        )
     }
 
     companion object {
         private const val PREFS = "alarms"
         private const val KEY = "list"
+        private const val SNOOZE_KEY = "snoozes"
 
         /**
          * The next epoch millis this alarm should fire, or null when it can

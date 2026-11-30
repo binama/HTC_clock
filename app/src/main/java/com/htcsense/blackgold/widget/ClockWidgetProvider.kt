@@ -5,8 +5,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.os.Bundle
 import android.util.Log
-import com.htcsense.blackgold.data.Settings
-import com.htcsense.blackgold.util.DateTimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,8 +21,8 @@ import kotlinx.coroutines.launch
  *
  * Now every path paints twice:
  *
- *  1. [paintInstant] - synchronous, zero IO: default settings, no weather, no
- *     network, no location. The host always gets real content immediately.
+ *  1. [paintInstant] - synchronous: the last in-memory reading (or defaults)
+ *     with each widget's current host size and flipper state.
  *  2. [paintRefined] - asynchronous: real settings plus the cached weather
  *     reading. Any failure is swallowed so step 1 always stands.
  */
@@ -68,31 +66,14 @@ class ClockWidgetProvider : AppWidgetProvider() {
         scope.coroutineContext[Job]?.cancel()
     }
 
-    /**
-     * Step 1. Pure CPU work: read the calendar and assemble RemoteViews.
-     *
-     * Deliberately touches no disk, no network and no location, so the first
-     * frame the host receives is always a working clock (spec: the widget must
-     * be usable before any weather exists). It paints from the last state this
-     * process already pushed when there is one, and from defaults only when
-     * there is nothing in memory yet.
-     *
-     * It does not call [WidgetUpdater.markTick] on purpose: the stamp means "a
-     * full push landed", and step 2 follows immediately. Marking here would hide
-     * a dead tick chain behind a paint that used in-memory settings.
-     */
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        appWidgetIds.forEach(WidgetRenderer::forgetWidget)
+    }
+
     private fun paintInstant(context: Context, ids: IntArray) {
-        if (ids.isEmpty()) return
         runCatching {
-            val appContext = context.applicationContext
-            val manager = AppWidgetManager.getInstance(appContext)
-            val state = WidgetState(
-                settings = WidgetPusher.lastSettings ?: Settings(),
-                weather = WidgetPusher.lastWeather,
-                calendar = DateTimeUtils.now(),
-            )
-            val views = WidgetRenderer.render(appContext, state)
-            manager.updateAppWidget(ids, views)
+            WidgetPusher.pushInstant(context, ids)
         }.onFailure { Log.e(TAG, "instant paint failed", it) }
     }
 

@@ -1,11 +1,5 @@
 package com.htcsense.blackgold.ui
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -14,10 +8,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -40,8 +37,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -55,10 +52,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,13 +74,12 @@ import com.htcsense.blackgold.data.Weather
 import com.htcsense.blackgold.data.WidgetTheme
 import com.htcsense.blackgold.weather.WeatherCodeMapper
 import java.text.SimpleDateFormat
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import kotlin.math.PI
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -105,6 +101,9 @@ import kotlinx.coroutines.launch
 fun WeatherScreen(
     settings: Settings,
     weather: Weather?,
+    selectedDay: Long?,
+    forecastLaunch: Int,
+    onSelectDay: (Long?) -> Unit,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     onNavigate: (RootTab) -> Unit,
@@ -115,7 +114,6 @@ fun WeatherScreen(
         sunsetAt = weather?.sunsetAt,
     )
     val m = remember(settings.theme, night) { materialFor(settings.theme, night) }
-    var selectedDayIndex by remember { mutableStateOf<Int?>(null) }
 
     Column(modifier = Modifier.fillMaxSize().dsScreen(m)) {
         Column(
@@ -157,10 +155,7 @@ fun WeatherScreen(
                 Spacer(Modifier.height(20.dp))
             } else {
                 Spacer(Modifier.height(14.dp))
-                WeatherHero(m = m, settings = settings, weather = weather)
-
-                Spacer(Modifier.height(12.dp))
-                DetailPanel(m = m, settings = settings, weather = weather)
+                CurrentWeatherPanels(m, settings, weather)
 
                 if (weather.hourly.isNotEmpty()) {
                     Spacer(Modifier.height(16.dp))
@@ -173,15 +168,9 @@ fun WeatherScreen(
                     Spacer(Modifier.height(16.dp))
                     SectionLabel(stringResource(R.string.detail_daily), m)
                     Spacer(Modifier.height(8.dp))
-                    DailyStrip(m = m, settings = settings, weather = weather) {
-                        selectedDayIndex = it
+                    DailyStrip(m = m, settings = settings, weather = weather) { day ->
+                        onSelectDay(weather.forecastDate(day.dateMillis).toEpochDay())
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.detail_tap_day_hint),
-                        style = Ds.secondary,
-                        color = m.textMuted,
-                    )
                 }
 
                 Spacer(Modifier.height(20.dp))
@@ -191,21 +180,83 @@ fun WeatherScreen(
         AppBottomBar(selected = RootTab.Weather, material = m, onSelect = onNavigate)
     }
 
-    selectedDayIndex?.let { index ->
-        val days = weather?.daily.orEmpty()
-        if (days.isNotEmpty()) {
-            DailyForecastDialog(
-                m = m,
-                settings = settings,
-                days = days,
-                initialPage = index.coerceIn(0, days.lastIndex),
-                onDismiss = { selectedDayIndex = null },
-            )
+    if (weather != null && selectedDay != null) {
+        val index = weather.daily.indexOfFirst { weather.forecastDate(it.dateMillis).toEpochDay() == selectedDay }
+        if (index >= 0) {
+            key(selectedDay, forecastLaunch) {
+                DailyForecastDialog(
+                    m = m,
+                    settings = settings,
+                    weather = weather,
+                    initialPage = index,
+                    onDismiss = { onSelectDay(null) },
+                )
+            }
         }
     }
 }
 
 // ---------- hero ----------
+
+@Composable
+private fun CurrentWeatherPanels(m: Material, settings: Settings, weather: Weather) {
+    val fontScale = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth >= 335.dp && fontScale <= 1.15f) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CurrentWeatherTile(m, settings, weather, Modifier.weight(0.92f).fillMaxHeight())
+                DetailPanel(m, settings, weather, Modifier.weight(1.08f).fillMaxHeight(), compact = true)
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                WeatherHero(m, settings, weather)
+                DetailPanel(m, settings, weather)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CurrentWeatherTile(m: Material, settings: Settings, weather: Weather, modifier: Modifier) {
+    val style = WeatherCodeMapper.style(weather.weatherCode, weather.isDay)
+    val format = android.text.format.DateFormat.getMediumDateFormat(androidx.compose.ui.platform.LocalContext.current)
+    Column(modifier.fillMaxWidth().dsHero(m).padding(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            WeatherArt(
+                artwork = style.artwork,
+                theme = settings.theme,
+                modifier = Modifier.size(68.dp),
+                animate = true,
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = stringResource(R.string.temp_value, settings.temperature(weather.temperatureC)),
+                style = Ds.hero.copy(fontSize = 38.sp, lineHeight = 42.sp, brush = m.heroMetal),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(stringResource(style.descriptionRes), style = Ds.secondary, color = m.textSecondary)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            weather.cityName.uppercase(Locale.getDefault()),
+            style = Ds.value,
+            color = m.accent,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(format.format(Date(weather.fetchedAt)), style = Ds.secondary, color = m.textSecondary)
+        Spacer(Modifier.height(5.dp))
+        Text(
+            listOfNotNull(
+                weather.highC?.let { stringResource(R.string.high_value, "${settings.temperature(it)}°") },
+                weather.lowC?.let { stringResource(R.string.low_value, "${settings.temperature(it)}°") },
+            ).joinToString("  "),
+            style = Ds.secondary,
+            color = m.textSecondary,
+        )
+    }
+}
 
 @Composable
 private fun WeatherHero(m: Material, settings: Settings, weather: Weather) {
@@ -217,13 +268,11 @@ private fun WeatherHero(m: Material, settings: Settings, weather: Weather) {
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AnimatedWeatherArt(
-            iconRes = style.iconRes,
-            weatherCode = weather.weatherCode,
-            size = 84.dp,
+        WeatherArt(
+            artwork = style.artwork,
+            theme = settings.theme,
+            modifier = Modifier.size(94.dp),
             animate = true,
-            label = "hero_weather",
-            motion = heroWeatherMotion(weather.weatherCode),
         )
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -276,7 +325,13 @@ private fun WeatherHero(m: Material, settings: Settings, weather: Weather) {
 
 /** One sunk panel, six rows, a hairline under every row but the last. */
 @Composable
-private fun DetailPanel(m: Material, settings: Settings, weather: Weather) {
+private fun DetailPanel(
+    m: Material,
+    settings: Settings,
+    weather: Weather,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
     val dash = "—"
     val rows = listOf(
         stringResource(R.string.detail_feels_like) to
@@ -298,20 +353,22 @@ private fun DetailPanel(m: Material, settings: Settings, weather: Weather) {
                 stringResource(R.string.unit_km, (it / 1000.0).roundToInt().toString())
             } ?: dash),
     )
-    Column(modifier = Modifier.fillMaxWidth().dsSunk(m)) {
+    Column(modifier = modifier.fillMaxWidth().dsPrimary(m)) {
         rows.forEachIndexed { index, (label, value) ->
             DetailRow(
                 m = m,
                 label = label,
                 value = value,
                 last = index == rows.lastIndex,
+                compact = compact,
             )
         }
     }
 }
 
 @Composable
-private fun DetailRow(m: Material, label: String, value: String, last: Boolean) {
+private fun DetailRow(m: Material, label: String, value: String, last: Boolean, compact: Boolean) {
+    val type = if (compact) Ds.secondary else Ds.value
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -326,22 +383,22 @@ private fun DetailRow(m: Material, label: String, value: String, last: Boolean) 
                     )
                 },
             )
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = if (compact) 8.dp else 14.dp, vertical = if (compact) 9.dp else 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = Ds.value.copy(fontWeight = FontWeight.Medium),
+            style = type.copy(fontWeight = FontWeight.Medium),
             color = m.textPrimary,
             modifier = Modifier.weight(1f),
-            maxLines = 1,
+            maxLines = if (compact) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = value,
-            style = Ds.value.copy(fontWeight = FontWeight.SemiBold),
-            color = m.textSecondary,
+            style = type.copy(fontWeight = FontWeight.SemiBold),
+            color = m.accent,
             maxLines = 1,
             textAlign = TextAlign.End,
         )
@@ -373,27 +430,29 @@ private fun HourlyStrip(m: Material, settings: Settings, weather: Weather) {
             val style = WeatherCodeMapper.style(point.weatherCode, point.isDay)
             Column(
                 modifier = Modifier
-                    .width(58.dp)
+                    .width(92.dp)
+                    .heightIn(min = 146.dp)
                     .dsSecondary(m, Ds.radiusTile)
-                    .padding(vertical = 10.dp),
+                    .padding(horizontal = 8.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     text = hourFormat.format(Date(point.at)),
-                    style = Ds.caption,
+                    style = Ds.value.copy(fontSize = 15.sp),
                     color = m.textCaption,
                     maxLines = 1,
                 )
                 Spacer(Modifier.height(6.dp))
                 Image(
-                    painter = painterResource(id = style.iconRes),
+                    painter = painterResource(id = style.artwork.drawable(settings.theme)),
                     contentDescription = null,
-                    modifier = Modifier.size(30.dp),
+                    modifier = Modifier.size(58.dp),
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = "${settings.temperature(point.temperatureC)}°",
-                    style = Ds.value.copy(fontSize = 14.sp),
+                    style = Ds.value.copy(fontSize = 18.sp),
                     color = m.textPrimary,
                     maxLines = 1,
                 )
@@ -407,52 +466,46 @@ private fun DailyStrip(
     m: Material,
     settings: Settings,
     weather: Weather,
-    onSelect: (Int) -> Unit,
+    onSelect: (DailyPoint) -> Unit,
 ) {
     val locale = Locale.getDefault()
-    val dayFormat = SimpleDateFormat("EEE", locale)
+    val dayFormat = DateTimeFormatter.ofPattern("EEE", locale)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        weather.daily.forEachIndexed { index, day ->
+        weather.daily.forEach { day ->
             val style = WeatherCodeMapper.style(day.weatherCode, isDay = true)
             Column(
                 modifier = Modifier
-                    .width(62.dp)
+                    .width(116.dp)
+                    .heightIn(min = 166.dp)
                     .dsSecondary(m, Ds.radiusTile)
-                    .clickable { onSelect(index) }
-                    .padding(vertical = 10.dp),
+                    .clickable { onSelect(day) }
+                    .padding(horizontal = 8.dp, vertical = 15.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = dayFormat.format(Date(day.dateMillis)).uppercase(locale),
-                    style = Ds.caption,
+                    text = dayFormat.format(weather.forecastDate(day.dateMillis)).uppercase(locale),
+                    style = Ds.value.copy(fontSize = 15.sp),
                     color = m.textCaption,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(6.dp))
                 Image(
-                    painter = painterResource(id = style.iconRes),
+                    painter = painterResource(id = style.artwork.drawable(settings.theme)),
                     contentDescription = null,
-                    modifier = Modifier.size(30.dp),
+                    modifier = Modifier.size(70.dp),
                 )
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "${settings.temperature(day.maxC)}°",
-                    style = Ds.value,
-                    color = m.textPrimary,
-                    maxLines = 1,
-                )
-                Text(
-                    text = "${settings.temperature(day.minC)}°",
-                    style = Ds.secondary,
-                    color = m.textMuted,
-                    maxLines = 1,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${settings.temperature(day.maxC)}°", style = Ds.value.copy(fontSize = 19.sp), color = m.accent, maxLines = 1)
+                    Text("${settings.temperature(day.minC)}°", style = Ds.secondary.copy(fontSize = 15.sp), color = m.textSecondary, maxLines = 1)
+                }
             }
         }
     }
@@ -464,22 +517,25 @@ private fun DailyStrip(
  * The hour-by-hour forecast for the tapped day, as a swipeable pager.
  *
  * The dialog is the accepted Settings pattern: a [dsPrimary] panel, the theme's
- * own chevrons in sunk circles, and a height ceiling so a long list scrolls
- * instead of pushing the frame off screen at 1.3 font scale.
+ * own chevrons in sunk circles and a bounded list that scrolls inside the panel.
  */
 @Composable
 private fun DailyForecastDialog(
     m: Material,
     settings: Settings,
-    days: List<DailyPoint>,
+    weather: Weather,
     initialPage: Int,
     onDismiss: () -> Unit,
 ) {
-    if (days.isEmpty()) return
+    val days = weather.daily
     val locale = Locale.getDefault()
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { days.size })
-    val hourFormat = SimpleDateFormat("HH", locale)
+    val zone = TimeZone.getTimeZone(weather.forecastZone)
+    val hourFormat = SimpleDateFormat("HH", locale).apply { timeZone = zone }
+    val weekdayFormat = DateTimeFormatter.ofPattern("EEEE", locale)
+    val dateFormat = DateTimeFormatter.ofPattern("d MMMM", locale)
+    val tempFormat = if (settings.useFahrenheit) R.string.temp_value_f else R.string.temp_value
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -488,6 +544,7 @@ private fun DailyForecastDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .fillMaxHeight(0.86f)
                 .padding(horizontal = 14.dp)
                 .dsPrimary(m)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -520,14 +577,15 @@ private fun DailyForecastDialog(
 
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp),
+                key = { days[it].dateMillis },
+                modifier = Modifier.fillMaxWidth().weight(1f),
             ) { page ->
                 val day = days[page]
-                val dayDate = Date(day.dateMillis)
-                val weekday = SimpleDateFormat("EEEE", locale).format(dayDate)
-                val prettyDate = SimpleDateFormat("d MMMM", locale).format(dayDate)
+                val dayDate = weather.forecastDate(day.dateMillis)
+                val weekday = weekdayFormat.format(dayDate)
+                val prettyDate = dateFormat.format(dayDate)
                 val style = WeatherCodeMapper.style(day.weatherCode, isDay = true)
-                Column(modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                Column(modifier = Modifier.fillMaxSize().padding(top = 10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -545,20 +603,20 @@ private fun DailyForecastDialog(
                             )
                         }
                         Image(
-                            painter = painterResource(id = style.iconRes),
+                            painter = painterResource(id = style.artwork.drawable(settings.theme)),
                             contentDescription = null,
-                            modifier = Modifier.size(48.dp),
+                            modifier = Modifier.size(68.dp),
                         )
                         Spacer(Modifier.width(10.dp))
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = "${settings.temperature(day.maxC)}°",
+                                text = stringResource(tempFormat, settings.temperature(day.maxC)),
                                 style = Ds.value.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                                 color = m.textPrimary,
                                 maxLines = 1,
                             )
                             Text(
-                                text = "${settings.temperature(day.minC)}°",
+                                text = stringResource(tempFormat, settings.temperature(day.minC)),
                                 style = Ds.secondary,
                                 color = m.textMuted,
                                 maxLines = 1,
@@ -572,7 +630,9 @@ private fun DailyForecastDialog(
                         settings = settings,
                         day = day,
                         hourFormat = hourFormat,
+                        zone = zone,
                         isCurrentPage = pagerState.currentPage == page,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -592,7 +652,9 @@ private fun DayHourlyList(
     settings: Settings,
     day: DailyPoint,
     hourFormat: SimpleDateFormat,
+    zone: TimeZone,
     isCurrentPage: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     if (day.hours.isEmpty()) {
         Text(
@@ -603,7 +665,6 @@ private fun DayHourlyList(
         return
     }
 
-    val zone = remember { TimeZone.getDefault() }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val nowMsState = rememberUpdatedState(nowMs)
@@ -650,7 +711,7 @@ private fun DayHourlyList(
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxWidth().heightIn(max = 470.dp),
+        modifier = modifier.fillMaxWidth(),
     ) {
         itemsIndexed(day.hours, key = { _, point -> point.at }) { index, point ->
             val pointStyle = WeatherCodeMapper.style(point.weatherCode, point.isDay)
@@ -722,13 +783,11 @@ private fun HourlyForecastRow(
                 )
             }
         }
-        AnimatedWeatherArt(
-            iconRes = pointStyle.iconRes,
-            weatherCode = point.weatherCode,
-            size = if (isNow) 38.dp else 30.dp,
+        WeatherArt(
+            artwork = pointStyle.artwork,
+            theme = settings.theme,
+            modifier = Modifier.size(if (isNow) 54.dp else 44.dp),
             animate = isNow,
-            label = "now_hourly",
-            motion = if (isNow) hourlyWeatherMotion(point.weatherCode) else null,
         )
         Spacer(Modifier.width(if (isNow) 14.dp else 12.dp))
         Text(
@@ -807,95 +866,7 @@ private fun nowHighlightSpec(theme: WidgetTheme, m: Material): NowHighlightSpec 
     )
 }
 
-/**
- * Weather art (hero or hourly). Animation is local to this composable
- * (graphicsLayer only: scale/translation/alpha) — no layout changes, no
- * text movement, no GIF/video/timer threads. Only animated when [animate].
- */
-@Composable
-private fun AnimatedWeatherArt(
-    iconRes: Int,
-    weatherCode: Int,
-    size: androidx.compose.ui.unit.Dp,
-    animate: Boolean,
-    label: String,
-    motion: WeatherMotion?,
-) {
-    val resolved = if (!animate) null else motion ?: remember(weatherCode) { heroWeatherMotion(weatherCode) }
-    val modifier = if (resolved == null) {
-        Modifier.size(size)
-    } else {
-        val t = rememberInfiniteTransition(label = label)
-        val phase by t.animateFloat(
-            initialValue = 0f,
-            targetValue = (2.0 * PI).toFloat(),
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = resolved.periodMs, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "${label}_phase",
-        )
-        val scale = 1f + resolved.scaleAmp * sin(phase)
-        val dx = resolved.dxDp * sin(phase)
-        val dy = resolved.dyDp * sin(phase * resolved.dyFreq + resolved.dyShift)
-        val alpha = (resolved.alphaBase + resolved.alphaAmp * sin(phase + resolved.alphaShift))
-            .coerceIn(0f, 1f)
-        Modifier.size(size).graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-            translationX = dx.dp.toPx()
-            translationY = dy.dp.toPx()
-            this.alpha = alpha
-        }
-    }
-    Image(
-        painter = painterResource(id = iconRes),
-        contentDescription = null,
-        modifier = modifier,
-    )
-}
-
-private data class WeatherMotion(
-    val periodMs: Int,
-    val scaleAmp: Float = 0f,
-    val dxDp: Float = 0f,
-    val dyDp: Float = 0f,
-    val dyFreq: Float = 1f,
-    val dyShift: Float = 0f,
-    val alphaBase: Float = 1f,
-    val alphaAmp: Float = 0f,
-    val alphaShift: Float = 0f,
-)
-
-/** Noticeable but calm motion for the current hourly icon (isNow only). */
-private fun hourlyWeatherMotion(code: Int): WeatherMotion = when (code) {
-    0, 1 -> WeatherMotion(periodMs = 4600, scaleAmp = 0.040f, alphaBase = 0.95f, alphaAmp = 0.05f) // clear: breathe/glow
-    2, 3 -> WeatherMotion(periodMs = 5400, dxDp = 2.8f, scaleAmp = 0.022f, alphaBase = 0.96f, alphaAmp = 0.04f) // cloud drift
-    45, 48 -> WeatherMotion(periodMs = 6800, dxDp = 3.2f, scaleAmp = 0.016f, alphaBase = 0.94f, alphaAmp = 0.06f) // fog
-    51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82 ->
-        WeatherMotion(periodMs = 2200, dyDp = 2.8f, dyFreq = 1.7f, scaleAmp = 0.018f, alphaBase = 0.96f, alphaAmp = 0.04f) // rain
-    71, 73, 75, 77, 85, 86 ->
-        WeatherMotion(periodMs = 4000, dyDp = 2.4f, dxDp = 1.4f, dyFreq = 0.9f, scaleAmp = 0.018f, alphaBase = 0.96f, alphaAmp = 0.04f) // snow
-    95, 96, 99 ->
-        WeatherMotion(periodMs = 7600, scaleAmp = 0.024f, alphaBase = 0.88f, alphaAmp = 0.12f, alphaShift = 1.2f) // rare soft flash
-    else -> WeatherMotion(periodMs = 5000, scaleAmp = 0.028f, dxDp = 2.0f, alphaBase = 0.96f, alphaAmp = 0.04f)
-}
-
-/** Hero icon motion for today's current weather (static on other days). */
-private fun heroWeatherMotion(code: Int): WeatherMotion = when (code) {
-    0, 1 -> WeatherMotion(periodMs = 5200, scaleAmp = 0.030f, alphaBase = 0.95f, alphaAmp = 0.05f) // clear breathe/glow
-    2, 3 -> WeatherMotion(periodMs = 6200, dxDp = 3.2f, scaleAmp = 0.016f, alphaBase = 0.96f, alphaAmp = 0.04f) // part cloud drift/glow
-    45, 48 -> WeatherMotion(periodMs = 7600, dxDp = 3.6f, scaleAmp = 0.012f, alphaBase = 0.94f, alphaAmp = 0.06f) // fog breathe/drift
-    51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82 ->
-        WeatherMotion(periodMs = 3000, dyDp = 2.6f, dxDp = 0.8f, dyFreq = 1.5f, scaleAmp = 0.014f, alphaBase = 0.96f, alphaAmp = 0.04f) // rain
-    71, 73, 75, 77, 85, 86 ->
-        WeatherMotion(periodMs = 4800, dyDp = 2.2f, dxDp = 1.6f, dyFreq = 0.8f, scaleAmp = 0.014f, alphaBase = 0.96f, alphaAmp = 0.04f) // snow
-    95, 96, 99 ->
-        WeatherMotion(periodMs = 8400, scaleAmp = 0.018f, alphaBase = 0.90f, alphaAmp = 0.10f, alphaShift = 1.3f) // rare soft flash
-    else -> WeatherMotion(periodMs = 5600, scaleAmp = 0.022f, dxDp = 2.2f, alphaBase = 0.96f, alphaAmp = 0.04f)
-}
-
-/** Forecast "today"/hour in device default zone (matches existing repo/UI parsing). */
+/** The forecast day and hour use the same zone as the weather feed. */
 private fun forecastLocalDate(epochMs: Long, zone: TimeZone): java.time.LocalDate =
     java.time.Instant.ofEpochMilli(epochMs).atZone(zone.toZoneId()).toLocalDate()
 

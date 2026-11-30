@@ -18,6 +18,7 @@ import android.os.IBinder
 import android.util.Log
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import com.htcsense.blackgold.HTCApp
 import com.htcsense.blackgold.R
 import com.htcsense.blackgold.data.Alarm
 
@@ -54,11 +55,10 @@ class AlarmService : Service() {
 
             ACTION_SNOOZE -> {
                 AlarmFirePayload.read(intent)?.let { payload ->
-                    AlarmScheduler.scheduleAt(
-                        this,
+                    HTCApp.graph(this).alarmRepository.addSnooze(
                         payload.asAlarm(),
                         System.currentTimeMillis() + payload.snoozeMs,
-                        snoozedFrom = payload.scheduledAt,
+                        previousAt = payload.scheduledAt,
                     )
                 }
                 stopEverything()

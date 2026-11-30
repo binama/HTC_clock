@@ -53,7 +53,15 @@ data class Weather(
      * today included. Empty until a reading carries it.
      */
     val daily: List<DailyPoint> = emptyList(),
+    val forecastOffsetSeconds: Int? = null,
 ) {
+    val forecastZone: java.time.ZoneId
+        get() = forecastOffsetSeconds?.let { java.time.ZoneOffset.ofTotalSeconds(it) }
+            ?: java.time.ZoneId.systemDefault()
+
+    fun forecastDate(at: Long): java.time.LocalDate =
+        java.time.Instant.ofEpochMilli(at).atZone(forecastZone).toLocalDate()
+
     val isStale: Boolean
         get() = System.currentTimeMillis() - fetchedAt > STALE_AFTER_MS
 
@@ -89,6 +97,7 @@ data class ForecastResponse(
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,
     val timezone: String? = null,
+    val utc_offset_seconds: Int? = null,
     val current: CurrentDto? = null,
     val daily: DailyDto? = null,
     val hourly: HourlyDto? = null,
