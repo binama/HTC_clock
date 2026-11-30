@@ -26,6 +26,14 @@ import kotlinx.coroutines.withContext
 
 class SearchWidgetProvider : AppWidgetProvider() {
 
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            repaint(context, null)
+        } else {
+            super.onReceive(context, intent)
+        }
+    }
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -41,7 +49,7 @@ class SearchWidgetProvider : AppWidgetProvider() {
         newOptions: Bundle?,
     ) = repaint(context, intArrayOf(appWidgetId))
 
-    private fun repaint(context: Context, ids: IntArray) {
+    private fun repaint(context: Context, ids: IntArray?) {
         val result = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -55,56 +63,16 @@ class SearchWidgetProvider : AppWidgetProvider() {
     companion object {
         private val refreshLock = Mutex()
 
-        private fun searchIntent(context: Context): PendingIntent {
+        private fun searchIntent(context: Context, voice: Boolean = false): PendingIntent {
             val intent = Intent(context, AppSearchActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            return PendingIntent.getActivity(context, 100, intent, flags)
-        }
-
-        private fun voiceIntent(context: Context): PendingIntent {
-            val pkg = "com.google.android.googlequicksearchbox"
-            val intent = Intent("android.speech.action.VOICE_SEARCH_HANDS_FREE").apply {
-                setPackage(pkg)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            if (intent.resolveActivity(context.packageManager) == null) {
-                val alt = Intent(Intent.ACTION_SEARCH).apply {
-                    setPackage(pkg)
-                    putExtra("android.intent.extra.SPEECH_INPUT", true)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                if (alt.resolveActivity(context.packageManager) != null) {
-                    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    return PendingIntent.getActivity(context, 101, alt, flags)
-                }
+            if (voice) {
+                // An action distinguishes this from the text search, including cached widget intents.
+                intent.action = AppSearchActivity.ACTION_VOICE_SEARCH
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
             }
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            return PendingIntent.getActivity(context, 101, intent, flags)
-        }
-
-        private fun lensIntent(context: Context): PendingIntent {
-            val pkg = "com.google.android.googlequicksearchbox"
-            val lens = Intent(Intent.ACTION_MAIN).apply {
-                setClassName(pkg, "com.google.android.apps.search.lens.LensLauncherActivity")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            if (lens.resolveActivity(context.packageManager) != null) {
-                val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                return PendingIntent.getActivity(context, 102, lens, flags)
-            }
-            val view = Intent(Intent.ACTION_VIEW, Uri.parse("googlelens://lens")).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            if (view.resolveActivity(context.packageManager) != null) {
-                val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                return PendingIntent.getActivity(context, 102, view, flags)
-            }
-            val fallback = Intent(Intent.ACTION_VIEW, Uri.parse("https://lens.google/")).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            return PendingIntent.getActivity(context, 102, fallback, flags)
+            return PendingIntent.getActivity(context, if (voice) 104 else 100, intent, flags)
         }
 
         private fun aiIntent(context: Context): PendingIntent {
@@ -142,13 +110,11 @@ class SearchWidgetProvider : AppWidgetProvider() {
             val tint = iconTintFor(theme)
             views.setInt(R.id.search_icon, "setColorFilter", tint)
             views.setInt(R.id.search_mic, "setColorFilter", tint)
-            views.setInt(R.id.search_lens, "setColorFilter", tint)
             views.setInt(R.id.search_ai, "setColorFilter", tint)
             views.setOnClickPendingIntent(R.id.search_root, searchIntent(context))
             views.setOnClickPendingIntent(R.id.search_hint, searchIntent(context))
             views.setOnClickPendingIntent(R.id.search_icon, searchIntent(context))
-            views.setOnClickPendingIntent(R.id.search_mic, voiceIntent(context))
-            views.setOnClickPendingIntent(R.id.search_lens, lensIntent(context))
+            views.setOnClickPendingIntent(R.id.search_mic, searchIntent(context, voice = true))
             views.setOnClickPendingIntent(R.id.search_ai, aiIntent(context))
             return views
         }

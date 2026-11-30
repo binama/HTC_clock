@@ -11,11 +11,13 @@
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_search"
-    android:minHeight="40dp"
-    android:minResizeHeight="40dp"
+    android:minHeight="@dimen/search_widget_body_height"
+    android:minResizeHeight="@dimen/search_widget_body_height"
     android:minResizeWidth="110dp"
     android:minWidth="110dp"
     android:previewImage="@mipmap/ic_launcher"
-    android:resizeMode="horizontal|vertical"
+    android:resizeMode="horizontal"
+    android:targetCellHeight="1"
+    android:targetCellWidth="4"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />

@@ -1,5 +1,6 @@
 package com.htcsense.blackgold.theme.searchwidget
 
+import android.app.Activity
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
@@ -8,10 +9,13 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -79,7 +83,11 @@ class AppSearchActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             BlackGoldTheme {
-                AppSearchScreen(onLaunch = ::launchApp, onWebSearch = ::searchWeb)
+                AppSearchScreen(
+                    startVoice = intent.action == ACTION_VOICE_SEARCH,
+                    onLaunch = ::launchApp,
+                    onWebSearch = ::searchWeb,
+                )
             }
         }
     }
@@ -114,6 +122,10 @@ class AppSearchActivity : ComponentActivity() {
         false
     } catch (_: SecurityException) {
         false
+    }
+
+    companion object {
+        const val ACTION_VOICE_SEARCH = "com.htcsense.blackgold.action.VOICE_SEARCH"
     }
 }
 
@@ -156,7 +168,11 @@ private fun Context.loadLaunchableApps(): List<LaunchableApp> {
 }
 
 @Composable
-private fun AppSearchScreen(onLaunch: (ComponentName) -> Unit, onWebSearch: (String) -> Unit) {
+private fun AppSearchScreen(
+    startVoice: Boolean,
+    onLaunch: (ComponentName) -> Unit,
+    onWebSearch: (String) -> Unit,
+) {
     val context = LocalContext.current
     val apps by produceState<List<LaunchableApp>?>(null, context) {
         value = withContext(Dispatchers.IO) { context.loadLaunchableApps() }
@@ -173,7 +189,32 @@ private fun AppSearchScreen(onLaunch: (ComponentName) -> Unit, onWebSearch: (Str
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    var voiceRequested by rememberSaveable { mutableStateOf(false) }
+    val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull { it.isNotBlank() }
+                ?.let { text = it.trim() }
+        }
+    }
+    LaunchedEffect(Unit) {
+        if (!startVoice) {
+            focusRequester.requestFocus()
+        } else if (!voiceRequested) {
+            voiceRequested = true
+            val recognize = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            try {
+                voiceLauncher.launch(recognize)
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, R.string.app_search_voice_unavailable, Toast.LENGTH_SHORT).show()
+                focusRequester.requestFocus()
+            } catch (_: SecurityException) {
+                Toast.makeText(context, R.string.app_search_voice_unavailable, Toast.LENGTH_SHORT).show()
+                focusRequester.requestFocus()
+            }
+        }
+    }
     LaunchedEffect(query) { listState.scrollToItem(0) }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

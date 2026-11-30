@@ -9,6 +9,7 @@
     <string name="app_search_web">Search the web</string>
     <string name="app_search_launch_error">Couldn’t open the app</string>
     <string name="app_search_web_error">No app can open the web search</string>
+    <string name="app_search_voice_unavailable">Voice input is unavailable</string>
 
     <!-- Tiers -->
     <string name="tier_stock_title">On your stock launcher</string>
@@ -50,10 +51,8 @@
     <string name="step_preview_body">Preview tab: choose a preset and check how the clock, search and dock look together. The mock is a drawing; it applies nothing.</string>
     <string name="search_hint">Search</string>
     <string name="cd_search_voice">Voice search</string>
-    <string name="cd_search_lens">Search by image</string>
     <string name="cd_search_ai">AI search</string>
     <string name="search_google_voice">Voice search</string>
-    <string name="search_lens">Search by image</string>
     <string name="search_ai">AI search</string>
     <!-- Navigation -->
     <string name="tab_wallpapers">Wallpapers</string>

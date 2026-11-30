@@ -9,6 +9,7 @@
     <string name="app_search_web">Искать в интернете</string>
     <string name="app_search_launch_error">Не удалось открыть приложение</string>
     <string name="app_search_web_error">Нет приложения для поиска в интернете</string>
+    <string name="app_search_voice_unavailable">Голосовой ввод недоступен</string>
 
     <!-- Уровни -->
     <string name="tier_stock_title">На штатном лаунчере</string>
@@ -51,10 +52,8 @@
 
     <string name="search_hint">Поиск</string>
     <string name="cd_search_voice">Голосовой поиск</string>
-    <string name="cd_search_lens">Поиск по фото</string>
     <string name="cd_search_ai">ИИ-поиск</string>
     <string name="search_google_voice">Голосовой поиск</string>
-    <string name="search_lens">Поиск по фото</string>
     <string name="search_ai">ИИ-поиск</string>
     <!-- Навигация -->
     <string name="tab_wallpapers">Обои</string>
