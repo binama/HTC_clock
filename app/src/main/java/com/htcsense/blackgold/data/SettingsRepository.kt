@@ -1,7 +1,6 @@
 package com.htcsense.blackgold.data
 
 import android.content.Context
-import android.content.Intent
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -10,6 +9,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.htcsense.blackgold.widget.SearchWidgetProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.Locale
@@ -87,6 +87,7 @@ data class Settings(
     val flipAnimation: Boolean = false,
     /** Empty string means "follow the system locale". */
     val languageTag: String = "",
+    val weatherSource: WeatherSource = WeatherSource.AUTOMATIC,
 ) {
     val showHourlyForecast: Boolean get() = widgetForecast == WidgetForecast.HOURLY
 
@@ -173,6 +174,7 @@ class SettingsRepository(private val context: Context) {
         val SHOW_ALARM = booleanPreferencesKey("show_alarm")
         val FLIP_ANIM = booleanPreferencesKey("flip_anim")
         val LANGUAGE = stringPreferencesKey("language_tag")
+        val WEATHER_SOURCE = stringPreferencesKey("weather_source")
     }
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
@@ -180,6 +182,7 @@ class SettingsRepository(private val context: Context) {
         val lon = p[Keys.CITY_LON]?.toDoubleOrNull()
         val name = p[Keys.CITY_NAME]
         Settings(
+            weatherSource = WeatherSource.fromModel(p[Keys.WEATHER_SOURCE]),
             use24Hour = p[Keys.TIME_24H] ?: true,
             useFahrenheit = p[Keys.FAHRENHEIT] ?: false,
             theme = WidgetTheme.fromKey(p[Keys.THEME]),
@@ -208,29 +211,18 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun set24Hour(value: Boolean) = put { it[Keys.TIME_24H] = value }
+    suspend fun setWeatherSource(source: WeatherSource) = put { it[Keys.WEATHER_SOURCE] = source.model }
     suspend fun setFahrenheit(value: Boolean) = put { it[Keys.FAHRENHEIT] = value }
     suspend fun setTheme(theme: WidgetTheme) {
         put { it[Keys.THEME] = theme.key }
-        notifyThemePack(context)
+        SearchWidgetProvider.refresh(context)
     }
 
     suspend fun setDayNight(mode: DayNightMode) {
         put { it[Keys.DAY_NIGHT] = mode.key }
-        notifyThemePack(context)
+        SearchWidgetProvider.refresh(context)
     }
 
-    private fun notifyThemePack(context: Context) {
-        try {
-            val intent = Intent(ACTION_CLOCK_PROFILE_CHANGED).setPackage(THEME_PACKAGE)
-            context.sendBroadcast(intent)
-        } catch (_: Throwable) {
-        }
-    }
-
-    companion object {
-        private const val THEME_PACKAGE = "com.htcsense.blackgold.theme"
-        const val ACTION_CLOCK_PROFILE_CHANGED = "com.htcsense.blackgold.action.CLOCK_PROFILE_CHANGED"
-    }
     suspend fun setAutoLocation(value: Boolean) = put { it[Keys.AUTO_LOCATION] = value }
     suspend fun setBackgroundAlpha(pct: Int) = put { it[Keys.BG_ALPHA] = pct.coerceIn(0, 100) }
     suspend fun setGoldIntensity(v: Float) = put { it[Keys.GOLD_INTENSITY] = v.coerceIn(0.5f, 1.5f) }

@@ -47,7 +47,7 @@ object WidgetPusher {
         val ids = WidgetRenderer.widgetIds(appContext)
         if (ids.isEmpty()) return
 
-        val weather = HTCApp.graph(appContext).weatherRepository.cached()
+        val weather = HTCApp.graph(appContext).weatherRepository.cached(settings)
         // A sticky-broadcast read and one call into AlarmManagerService. Both
         // are cheap, but this path also runs from the activity on Dispatchers.Main,
         // and a binder round trip does not belong there.

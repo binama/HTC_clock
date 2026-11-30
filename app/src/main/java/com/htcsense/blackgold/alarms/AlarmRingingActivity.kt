@@ -61,7 +61,8 @@ class AlarmRingingActivity : ComponentActivity() {
             BlackGoldTheme(theme = settings.theme) {
                 // The same day/night decision the four app screens make, so an
                 // alarm at 06:30 in November is not lit like one at noon.
-                val weather by app.weatherRepository.state.collectAsStateWithLifecycle()
+                val readings by app.weatherRepository.readings.collectAsStateWithLifecycle()
+                val weather = readings[settings.weatherSource]?.takeIf { it.matchesLocation(settings) }
                 val night = settings.dayNight.isNight(
                     nowMs = Calendar.getInstance().timeInMillis,
                     sunriseAt = weather?.sunriseAt,

@@ -1,7 +1,6 @@
 package com.htcsense.blackgold.theme.preview
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.ImageBitmap
@@ -20,13 +19,7 @@ enum class ClockLook(val key: String) {
 }
 
 /**
- * The frozen widget's own drawables, loaded from its installed APK by name.
- *
- * The Theme Pack is a separate package and must not carry a second copy of the
- * clock's art: the widget is frozen, and a copied digit or card here could drift
- * from the one the user actually sees with no build error to catch it. RemoteViews
- * cannot be inflated across packages, but resources can be resolved, so the
- * preview assembles the widget out of exactly the files `:app` draws at runtime.
+ * The clock widget's own drawables in the shared APK.
  *
  * Every drawable is rasterised at the widget's measured pixel size (1042x817 px,
  * card 476x481 px) rather than at a guessed scale, so the same proportions the
@@ -51,9 +44,6 @@ class ClockPackAssets private constructor(
     )
 
     companion object {
-        /** The clock widget's applicationId. */
-        const val CLOCK_PACKAGE = "com.htcsense.blackgold"
-
         /** The time the mock shows, in the same digits the widget would use. */
         const val MOCK_TIME = "12:47"
 
@@ -71,27 +61,15 @@ class ClockPackAssets private constructor(
         private const val DIGIT_W = 196
         private const val DIGIT_H = 284
 
-        /** Whether the separate clock app is on this phone at all. */
-        fun isInstalled(context: Context): Boolean = try {
-            context.packageManager.getPackageInfo(CLOCK_PACKAGE, 0)
-            true
-        } catch (e: PackageManager.NameNotFoundException) {
-            false
-        }
-
         /**
          * Layers every look shares, or null when anything is missing.
          *
-         * Runs on the IO dispatcher because it decodes five images. The broad
-         * catch is deliberate at this boundary: the other APK is a third-party
-         * surface whose resource names, visibility or very presence can change
-         * without a compile-time signal here.
+         * Runs on the IO dispatcher because it decodes five images.
          */
         suspend fun loadBase(context: Context): Base? = withContext(Dispatchers.IO) {
             try {
-                val resources = resourcesOf(context)
                 fun bitmap(name: String, width: Int, height: Int): ImageBitmap? =
-                    drawable(resources, name)?.toImageBitmap(width, height)
+                    drawable(context, name)?.toImageBitmap(width, height)
 
                 val housing = bitmap("widget_bg_p100", WIDGET_W, WIDGET_H)
                     ?: return@withContext null
@@ -115,9 +93,8 @@ class ClockPackAssets private constructor(
             look: ClockLook,
         ): Map<Int, ImageBitmap>? = withContext(Dispatchers.IO) {
             try {
-                val resources = resourcesOf(context)
                 val digits = MOCK_DIGITS.toList().mapNotNull { digit ->
-                    drawable(resources, "digit_${digit}_${look.key}")
+                    drawable(context, "digit_${digit}_${look.key}")
                         ?.toImageBitmap(DIGIT_W, DIGIT_H)
                         ?.let { digit to it }
                 }.toMap()
@@ -127,15 +104,9 @@ class ClockPackAssets private constructor(
             }
         }
 
-        private fun resourcesOf(context: Context) =
-            context.createPackageContext(CLOCK_PACKAGE, Context.CONTEXT_IGNORE_SECURITY)
-                .resources
-
-        private fun drawable(
-            resources: android.content.res.Resources,
-            name: String,
-        ): Drawable? {
-            val id = resources.getIdentifier(name, "drawable", CLOCK_PACKAGE)
+        private fun drawable(context: Context, name: String): Drawable? {
+            val resources = context.resources
+            val id = resources.getIdentifier(name, "drawable", context.packageName)
             return if (id == 0) null else resources.getDrawable(id, null)
         }
 

@@ -241,8 +241,6 @@ private fun ProfileExportSection(state: ThemeAppState) {
                     ThemeProfileExporter.Result.Failed -> R.string.about_profile_failed
                     is ThemeProfileExporter.Result.Saved -> when (result.clock) {
                         ThemeProfileExporter.ClockStatus.INCLUDED -> R.string.about_profile_saved
-                        ThemeProfileExporter.ClockStatus.NOT_INSTALLED ->
-                            R.string.about_profile_saved_no_clock
                         ThemeProfileExporter.ClockStatus.UNREADABLE ->
                             R.string.about_profile_saved_unreadable
                     }

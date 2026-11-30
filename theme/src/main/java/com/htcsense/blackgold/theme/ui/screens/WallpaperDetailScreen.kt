@@ -202,7 +202,7 @@ private fun DetailTopBar(title: String, onBack: () -> Unit) {
         }
         Spacer(Modifier.width(12.dp))
         Text(
-            text = stringResource(R.string.app_name),
+            text = stringResource(R.string.theme_pack_name),
             color = TextPrimary,
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,

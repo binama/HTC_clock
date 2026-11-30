@@ -44,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -150,9 +149,6 @@ fun ThemePreviewScreen(state: ThemeAppState) {
     var chosenKey by rememberSaveable { mutableStateOf(initialKey) }
     val look = PREVIEW_LOOKS.first { it.key == chosenKey }
 
-    val context = LocalContext.current
-    val clockInstalled = remember { ClockPackAssets.isInstalled(context) }
-
     Column(
         Modifier
             .fillMaxSize()
@@ -232,14 +228,6 @@ fun ThemePreviewScreen(state: ThemeAppState) {
             style = MaterialTheme.typography.bodySmall,
             color = TextMuted,
         )
-        if (!clockInstalled) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.preview_clock_missing),
-                style = MaterialTheme.typography.bodySmall,
-                color = GoldDim,
-            )
-        }
         Spacer(Modifier.height(12.dp))
     }
 }

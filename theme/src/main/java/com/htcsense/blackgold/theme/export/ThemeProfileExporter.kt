@@ -3,7 +3,6 @@ package com.htcsense.blackgold.theme.export
 import android.content.Context
 import android.net.Uri
 import com.htcsense.blackgold.theme.catalog.ICON_GLYPHS
-import com.htcsense.blackgold.theme.preview.ClockPackAssets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -13,15 +12,11 @@ import java.time.Instant
 /**
  * Writes the user's theme profile (clock.md section 59).
  *
- * The document deliberately merges two owners. Wallpaper, preset, icon style and
- * the app language live in this package; the clock settings live in the clock
- * app's DataStore and have to travel through its signature-protected provider,
- * because a separate package cannot read that file. The clock side returns one
- * JSON object, already keyed and typed next to its defaults, and this class
- * embeds it under `clock` rather than re-declaring any preference names.
+ * The clock profile provider owns the JSON schema for the clock settings. This
+ * exporter embeds that document under `clock` alongside the theme selection.
  *
  * `searchWidgetSettings` and `lockScreenSettings` are null because neither has
- * settings: the search widget is one fixed pill that opens the system search,
+ * settings: the search widget follows the clock appearance,
  * and the clock app never writes lock screen settings (the system's own lock
  * screen widgets are the only possible owner). Null is the honest value; an
  * invented object would imply a configuration the user cannot change.
@@ -51,7 +46,7 @@ object ThemeProfileExporter {
     )
 
     /** Whether the clock half made it into the file. */
-    enum class ClockStatus { INCLUDED, NOT_INSTALLED, UNREADABLE }
+    enum class ClockStatus { INCLUDED, UNREADABLE }
 
     sealed interface Result {
         data class Saved(val clock: ClockStatus) : Result
@@ -62,20 +57,14 @@ object ThemeProfileExporter {
      * Builds and writes the profile.
      *
      * The broad catch at this boundary is deliberate: the destination may become
-     * unwritable after the picker returns, and the provider belongs to another
-     * APK that can be missing or refuse the caller. A profile that is only half
-     * written would be worse than a clear failure, so the bytes are assembled in
-     * memory and written once.
+     * unwritable after the picker returns, so the bytes are assembled in memory
+     * and written once.
      */
     suspend fun export(context: Context, target: Uri, selection: Selection): Result =
         withContext(Dispatchers.IO + NonCancellable) {
             try {
                 val clock = readClockSettings(context)
-                val clockStatus = when {
-                    clock != null -> ClockStatus.INCLUDED
-                    ClockPackAssets.isInstalled(context) -> ClockStatus.UNREADABLE
-                    else -> ClockStatus.NOT_INSTALLED
-                }
+                val clockStatus = if (clock != null) ClockStatus.INCLUDED else ClockStatus.UNREADABLE
                 val document = JSONObject().apply {
                     put("schemaVersion", SCHEMA_VERSION)
                     put("exportedAt", Instant.now().toString())

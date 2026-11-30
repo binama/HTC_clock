@@ -73,5 +73,15 @@ Evidence: search_gold.png, search_platinum.png, search_carbon.png (pending)
 - Platinum → Luxury Gold после reboot: Search Widget автоматически обновился (без запуска Theme Pack, без переустановки виджета)
 - Обновление через broadcast + перечитывание ClockProfileProvider; click handlers сохранены
 - Evidence: search_live_sync_after_reboot.png, /tmp/after_reboot_luxury_check.png
+
+### Синхронизация темы на POCO X6 Pro с HyperOS
+
+При переходе Platinum Silver → Luxury Gold часы перекрашивались, а поиск сохранял серебристый фон и иконки. В `dumpsys activity broadcasts` HyperOS пометила доставку `CLOCK_PROFILE_CHANGED` как `SKIPPED` с причиной `Security_WakePath Restrict`.
+
+После сохранения темы или ручного режима дня и ночи HTC Clock вызывает провайдер обновления Theme Pack. Провайдер проверяет разрешение уровня подписи, перечитывает текущий профиль часов и одним вызовом обновляет все размещённые строки поиска. Для старых версий Theme Pack часы по-прежнему отправляют `CLOCK_PROFILE_CHANGED`.
+
+На POCO поверх установленных приложений поставлены подписанные сборки HTC Clock 1.1.0 и Theme Pack 1.0.0. На рабочем столе проверена цепочка Platinum Silver → Luxury Gold → Carbon Dark → Luxury Gold. Цвет фона, рамки и иконки поиска менялся без открытия Theme Pack и без пересоздания виджета. Вызов провайдера из оболочки ADB без разрешения вернул `SecurityException`.
+
+Дополнительно процесс Theme Pack выгружен из памяти. При следующем переключении темы строка поиска обновилась, а процесс запустился автоматически.
 - Live sync after reboot — PASS
 - Day/Night live sync after reboot — PASS (по механизму, визуально проверено через изменения)

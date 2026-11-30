@@ -27,8 +27,8 @@ android {
         applicationId = "com.htcsense.blackgold"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 6
+        versionName = "1.2.2"
 
         // Open-Meteo needs no API key.
         buildConfigField("String", "OPEN_METEO_BASE_URL", "\"https://api.open-meteo.com/\"")
@@ -111,6 +111,8 @@ tasks.matching { it.name == "assembleDebug" }.configureEach {
 }
 
 dependencies {
+    implementation(project(":theme"))
+
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.activity:activity-compose:1.10.1")

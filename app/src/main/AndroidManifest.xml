@@ -11,9 +11,7 @@
         android:required="false" />
 
     <!--
-      Lets the separately installed Theme Pack read these settings for its
-      theme-profile.json export. Signature-level: only an app signed with the
-      same key can hold it, and the exported city coordinates require that.
+      Protects the read-only profile used by the profile exporter and older builds.
     -->
     <permission
         android:name="com.htcsense.blackgold.permission.READ_CLOCK_SETTINGS"
@@ -149,8 +147,21 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".widget.SearchWidgetProvider"
+            android:exported="false"
+            android:label="@string/search_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_OPTIONS_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/search_widget_info" />
+        </receiver>
+
         <!--
-          The Theme Pack reads one JSON document with the current settings from
+          The profile exporter reads one JSON document with the current settings from
           here, under the signature permission above. Read-only by design: this
           app is the owner of the settings and the only writer.
         -->

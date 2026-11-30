@@ -114,7 +114,11 @@
     <string name="settings_theme_legacy">УСТАРЕВШИЕ</string>
     <string name="settings_section_clock_look">ВИД ЧАСОВ</string>
     <string name="pref_provider">Источник погоды</string>
-    <string name="pref_provider_open_meteo">Open-Meteo</string>
+    <string name="weather_current_location">Текущее место</string>
+    <string name="pref_provider_open_meteo">Авто (Open-Meteo)</string>
+    <string name="pref_provider_ecmwf">ECMWF IFS</string>
+    <string name="pref_provider_noaa">NOAA GFS</string>
+    <string name="pref_provider_summary">Все варианты загружаются через Open-Meteo. Текущая погода и прогноз рассчитываются по данным выбранной модели.</string>
     <string name="pref_update_interval">Интервал обновления</string>
     <string name="settings_row_city">Город</string>
     <string name="settings_section_style">СТИЛЬ</string>
@@ -238,6 +242,9 @@
     <string name="about_build">Сборка %1$d</string>
     <string name="about_description">Часы, погода, будильники и календарь в стиле HTC Sense.</string>
     <string name="about_weather_source">Источник погоды: Open-Meteo</string>
-    <string name="about_theme_pack">Theme Pack — отдельное приложение</string>
+    <string name="about_theme_pack">Обои, иконки и поисковый виджет входят в приложение</string>
+    <string name="settings_open_theme_pack">Обои и иконки</string>
+    <string name="settings_add_search_widget">Добавить строку поиска</string>
+    <string name="add_search_widget_instructions">Нажмите и удерживайте свободное место на рабочем столе, откройте «Виджеты» и выберите «Black &amp; Gold Поиск» в группе «HTC Sense Black &amp; Gold».</string>
     <string name="about_copyright">© Проект HTC Clock</string>
 </resources>

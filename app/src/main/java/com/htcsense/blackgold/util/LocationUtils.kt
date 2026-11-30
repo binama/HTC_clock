@@ -9,7 +9,7 @@ import android.location.LocationManager
 import android.util.Log
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 
@@ -24,7 +24,7 @@ import java.util.Locale
 object LocationUtils {
 
     private const val TAG = "LocationUtils"
-    private const val LOOKUP_TIMEOUT_MS = 2500L
+    private const val LOOKUP_TIMEOUT_MS = 1200L
 
     fun hasPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
@@ -44,18 +44,20 @@ object LocationUtils {
         }
     }
 
-    /** Approximate place name for the last known fix, or null. */
-    suspend fun lastKnownCityName(context: Context): String? {
-        val location = lastKnownLocation(context) ?: return null
-        return withTimeoutOrNull(LOOKUP_TIMEOUT_MS) {
-            withContext(Dispatchers.IO) {
-                runCatching {
+    /** Reverse-geocode the same fix that is sent to the forecast API. */
+    suspend fun cityNameAt(context: Context, location: Location, locale: Locale): String? =
+        withTimeoutOrNull(LOOKUP_TIMEOUT_MS) {
+            try {
+                runInterruptible(Dispatchers.IO) {
                     @Suppress("DEPRECATION")
-                    val geocoder = Geocoder(context, Locale.getDefault())
+                    val geocoder = Geocoder(context, locale)
                     val names = geocoder.getFromLocation(location.latitude, location.longitude, 1)
                     names?.firstOrNull()?.locality ?: names?.firstOrNull()?.subAdminArea
-                }.getOrNull()
+                }
+            } catch (e: java.io.IOException) {
+                null
+            } catch (e: IllegalArgumentException) {
+                null
             }
         }
-    }
 }

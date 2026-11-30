@@ -21,7 +21,7 @@ class WeatherRefreshWorker(
     override suspend fun doWork(): Result {
         val app = applicationContext as HTCApp
         val settings = app.settingsRepository.settings.first()
-        val before = app.weatherRepository.cached()
+        val before = app.weatherRepository.cached(settings)
 
         // refresh() keeps the old reading on failure, so compare timestamps to
         // decide whether the attempt actually reached the network.
@@ -29,7 +29,7 @@ class WeatherRefreshWorker(
             ?: return Result.retry()
 
         return if (after.fetchedAt != before?.fetchedAt) {
-            WidgetPusher.pushAll(applicationContext, settings)
+            WidgetPusher.pushAllWithLatestSettings(applicationContext)
             Result.success()
         } else {
             Result.retry()

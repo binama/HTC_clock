@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Black &amp; Gold</string>
+    <string name="theme_pack_name">Black &amp; Gold</string>
     <string name="icon_pack_label">Black &amp; Gold Icons</string>
     <string name="search_widget_label">Black &amp; Gold Поиск</string>
+    <string name="app_search_label">Поиск приложений</string>
+    <string name="app_search_empty">Приложения не найдены</string>
+    <string name="app_search_clear">Очистить поиск</string>
+    <string name="app_search_web">Искать в интернете</string>
+    <string name="app_search_launch_error">Не удалось открыть приложение</string>
+    <string name="app_search_web_error">Нет приложения для поиска в интернете</string>
 
     <!-- Уровни -->
     <string name="tier_stock_title">На штатном лаунчере</string>
@@ -31,9 +37,9 @@
     <string name="step_wallpaper_title">Обои</string>
     <string name="step_wallpaper_body">Вкладка «Обои»: выберите обои, нажмите «Применить» и подтвердите. Это единственный шаг, который приложение выполняет за вас — через системный WallpaperManager.</string>
     <string name="step_widget_title">Виджет часов</string>
-    <string name="step_widget_body">Установите Black &amp; Gold Clock отдельно. Добавьте виджет «HTC Sense Black &amp; Gold»: длинное нажатие на главном экране, затем «Виджеты». Во всех обоях эта область оставлена спокойной, чтобы золотые цифры читались.</string>
+    <string name="step_widget_body">Нажмите и удерживайте свободное место на рабочем столе, откройте «Виджеты» и добавьте часы «HTC Sense Black &amp; Gold». На каждом варианте обоев предусмотрено место для часов.</string>
     <string name="step_search_title">Поисковый виджет</string>
-    <string name="step_search_body">Долгое нажатие на рабочий стол, «Виджеты», затем добавьте Black &amp; Gold Search над сеткой приложений. Виджет уже входит в пакет.</string>
+    <string name="step_search_body">В списке виджетов HTC Sense Black &amp; Gold выберите «Black &amp; Gold Поиск». Если у вас уже есть строка поиска из прежнего приложения Theme Pack, добавьте новую на её место.</string>
     <string name="step_iconpack_title">Icon pack</string>
     <string name="step_iconpack_body">Если лаунчер поддерживает icon pack, примените «Black &amp; Gold» в его настройках оформления. Вкладка «Иконки» показывает, поддерживает ли текущий лаунчер этот пакет.</string>
     <string name="step_launcher_title">Совместимый лаунчер</string>
@@ -44,7 +50,6 @@
     <string name="step_preview_body">Вкладка «Макет»: выберите пресет и проверьте, как часы, поиск и док смотрятся вместе. Макет — рисунок, он ничего не применяет.</string>
 
     <string name="search_hint">Поиск</string>
-    <string name="cd_search_icon">Поиск Google</string>
     <string name="cd_search_voice">Голосовой поиск</string>
     <string name="cd_search_lens">Поиск по фото</string>
     <string name="cd_search_ai">ИИ-поиск</string>
@@ -76,7 +81,7 @@
 
     <!-- Детальный экран -->
     <string name="detail_widget_preview">С виджетом часов</string>
-    <string name="detail_widget_preview_body">Виджет нарисован в его настоящих пропорциях из файлов самого приложения часов. Его показания — фиксированный пример; живой виджет — отдельное замороженное приложение.</string>
+    <string name="detail_widget_preview_body">Предпросмотр показывает виджет в его настоящих пропорциях и использует те же изображения. Время и погода приведены для примера.</string>
     <string name="detail_widget_on">Виджет показан поверх обоев</string>
     <string name="detail_widget_off">Виджет скрыт</string>
     <string name="detail_role">Роль в пакете</string>
@@ -111,7 +116,7 @@
     <string name="preset_carbon_title">Carbon AMOLED</string>
     <string name="preset_carbon_body">Спокойный вариант по умолчанию. Почти без яркости, поэтому OLED-панель гасит пиксели, которые должны быть выключены.</string>
     <string name="preset_tech_title">Black Gold Tech</string>
-    <string name="preset_tech_body">Строгий вариант: тонкие золотые линии и жёсткие углы вместо текстуры. По критерию золота из аудита здесь 0,8 % пикселей против 9,9 % у Luxury, — поэтому сначала читается геометрия, а потом металл.</string>
+    <string name="preset_tech_body" formatted="false">Строгий вариант: тонкие золотые линии и жёсткие углы вместо текстуры. По критерию золота из аудита здесь 0,8 % пикселей против 9,9 % у Luxury, — поэтому сначала читается геометрия, а потом металл.</string>
 
     <!-- Theme Preview (§53) -->
     <string name="tab_preview">Макет</string>
@@ -129,7 +134,6 @@
     <string name="preview_tech_title">Black Gold Tech</string>
     <string name="preview_tech_body">Набора цифр Tech нет, поэтому здесь показан набор AMOLED. Всё остальное — тонкие золотые линии и строгая геометрия.</string>
     <string name="preview_note">Это рисунок, а не снимок экрана: время, дата и погода — фиксированный пример, а переключатель ничего не применяет. В доке — иконки самого пакета, так, как они выглядели бы в лаунчере с поддержкой icon pack; штатный HyperOS их не показывает.</string>
-    <string name="preview_clock_missing">Приложение часов (HTC Sense Black &amp; Gold) не установлено, поэтому на месте часов показана заглушка. Это отдельная установка.</string>
     <string name="preview_mock_cd">Рисунок домашнего экрана POCO X6 Pro с выбранным пресетом</string>
 
     <!-- Icon pack -->
@@ -169,16 +173,15 @@
     <string name="about_apply_theme">Применить тему</string>
     <string name="about_apply_theme_body">Порядок, в котором тема собирается на HyperOS. Приложение применяет обои и рисует макет; виджеты, иконки и док настраиваются в штатных экранах лаунчера, потому что Android не даёт обычному приложению менять их программно.</string>
     <string name="about_profile">Профиль темы</string>
-    <string name="about_profile_body">Сохраняет пресет, выбранные и применённые обои, стиль иконок, язык и, если приложение часов установлено, его настройки вместе с сохранённым городом. Файл пишется туда, куда вы укажете в системном окне; приложение ничего не отправляет.</string>
+    <string name="about_profile_body">Сохраняет пресет, выбранные и применённые обои, стиль иконок, язык и настройки часов вместе с выбранным городом. Место сохранения выбирается в системном окне.</string>
     <string name="about_profile_export">Сохранить theme-profile.json</string>
     <string name="about_profile_saved">Профиль сохранён.</string>
-    <string name="about_profile_saved_no_clock">Профиль сохранён без настроек часов: приложение часов не установлено.</string>
     <string name="about_profile_saved_unreadable">Профиль сохранён без настроек часов: их не удалось прочитать.</string>
     <string name="about_profile_failed">Не удалось сохранить профиль.</string>
     <string name="about_limits">Чего это приложение не делает</string>
     <string name="about_limit_wallpaper">Эти восемь обоев утверждены по контактному листу и замерам. На экране телефона не видел ни один из них.</string>
     <string name="about_limit_icons">Иконки ни разу не отрисовывались в лаунчере, потому что штатный не умеет их показывать. Геометрия измерена, внешний вид на устройстве не проверен.</string>
-    <string name="about_limit_widget">Виджет часов — отдельное приложение, он заморожен. То, что вы видите поверх обоев, это рисунок виджета, а не сам виджет.</string>
+    <string name="about_limit_widget">Поверх обоев показан предпросмотр часов. Живой виджет можно добавить из списка виджетов рабочего стола.</string>
     <string name="about_limit_fallback">Непокрытые приложения сохраняют свои иконки. Возможность перекрасить всё намеренно выключена, пока это не будет оценено на живом лаунчере.</string>
     <string name="about_frozen_title">Замороженные ресурсы</string>
     <string name="about_frozen_body">Восемь обоев и 18 иконок утверждены и не меняются без дефекта, найденного на устройстве. Этот экран и поисковый виджет — то, что ещё дорабатывается.</string>

@@ -79,6 +79,7 @@ import com.htcsense.blackgold.data.DayNightMode
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.SettingsRepository
 import com.htcsense.blackgold.data.WeatherRepository
+import com.htcsense.blackgold.data.WeatherSource
 import com.htcsense.blackgold.data.WidgetTheme
 import com.htcsense.blackgold.data.WidgetForecast
 import kotlinx.coroutines.launch
@@ -92,11 +93,13 @@ fun SettingsScreen(
     weatherRepository: WeatherRepository,
     onAutoLocationChanged: (Boolean) -> Unit,
     onSettingsApplied: () -> Unit,
-    onCityChanged: () -> Unit,
+    onWeatherSettingsChanged: () -> Unit,
     onLanguageChanged: (String) -> Unit,
     exactAlarmAllowed: Boolean,
     onRequestExactAlarm: () -> Unit,
     onOpenAlarms: () -> Unit,
+    onOpenThemePack: () -> Unit,
+    onAddSearchWidget: () -> Unit,
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -144,9 +147,8 @@ fun SettingsScreen(
         ValueRow(
             material = m,
             label = stringResource(R.string.pref_provider),
-            value = stringResource(R.string.pref_provider_open_meteo),
-            clickable = false,
-        )
+            value = stringResource(settings.weatherSource.labelRes),
+        ) { pick = Pick.WeatherSource }
         ValueRow(
             material = m,
             label = stringResource(R.string.pref_update_interval),
@@ -224,6 +226,23 @@ fun SettingsScreen(
         }
     }
 
+    val homeScreenOptions: @Composable () -> Unit = {
+        Panel(m) {
+            NavigationRow(
+                material = m,
+                label = stringResource(R.string.settings_open_theme_pack),
+                last = false,
+                onClick = onOpenThemePack,
+            )
+            NavigationRow(
+                material = m,
+                label = stringResource(R.string.settings_add_search_widget),
+                last = true,
+                onClick = onAddSearchWidget,
+            )
+        }
+    }
+
     val forecastRow: @Composable (Boolean) -> Unit = { last ->
         ValueRow(
             material = m,
@@ -289,6 +308,8 @@ fun SettingsScreen(
                     }
 
                     SettingsSection.Widget -> {
+                        homeScreenOptions()
+                        Spacer(Modifier.height(16.dp))
                         Panel(m) { dayNightRow(true) }
                         Spacer(Modifier.height(16.dp))
                         appearance()
@@ -310,6 +331,8 @@ fun SettingsScreen(
                     }
 
                     SettingsSection.Advanced -> {
+                        homeScreenOptions()
+                        Spacer(Modifier.height(14.dp))
                         Panel(m) {
                             dayNightRow(false)
                             ValueRow(
@@ -444,6 +467,22 @@ fun SettingsScreen(
             },
         )
 
+        Pick.WeatherSource -> PickerDialog(
+            material = m,
+            title = stringResource(R.string.pref_provider),
+            summary = stringResource(R.string.pref_provider_summary),
+            options = WeatherSource.entries.map { stringResource(it.labelRes) to it },
+            selected = settings.weatherSource,
+            onDismiss = { pick = null },
+            onSelect = { source ->
+                pick = null
+                if (source != settings.weatherSource) scope.launch {
+                    repository.setWeatherSource(source)
+                    onWeatherSettingsChanged()
+                }
+            },
+        )
+
         null -> Unit
     }
 
@@ -454,13 +493,13 @@ fun SettingsScreen(
             repository = repository,
             weatherRepository = weatherRepository,
             onAutoLocationChanged = onAutoLocationChanged,
-            onApplied = onCityChanged,
+            onApplied = onWeatherSettingsChanged,
             onDismiss = { cityOpen = false },
         )
     }
 }
 
-private enum class Pick { Language, TimeFormat, Units, Forecast }
+private enum class Pick { Language, TimeFormat, Units, Forecast, WeatherSource }
 
 private enum class SettingsSection(
     @androidx.annotation.StringRes val label: Int,

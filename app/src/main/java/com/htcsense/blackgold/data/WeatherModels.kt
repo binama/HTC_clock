@@ -1,5 +1,18 @@
 package com.htcsense.blackgold.data
 
+import androidx.annotation.StringRes
+import com.htcsense.blackgold.R
+
+enum class WeatherSource(val model: String, @StringRes val labelRes: Int) {
+    AUTOMATIC("best_match", R.string.pref_provider_open_meteo),
+    ECMWF("ecmwf_ifs025", R.string.pref_provider_ecmwf),
+    NOAA("gfs_seamless", R.string.pref_provider_noaa);
+
+    companion object {
+        fun fromModel(model: String?): WeatherSource = entries.firstOrNull { it.model == model } ?: AUTOMATIC
+    }
+}
+
 /** A resolved place we can request weather for. */
 data class City(
     val name: String,
@@ -54,7 +67,16 @@ data class Weather(
      */
     val daily: List<DailyPoint> = emptyList(),
     val forecastOffsetSeconds: Int? = null,
+    val location: WeatherLocation? = null,
 ) {
+    fun matchesLocation(settings: Settings): Boolean = when (val place = location) {
+        WeatherLocation.Automatic -> settings.useAutoLocation
+        is WeatherLocation.Manual -> settings.city?.let { city ->
+            place.latitude == city.latitude && place.longitude == city.longitude
+        } ?: false
+        null -> false
+    }
+
     val forecastZone: java.time.ZoneId
         get() = forecastOffsetSeconds?.let { java.time.ZoneOffset.ofTotalSeconds(it) }
             ?: java.time.ZoneId.systemDefault()
@@ -68,6 +90,11 @@ data class Weather(
     companion object {
         const val STALE_AFTER_MS = 3 * 60 * 60 * 1000L
     }
+}
+
+sealed interface WeatherLocation {
+    data object Automatic : WeatherLocation
+    data class Manual(val latitude: Double, val longitude: Double) : WeatherLocation
 }
 
 /** One hour of the short forecast, already resolved to a displayable point. */

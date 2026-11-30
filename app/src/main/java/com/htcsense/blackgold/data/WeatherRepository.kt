@@ -2,11 +2,15 @@ package com.htcsense.blackgold.data
 
 import android.content.Context
 import android.util.Log
+import com.htcsense.blackgold.R
+import com.htcsense.blackgold.util.LocaleUtils
 import com.htcsense.blackgold.util.LocationUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -41,18 +45,20 @@ class WeatherRepository(context: Context) {
      * Emitting here instead means every writer - the manual Refresh button, the
      * WorkManager job, the minute tick - updates the app for free.
      */
-    private val _state = MutableStateFlow<Weather?>(null)
-    val state: StateFlow<Weather?> = _state.asStateFlow()
+    private val _readings = MutableStateFlow(
+        WeatherSource.entries.mapNotNull { source -> readCache(source)?.let { source to it } }.toMap(),
+    )
+    val readings: StateFlow<Map<WeatherSource, Weather>> = _readings.asStateFlow()
 
-    init {
-        _state.value = readCache()
-    }
+    /** Last successful reading compatible with the selected model and place. */
+    fun cached(settings: Settings): Weather? =
+        _readings.value[settings.weatherSource]?.takeIf { it.matchesLocation(settings) }
 
-    /** The cached reading, or null if nothing was ever fetched. */
-    fun cached(): Weather? = readCache()
+    private fun cacheKey(source: WeatherSource): String =
+        if (source == WeatherSource.AUTOMATIC) KEY_PAYLOAD else "${KEY_PAYLOAD}_${source.model}"
 
-    private fun readCache(): Weather? {
-        val raw = prefs.getString(KEY_PAYLOAD, null) ?: return null
+    private fun readCache(source: WeatherSource): Weather? {
+        val raw = prefs.getString(cacheKey(source), null) ?: return null
         return runCatching { parse(JSONObject(raw)) }.getOrNull()
     }
 
@@ -62,29 +68,31 @@ class WeatherRepository(context: Context) {
      * @return the fresh reading on success, otherwise the cached one, otherwise null.
      */
     suspend fun refresh(settings: Settings, force: Boolean = false): Weather? = withContext(Dispatchers.IO) {
-        if (!force && mutex.isLocked) return@withContext cached()
+        val source = settings.weatherSource
+        if (!force && mutex.isLocked) return@withContext cached(settings)
         mutex.withLock {
-            val city = resolveCity(settings) ?: return@withLock cached()
             try {
+                val place = resolvePlace(settings) ?: return@withLock cached(settings)
                 val response = api.forecast(
-                    latitude = city.latitude,
-                    longitude = city.longitude,
+                    latitude = place.latitude,
+                    longitude = place.longitude,
+                    model = source.model,
                 )
                 val current = response.current
                 val temp = current?.temperature_2m
                 if (temp == null) {
                     Log.w(TAG, "forecast returned no current temperature")
-                    return@withLock cached()
+                    return@withLock cached(settings)
                 }
                 val offset = response.utc_offset_seconds?.takeIf { it in -64800..64800 }
                 val zone = offset?.let(java.time.ZoneOffset::ofTotalSeconds) ?: java.time.ZoneId.systemDefault()
                 val reading = Weather(
                     temperatureC = temp,
-                    weatherCode = current.weather_code ?: 0,
+                    weatherCode = current.weather_code ?: -1,
                     isDay = (current.is_day ?: 1) == 1,
                     highC = response.daily?.temperature_2m_max?.firstOrNull(),
                     lowC = response.daily?.temperature_2m_min?.firstOrNull(),
-                    cityName = city.shortName,
+                    cityName = place.name,
                     fetchedAt = System.currentTimeMillis(),
                     sunriseAt = todayAt(response.daily?.sunrise),
                     sunsetAt = todayAt(response.daily?.sunset),
@@ -97,13 +105,16 @@ class WeatherRepository(context: Context) {
                     visibilityM = currentHourValue(response.hourly) { it.visibility },
                     daily = dailyPoints(response.daily, response.hourly, zone),
                     forecastOffsetSeconds = offset,
+                    location = place.location,
                 )
-                persist(reading)
+                persist(source, reading)
                 reading
-            } catch (t: Throwable) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 // Offline, DNS failure, HTTP error: keep showing the last known data.
-                Log.w(TAG, "weather refresh failed, keeping cached reading", t)
-                cached()
+                Log.w(TAG, "${source.model} refresh failed, keeping its cached reading", e)
+                cached(settings)
             }
         }
     }
@@ -118,7 +129,7 @@ class WeatherRepository(context: Context) {
         settings: Settings,
         intervalMs: Long = DEFAULT_INTERVAL_MS,
     ): Weather? {
-        val cached = cached()
+        val cached = cached(settings)
         val age = System.currentTimeMillis() - (cached?.fetchedAt ?: 0L)
         return if (cached == null || age > intervalMs) refresh(settings) else cached
     }
@@ -137,22 +148,29 @@ class WeatherRepository(context: Context) {
         }.getOrDefault(emptyList())
     }
 
-    /**
-     * Automatic city detection is optional; without a permission or a stored
-     * city we simply have no weather rather than blocking anything (spec §9).
-     */
-    private suspend fun resolveCity(settings: Settings): City? {
+    private data class ForecastPlace(
+        val name: String,
+        val latitude: Double,
+        val longitude: Double,
+        val location: WeatherLocation = WeatherLocation.Manual(latitude, longitude),
+    )
+
+    private suspend fun resolvePlace(settings: Settings): ForecastPlace? {
         if (settings.useAutoLocation) {
-            val located = LocationUtils.lastKnownCityName(appContext)
-            if (located != null) {
-                val results = searchCity(located)
-                results.firstOrNull()?.let { return it }
+            val fix = LocationUtils.lastKnownLocation(appContext)
+            if (fix != null) {
+                val context = LocaleUtils.localized(appContext, settings.languageTag)
+                val locale = context.resources.configuration.locales[0]
+                val name = LocationUtils.cityNameAt(context, fix, locale)
+                    ?: context.getString(R.string.weather_current_location)
+                return ForecastPlace(name.uppercase(locale), fix.latitude, fix.longitude, WeatherLocation.Automatic)
             }
         }
-        return settings.city
+        val city = settings.city ?: return null
+        return ForecastPlace(city.shortName, city.latitude, city.longitude)
     }
 
-    private fun persist(weather: Weather) {
+    private fun persist(source: WeatherSource, weather: Weather) {
         val json = JSONObject().apply {
             put("t", weather.temperatureC)
             put("c", weather.weatherCode)
@@ -185,6 +203,14 @@ class WeatherRepository(context: Context) {
             }
             put("n", weather.cityName)
             put("at", weather.fetchedAt)
+            when (val location = weather.location) {
+                WeatherLocation.Automatic -> put("auto", true)
+                is WeatherLocation.Manual -> {
+                    put("lat", location.latitude)
+                    put("lon", location.longitude)
+                }
+                null -> Unit
+            }
             weather.forecastOffsetSeconds?.let { put("tz", it) }
             if (weather.daily.isNotEmpty()) {
                 put("dy", JSONArray().apply {
@@ -211,8 +237,8 @@ class WeatherRepository(context: Context) {
                 })
             }
         }
-        prefs.edit().putString(KEY_PAYLOAD, json.toString()).apply()
-        _state.value = weather
+        prefs.edit().putString(cacheKey(source), json.toString()).apply()
+        _readings.update { it + (source to weather) }
     }
 
     /**
@@ -246,7 +272,7 @@ class WeatherRepository(context: Context) {
             out += HourPoint(
                 at = millis,
                 temperatureC = temp,
-                weatherCode = dto.weather_code?.getOrNull(i) ?: 0,
+                weatherCode = dto.weather_code?.getOrNull(i) ?: -1,
                 isDay = (dto.is_day?.getOrNull(i) ?: 1) == 1,
             )
             if (out.size == HOURLY_KEEP) break
@@ -284,7 +310,7 @@ class WeatherRepository(context: Context) {
             val dayKey = java.time.Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().toEpochDay()
             out += DailyPoint(
                 dateMillis = millis,
-                weatherCode = dto.weather_code?.getOrNull(i) ?: 0,
+                weatherCode = dto.weather_code?.getOrNull(i) ?: -1,
                 maxC = max,
                 minC = min,
                 hours = byDay[dayKey].orEmpty(),
@@ -308,7 +334,7 @@ class WeatherRepository(context: Context) {
             out.getOrPut(dayKey) { ArrayList(24) } += HourPoint(
                 at = millis,
                 temperatureC = temp,
-                weatherCode = h.weather_code?.getOrNull(i) ?: 0,
+                weatherCode = h.weather_code?.getOrNull(i) ?: -1,
                 isDay = (h.is_day?.getOrNull(i) ?: 1) == 1,
             )
         }
@@ -339,6 +365,13 @@ class WeatherRepository(context: Context) {
     private fun parse(json: JSONObject): Weather? {
         val temp = json.optDouble("t", Double.NaN)
         if (temp.isNaN()) return null
+        val latitude = json.optDouble("lat")
+        val longitude = json.optDouble("lon")
+        val location = when {
+            json.optBoolean("auto") -> WeatherLocation.Automatic
+            latitude in -90.0..90.0 && longitude in -180.0..180.0 -> WeatherLocation.Manual(latitude, longitude)
+            else -> null
+        }
         return Weather(
             temperatureC = temp,
             weatherCode = json.optInt("c", 0),
@@ -358,6 +391,7 @@ class WeatherRepository(context: Context) {
             visibilityM = if (json.has("vi")) json.optDouble("vi") else null,
             daily = parseDaily(json.optJSONArray("dy")),
             forecastOffsetSeconds = json.optInt("tz", Int.MIN_VALUE).takeIf { it in -64800..64800 },
+            location = location,
         )
     }
 

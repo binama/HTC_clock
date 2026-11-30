@@ -34,6 +34,7 @@ interface WeatherApi {
     suspend fun forecast(
         @Query("latitude") latitude: Double,
         @Query("longitude") longitude: Double,
+        @Query("models") model: String,
         @Query("current") current: String =
             "temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,pressure_msl",
         @Query("daily") daily: String =

@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Black &amp; Gold</string>
+    <string name="theme_pack_name">Black &amp; Gold</string>
     <string name="icon_pack_label">Black &amp; Gold Icons</string>
     <string name="search_widget_label">Black &amp; Gold Search</string>
+    <string name="app_search_label">Search apps</string>
+    <string name="app_search_empty">No apps found</string>
+    <string name="app_search_clear">Clear search</string>
+    <string name="app_search_web">Search the web</string>
+    <string name="app_search_launch_error">Couldn’t open the app</string>
+    <string name="app_search_web_error">No app can open the web search</string>
 
     <!-- Tiers -->
     <string name="tier_stock_title">On your stock launcher</string>
@@ -31,9 +37,9 @@
     <string name="step_wallpaper_title">Wallpaper</string>
     <string name="step_wallpaper_body">Wallpapers tab: pick one, tap Apply and confirm. This is the only step the app performs for you, through the system WallpaperManager.</string>
     <string name="step_widget_title">Clock widget</string>
-    <string name="step_widget_body">Install Black &amp; Gold Clock separately. Add the HTC Sense Black &amp; Gold widget: long-press the home screen, then Widgets. Every wallpaper keeps that area quiet so the gold digits stay legible.</string>
+    <string name="step_widget_body">Long-press the home screen, open Widgets and add the HTC Sense Black &amp; Gold clock. Each wallpaper leaves room for the clock.</string>
     <string name="step_search_title">Search widget</string>
-    <string name="step_search_body">Long-press the home screen, choose Widgets and add Black &amp; Gold Search above the app grid. The widget is already part of this pack.</string>
+    <string name="step_search_body">In the HTC Sense Black &amp; Gold widget group, choose Black &amp; Gold Search. If you already use the search bar from the older Theme Pack app, add this one in its place.</string>
     <string name="step_iconpack_title">Icon pack</string>
     <string name="step_iconpack_body">If your launcher supports icon packs, apply Black &amp; Gold in its appearance settings. The Icons tab shows whether the current launcher supports this pack.</string>
     <string name="step_launcher_title">Compatible launcher</string>
@@ -43,7 +49,6 @@
     <string name="step_preview_title">Preview</string>
     <string name="step_preview_body">Preview tab: choose a preset and check how the clock, search and dock look together. The mock is a drawing; it applies nothing.</string>
     <string name="search_hint">Search</string>
-    <string name="cd_search_icon">Google Search</string>
     <string name="cd_search_voice">Voice search</string>
     <string name="cd_search_lens">Search by image</string>
     <string name="cd_search_ai">AI search</string>
@@ -75,7 +80,7 @@
 
     <!-- Detail -->
     <string name="detail_widget_preview">With the clock widget</string>
-    <string name="detail_widget_preview_body">The widget drawn at its real proportions from the clock app\'s own files. Its readings are fixed samples; the live widget is a separate frozen app.</string>
+    <string name="detail_widget_preview_body">The preview uses the same artwork and proportions as the clock widget, with sample readings.</string>
     <string name="detail_widget_on">Widget shown over the wallpaper</string>
     <string name="detail_widget_off">Widget hidden</string>
     <string name="detail_role">Role in the pack</string>
@@ -128,7 +133,6 @@
     <string name="preview_tech_title">Black Gold Tech</string>
     <string name="preview_tech_body">There is no Tech digit set, so this look uses the AMOLED digits. Everything else is thin gold lines and strict geometry.</string>
     <string name="preview_note">A drawing, not a screenshot: the time, date and weather are fixed samples, and switching presets applies nothing. The dock uses the pack\'s own icons, shown as they would look in a launcher that supports icon packs — the stock HyperOS launcher cannot display them.</string>
-    <string name="preview_clock_missing">The clock app (HTC Sense Black &amp; Gold) is not installed, so the clock area shows a placeholder. It is a separate install.</string>
     <string name="preview_mock_cd">Drawing of the POCO X6 Pro home screen with the selected preset</string>
 
     <!-- Icon pack -->
@@ -168,16 +172,15 @@
     <string name="about_apply_theme">Apply the theme</string>
     <string name="about_apply_theme_body">The order in which the theme comes together on HyperOS. The app applies wallpapers and draws the preview; widgets, icons and the dock go through the launcher\'s own screens, because Android does not allow an ordinary app to change them programmatically.</string>
     <string name="about_profile">Theme profile</string>
-    <string name="about_profile_body">Saves the preset, the selected and applied wallpapers, the icon style, the language and, when the clock app is installed, its settings including the saved city. The file is written wherever you choose in the system picker; nothing is uploaded.</string>
+    <string name="about_profile_body">Exports the preset, selected and applied wallpapers, icon style, language and clock settings including the saved city. Choose where to save the file in the system picker.</string>
     <string name="about_profile_export">Save theme-profile.json</string>
     <string name="about_profile_saved">Profile saved.</string>
-    <string name="about_profile_saved_no_clock">Profile saved without clock settings: the clock app is not installed.</string>
     <string name="about_profile_saved_unreadable">Profile saved without clock settings: they could not be read.</string>
     <string name="about_profile_failed">Could not save the profile.</string>
     <string name="about_limits">What this app does not do</string>
     <string name="about_limit_wallpaper">These eight wallpapers have been approved on a contact sheet and by measurement. None of them has been seen on a screen yet.</string>
     <string name="about_limit_icons">The icons have never rendered in a launcher, because the stock one cannot show them. Their geometry is measured, their appearance is not verified on device.</string>
-    <string name="about_limit_widget">The clock widget is a separate app and is frozen. What you see over the wallpaper is a drawing of it, not the widget.</string>
+    <string name="about_limit_widget">The clock shown over the wallpaper is a preview. Add the live clock from the home screen widget picker.</string>
     <string name="about_limit_fallback">Uncovered apps keep their own icons. The option to re-skin everything is deliberately off until it is judged on a real launcher.</string>
     <string name="about_frozen_title">Frozen assets</string>
     <string name="about_frozen_body">The eight wallpapers and the 18 icons are approved and will not change without a defect found on a device. This screen and the search widget are the parts still being built.</string>

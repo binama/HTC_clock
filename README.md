@@ -1,42 +1,47 @@
-# HTC_clock
+<div align="center">
 
-Android Home Screen Widget «HTC Sense Black & Gold» (flip clock) для POCO X6 Pro / HyperOS
-и отдельный Theme Pack: обои, icon pack, поисковый виджет, макет домашнего экрана,
-экспорт профиля и раздел «Применить тему».
+# HTC Clock
 
-Виджет — пять тем (Classic, AMOLED, Luxury, Platinum, Carbon; по умолчанию Carbon),
-свои экраны в стиле виджета: детали погоды с почасовым и 10-дневным прогнозом,
-календарь-сетка месяца и полноценный будильник (свои будильники, звонят сразу).
-Тап по часам → будильник, по дате → календарь, по погоде → детали.
+**Перекидные часы, погода и поиск приложений на рабочем столе Android**
 
-- **[STATUS.md](STATUS.md)** — стабильные точки проекта, что гарантирует каждый тег,
-  замороженная область и известные ограничения. Читать первым.
-- **[docs/review/screens/2026-11-01_in_app_screens.md](docs/review/screens/2026-11-01_in_app_screens.md)** —
-  тема-зависимый UI, маршрутизация тапов и экраны деталей/календаря/будильника.
-- **[docs/review/design_system/2026-11-02_design_system_pass.md](docs/review/design_system/2026-11-02_design_system_pass.md)** —
-  Design System Pass: зафиксированная терминология тем и 12 макетов
-  MOCKUP / CURRENT / PROPOSED. Ждёт визуального утверждения, код не изменён.
-- **[clock.md](clock.md)** — исходное техническое задание.
+[Скачать APK 1.2.2](https://github.com/binama/HTC_clock/releases/download/v1.2.2/HTC-Clock-1.2.2.apk) · [Что нового](https://github.com/binama/HTC_clock/releases/tag/v1.2.2)
 
-## Быстрый старт
+Android 8.0 и новее · 34,3 МБ · Проверено на POCO X6 Pro с HyperOS
 
-Собирать только через thermal guard и квоту CPU — на этом ноутбуке сборка в лоб
-уходила в аппаратное выключение на 100 °C (раздел «Термобезопасная сборка»
-в `STATUS.md`):
+</div>
+
+![Виджет часов на POCO в темах Luxury Gold, Platinum Silver и Carbon Dark](docs/review/design_system/device_final/weather_archive_widgets_on_poco.png)
+
+## Что внутри
+
+| Возможность | Как пользоваться |
+| --- | --- |
+| **Часы и погода** | Выберите тему, размер виджета и вид прогноза. Нажмите на часы для будильника, на дату для календаря и на погодный блок для прогноза. |
+| **Поиск приложений** | Введите название, например «Галерея», и нажмите на результат с иконкой. Строка поиска меняет цвет вместе с часами. |
+| **Почасовой и дневной прогноз** | Листайте карточки по горизонтали. В настройках можно выбрать автовыбор Open-Meteo, ECMWF IFS или NOAA GFS. |
+| **Оформление** | В настройках виджета доступны обои, пресеты и предпросмотр. Пакет иконок можно применить в совместимом лаунчере. |
+
+| Прогноз погоды | Настройки |
+| :---: | :---: |
+| ![Почасовые и дневные карточки прогноза](docs/review/design_system/device_final/weather_forecast_larger_cards_on_poco.png) | ![Настройки HTC Clock в теме Platinum Silver](docs/review/design_system/device_final/settings_sections_platinum.png) |
+
+## Установка
+
+1. Скачайте и откройте [HTC-Clock-1.2.2.apk](https://github.com/binama/HTC_clock/releases/download/v1.2.2/HTC-Clock-1.2.2.apk). Часы, поиск и оформление входят в один файл.
+2. Удерживайте свободное место на рабочем столе, откройте «Виджеты» и найдите группу **HTC Sense Black & Gold**. Из неё можно добавить часы и строку **Black & Gold Поиск**.
+3. Выберите город и модель в **Настройки → Погода**. Обои и иконки находятся в **Настройки → Виджет и оформление**.
+
+APK подписан тем же сертификатом, что и предыдущие выпуски HTC Clock. При обновлении сохраняются настройки и установленные часы. Если на рабочем столе есть строка из старого отдельного Theme Pack, замените её строкой из HTC Clock один раз.
+
+## Сборка из исходников
+
+Для сборки нужны JDK 17 и Android SDK 36. Модуль `:theme` входит в `:app` как библиотека.
 
 ```bash
-LOG_DIR=docs/review/thermal INTERVAL=1 STOP=85 RESUME=68 HARD=92 WATCH=$$ \
-  tools/thermal_guard.sh > docs/review/thermal/thermal_events.txt 2>&1 &
-systemd-run --user --scope -p CPUQuota=150% --nice=5 \
-  ./gradlew assembleDebug --max-workers=2
+./gradlew :app:assembleDebug
 adb install -r apk/app-debug.apk
-adb install -r apk/theme-debug.apk
 ```
 
-Текущая стабильная точка (тег): `v3-widget-stable` — виджет V3 (солнце, почасовой
-ряд, заряд/будильник, день/ночь, переворот) и Theme Pack с макетом, экспортом
-профиля и разделом «Применить тему». Поверх неё — незакоммиченная работа этого
-прогона (Stages 7–16 в `STATUS.md`): Platinum/Carbon, переработка значков погоды,
-тема-зависимый UI, экраны деталей/календаря/будильника, будильник со звоном,
-Carbon по умолчанию, крупное окно почасового прогноза по dniu со свайпом между
-днями. Проверено на устройстве; тег и push — по отдельному разрешению.
+Режим сборки с термозащитой описан в [заметках проекта](STATUS.md#термобезопасная-сборка-2026-10-24).
+
+[История изменений](CHANGELOG.md) · [Что проверено на POCO](docs/releases/v1.2.2.md) · [Состояние проекта](STATUS.md)

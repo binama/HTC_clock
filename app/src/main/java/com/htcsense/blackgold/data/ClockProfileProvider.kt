@@ -62,6 +62,7 @@ class ClockProfileProvider : ContentProvider() {
         put("versionName", versionName(context))
         put("time24h", use24Hour)
         put("fahrenheit", useFahrenheit)
+        put("weatherSource", weatherSource.model)
         put("digitSet", theme.key)
         put("dayNight", dayNight.key)
         put("autoLocation", useAutoLocation)

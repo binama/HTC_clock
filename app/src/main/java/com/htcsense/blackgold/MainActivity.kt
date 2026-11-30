@@ -1,8 +1,6 @@
 package com.htcsense.blackgold
 
 import android.Manifest
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -31,6 +29,7 @@ import com.htcsense.blackgold.alarms.AlarmRinging
 import com.htcsense.blackgold.alarms.AlarmService
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.SettingsRepository
+import com.htcsense.blackgold.theme.ui.MainActivity as ThemePackActivity
 import com.htcsense.blackgold.ui.BlackGoldTheme
 import com.htcsense.blackgold.ui.AlarmRingingSurface
 import com.htcsense.blackgold.ui.CalendarScreen
@@ -145,8 +144,9 @@ class MainActivity : AppCompatActivity() {
             val settings by settingsRepository.settings
                 .collectAsStateWithLifecycle(initialValue = Settings())
             BlackGoldTheme(theme = settings.theme) {
-                val weather by app.weatherRepository.state
+                val readings by app.weatherRepository.readings
                     .collectAsStateWithLifecycle()
+                val weather = readings[settings.weatherSource]?.takeIf { it.matchesLocation(settings) }
 
                 // Re-read on every resume: the user grants this in system
                 // Settings and walks back, and this activity is never recreated.
@@ -210,11 +210,13 @@ class MainActivity : AppCompatActivity() {
                                     WidgetPusher.pushAllWithLatestSettings(this@MainActivity)
                                 }
                             },
-                            onCityChanged = { refreshWeather(force = true) },
+                            onWeatherSettingsChanged = { refreshWeather(force = true, repaintBeforeFetch = true) },
                             onLanguageChanged = ::onLanguageChanged,
                             exactAlarmAllowed = exactAlarmAllowed,
                             onRequestExactAlarm = ::launchExactAlarmSettings,
                             onOpenAlarms = { screen = Screen.Alarm },
+                            onOpenThemePack = { startActivity(Intent(this@MainActivity, ThemePackActivity::class.java)) },
+                            onAddSearchWidget = ::addSearchWidget,
                             onBack = ::goBack,
                         )
 
@@ -311,6 +313,15 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun addSearchWidget() {
+        // HyperOS can accept a pin request without showing the confirmation.
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.settings_add_search_widget)
+            .setMessage(R.string.add_search_widget_instructions)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
     private fun enableAutoLocation() {
         if (LocationUtils.hasPermission(this)) {
             lifecycleScope.launch { refreshWeather(force = true) }
@@ -322,7 +333,7 @@ class MainActivity : AppCompatActivity() {
     private fun onAutoLocationChanged(enabled: Boolean) {
         lifecycleScope.launch {
             settingsRepository.setAutoLocation(enabled)
-            if (enabled) enableAutoLocation() else refreshWeather(force = true)
+            if (enabled) enableAutoLocation() else refreshWeather(force = true, repaintBeforeFetch = true)
         }
     }
 
@@ -342,9 +353,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun refreshWeather(force: Boolean) {
+    private fun refreshWeather(force: Boolean, repaintBeforeFetch: Boolean = false) {
         lifecycleScope.launch {
             val settings = settingsRepository.settings.first()
+            if (repaintBeforeFetch) WidgetPusher.pushAll(this@MainActivity, settings)
             (application as HTCApp).weatherRepository.refresh(settings, force = force)
             WidgetPusher.pushAllWithLatestSettings(this@MainActivity)
         }

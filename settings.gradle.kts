@@ -1,4 +1,10 @@
 pluginManagement {
+    resolutionStrategy.eachPlugin {
+        if (requested.id.id == "com.android.library" && requested.version != null) {
+            useModule("com.android.tools.build:gradle:${requested.version}")
+        }
+    }
+
     repositories {
         google {
             content {

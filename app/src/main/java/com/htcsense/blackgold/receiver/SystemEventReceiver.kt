@@ -88,7 +88,7 @@ class SystemEventReceiver : BroadcastReceiver() {
                 // immediate refetch in that case only.
                 if (intent.action == Intent.ACTION_TIMEZONE_CHANGED) {
                     graph.weatherRepository.refresh(settings, force = true)
-                    WidgetPusher.pushAll(appContext, settings)
+                    WidgetPusher.pushAllWithLatestSettings(appContext)
                 }
             } catch (t: Throwable) {
                 Log.w(TAG, "recovery paint failed", t)

@@ -127,7 +127,11 @@
     <string name="settings_theme_legacy">LEGACY</string>
     <string name="settings_section_clock_look">CLOCK LOOK</string>
     <string name="pref_provider">Weather provider</string>
-    <string name="pref_provider_open_meteo">Open-Meteo</string>
+    <string name="weather_current_location">Current location</string>
+    <string name="pref_provider_open_meteo">Auto (Open-Meteo)</string>
+    <string name="pref_provider_ecmwf">ECMWF IFS</string>
+    <string name="pref_provider_noaa">NOAA GFS</string>
+    <string name="pref_provider_summary">All options use Open-Meteo. Current conditions and forecasts use data from the selected model.</string>
     <string name="pref_update_interval">Update interval</string>
     <string name="settings_row_city">City</string>
     <string name="settings_section_style">STYLE</string>
@@ -255,6 +259,9 @@
     <string name="about_build">Build %1$d</string>
     <string name="about_description">Clock, weather, alarms, and calendar in HTC Sense style.</string>
     <string name="about_weather_source">Weather source: Open-Meteo</string>
-    <string name="about_theme_pack">Theme Pack is a separate app</string>
+    <string name="about_theme_pack">Wallpapers, icons and the search widget are included</string>
+    <string name="settings_open_theme_pack">Wallpapers and icons</string>
+    <string name="settings_add_search_widget">Add search widget</string>
+    <string name="add_search_widget_instructions">Touch and hold the home screen, open Widgets, then choose Black &amp; Gold Search under HTC Sense Black &amp; Gold.</string>
     <string name="about_copyright">© HTC Clock project</string>
 </resources>
