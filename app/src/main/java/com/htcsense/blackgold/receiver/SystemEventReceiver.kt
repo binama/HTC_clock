@@ -58,6 +58,8 @@ class SystemEventReceiver : BroadcastReceiver() {
             )
         }.onFailure { Log.w(TAG, "alarm reschedule failed", it) }
 
+        CalendarReminders.refresh(appContext)
+
         val digitsAreWrong = when (intent.action) {
             // ACTION_TIME_CHANGED is the constant for the "android.intent.action.TIME_SET"
             // broadcast: the user moved the clock by hand, so the digits are wrong

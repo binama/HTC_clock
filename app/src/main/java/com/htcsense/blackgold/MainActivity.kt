@@ -29,6 +29,7 @@ import com.htcsense.blackgold.alarms.AlarmRinging
 import com.htcsense.blackgold.alarms.AlarmService
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.SettingsRepository
+import com.htcsense.blackgold.receiver.CalendarReminders
 import com.htcsense.blackgold.theme.ui.MainActivity as ThemePackActivity
 import com.htcsense.blackgold.ui.BlackGoldTheme
 import com.htcsense.blackgold.ui.AlarmRingingSurface
@@ -399,9 +400,18 @@ class MainActivity : AppCompatActivity() {
             WidgetRenderer.ACTION_OPEN_DETAILS -> Screen.Weather
             WidgetRenderer.ACTION_OPEN_ALARM -> Screen.Alarm
             WidgetRenderer.ACTION_OPEN_CALENDAR -> Screen.Calendar
+            CalendarReminders.ACTION_OPEN -> Screen.Calendar
             else -> null
         }
         openedFromWidget = widgetDestination != null
+        if (action == CalendarReminders.ACTION_OPEN) {
+            val day = intent?.data?.lastPathSegment?.toLongOrNull()
+                ?.let { runCatching { LocalDate.ofEpochDay(it) }.getOrNull() }
+                ?.takeIf { it.year in 1900..2100 }
+                ?: LocalDate.now()
+            calendarDate.value = day
+            calendarMonth.value = YearMonth.from(day)
+        }
         forecastDay.value = intent?.data
             ?.takeIf {
                 action == WidgetRenderer.ACTION_OPEN_DETAILS &&
@@ -426,6 +436,11 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         applyDebugSamples(intent)
         applyLaunchIntent(intent, freshLaunch = true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        CalendarReminders.refresh(this)
     }
 
     /**

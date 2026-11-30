@@ -1,5 +1,10 @@
 package com.htcsense.blackgold.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,12 +25,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -44,9 +55,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.htcsense.blackgold.R
 import com.htcsense.blackgold.data.CalendarEvent
+import com.htcsense.blackgold.data.CalendarReminder
 import com.htcsense.blackgold.data.EventRepository
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
+import com.htcsense.blackgold.receiver.CalendarReminders
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
 import java.time.DayOfWeek
@@ -88,9 +101,7 @@ private const val UPCOMING_LIMIT = 4
  * selected date, which is the date the grid marks, which is the date the events
  * belong to — one day, stated three times consistently.
  *
- * Events come from [EventRepository]: this app's own day entries. Reading the
- * system calendar needs a runtime permission and a ContentResolver join this
- * stage does not take on; the point here is the display model.
+ * Events come from [EventRepository], the app's local calendar.
  *
  * [month] and [selected] come from outside. They used to be `remember`ed here,
  * which meant the selection was thrown away every time the user switched to
@@ -113,6 +124,11 @@ fun CalendarScreen(
     val locale = Locale.getDefault()
     val today = LocalDate.now()
     val events by eventRepository.events.collectAsState()
+    val context = LocalContext.current
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) CalendarReminders.refresh(context)
+    }
 
     /**
      * Paging months takes the selection along.
@@ -134,12 +150,17 @@ fun CalendarScreen(
     )
     val m = remember(settings.theme, night) { materialFor(settings.theme, night) }
 
-    val eventDays = remember(events) { events.map { it.date }.toSet() }
+    val eventDays = remember(events, month) {
+        val start = month.atDay(1).minusDays(6)
+        val end = month.atEndOfMonth().plusDays(14)
+        events.mapNotNull { it.nextOccurrence(start)?.takeUnless { date -> date.isAfter(end) } }.toSet()
+    }
     val selectedEvents = remember(events, selected) {
-        CalendarEvent.sorted(events.filter { it.date == selected })
+        CalendarEvent.sorted(events.filter { it.nextOccurrence(selected) == selected })
     }
     val upcoming = remember(events, today) {
-        CalendarEvent.sorted(events.filter { !it.date.isBefore(today) }).take(UPCOMING_LIMIT)
+        CalendarEvent.sorted(events.mapNotNull { event -> event.nextOccurrence(today)?.let { event.copy(date = it) } })
+            .take(UPCOMING_LIMIT)
     }
 
     Column(modifier = Modifier.fillMaxSize().dsScreen(m)) {
@@ -191,6 +212,8 @@ fun CalendarScreen(
                 today = today,
                 events = selectedEvents,
                 locale = locale,
+                onAdd = { editingId = 0L },
+                onEdit = { editingId = it.id },
             )
 
             if (upcoming.isNotEmpty()) {
@@ -212,6 +235,91 @@ fun CalendarScreen(
 
         AppBottomBar(selected = RootTab.Calendar, material = m, onSelect = onNavigate)
     }
+
+    val eventToEdit = events.firstOrNull { it.id == editingId }
+    if (editingId == 0L || eventToEdit != null) {
+        EventEditor(
+            event = eventToEdit,
+            selected = selected,
+            onDismiss = { editingId = null },
+            onSave = { date, title, reminder ->
+                eventRepository.save(eventToEdit, date, title, reminder)
+                editingId = null
+                onSelect(date)
+                onMonthChange(YearMonth.from(date))
+                CalendarReminders.refresh(context)
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            },
+            onDelete = eventToEdit?.let { event ->
+                {
+                    eventRepository.remove(event.id)
+                    CalendarReminders.refresh(context)
+                    editingId = null
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun EventEditor(
+    event: CalendarEvent?,
+    selected: LocalDate,
+    onDismiss: () -> Unit,
+    onSave: (LocalDate, String, CalendarReminder) -> Unit,
+    onDelete: (() -> Unit)?,
+) {
+    val context = LocalContext.current
+    var title by rememberSaveable(event?.id) { mutableStateOf(event?.title.orEmpty()) }
+    var birthday by rememberSaveable(event?.id) { mutableStateOf(event == null || event.reminder == CalendarReminder.BIRTHDAY) }
+    var dateValue by rememberSaveable(event?.id) { mutableStateOf((event?.date ?: selected).toEpochDay()) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    val date = LocalDate.ofEpochDay(dateValue)
+    if (confirmDelete && onDelete != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.calendar_delete_confirm)) },
+            confirmButton = { TextButton(onClick = onDelete) { Text(stringResource(R.string.calendar_delete)) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(android.R.string.cancel)) } },
+        )
+        return
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (event == null) R.string.calendar_add_event else R.string.calendar_edit_event)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it.take(120) },
+                    label = { Text(stringResource(if (birthday) R.string.calendar_person_name else R.string.calendar_event_name)) },
+                    singleLine = true,
+                )
+                TextButton(onClick = {
+                    android.app.DatePickerDialog(context, { _, year, month, day ->
+                        dateValue = LocalDate.of(year, month + 1, day).toEpochDay()
+                    }, date.year, date.monthValue - 1, date.dayOfMonth).show()
+                }) {
+                    Text(date.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)))
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.calendar_repeat_birthday), Modifier.weight(1f))
+                    Switch(checked = birthday, onCheckedChange = { birthday = it })
+                }
+                if (onDelete != null) TextButton(onClick = { confirmDelete = true }) {
+                    Text(stringResource(R.string.calendar_delete))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = title.isNotBlank(), onClick = {
+                onSave(date, title.trim(), if (birthday) CalendarReminder.BIRTHDAY else CalendarReminder.EVENT)
+            }) { Text(stringResource(R.string.calendar_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
 }
 
 /** `‹  NOVEMBER 2026  ›` — the month in the theme's hero metal, not the accent. */
@@ -408,6 +516,8 @@ private fun SelectedDayCard(
     today: LocalDate,
     events: List<CalendarEvent>,
     locale: Locale,
+    onAdd: () -> Unit,
+    onEdit: (CalendarEvent) -> Unit,
 ) {
     val day = weather?.daily?.firstOrNull {
         Instant.ofEpochMilli(it.dateMillis).atZone(ZoneId.systemDefault()).toLocalDate() == date
@@ -479,10 +589,12 @@ private fun SelectedDayCard(
                         time = eventTime(event, settings, locale, withDay = false),
                         title = event.title,
                         first = index == 0,
+                        modifier = Modifier.clickable { onEdit(event) },
                     )
                 }
             }
         }
+        TextButton(onClick = onAdd) { Text(stringResource(R.string.calendar_add_event)) }
     }
 }
 
@@ -573,7 +685,9 @@ private fun EventRow(
 @Composable
 private fun eventTime(event: CalendarEvent, settings: Settings, locale: Locale, withDay: Boolean): String {
     val start = event.startMinutes
-    val clock = if (start == null) {
+    val clock = if (event.reminder == CalendarReminder.BIRTHDAY) {
+        stringResource(R.string.calendar_birthday)
+    } else if (start == null) {
         stringResource(R.string.calendar_all_day)
     } else {
         DateTimeUtils.timeLine(

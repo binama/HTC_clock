@@ -8,18 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
-/**
- * Day entries held by this app, in its own storage.
- *
- * There is no system-calendar read behind this. Querying CalendarContract needs
- * a runtime permission plus a ContentResolver join, and neither is in scope for
- * a screen whose purpose right now is the presentation model. The store is local
- * so the screen has a real source to bind to rather than values baked into the
- * composition, and swapping the source later touches this class alone.
- *
- * SharedPreferences + a compact JSON array, the same shape [AlarmRepository]
- * uses: one list, one file, observable, and no second DataStore for it.
- */
+/** Local calendar entries and their last delivered reminders. */
 class EventRepository(context: Context) {
 
     private val appContext = context.applicationContext
@@ -28,19 +17,36 @@ class EventRepository(context: Context) {
     private val _events = MutableStateFlow(read())
     val events: StateFlow<List<CalendarEvent>> = _events.asStateFlow()
 
-    /**
-     * Replaces the whole list, persists and re-emits.
-     *
-     * The only writer today is the debug sample; the screen reads. Keeping this
-     * one method rather than add/update/remove is deliberate: an editor UI is not
-     * part of this stage, and three mutation methods with no caller would be a
-     * promise the app cannot keep yet.
-     */
+    /** Replaces the list for the debug sample. */
     fun replaceAll(list: List<CalendarEvent>) = write(CalendarEvent.sorted(list))
 
+    @Synchronized
+    fun save(existing: CalendarEvent?, date: LocalDate, title: String, reminder: CalendarReminder) {
+        val entries = _events.value
+        val id = existing?.id ?: maxOf(System.currentTimeMillis(), (entries.maxOfOrNull { it.id } ?: 0L) + 1)
+        val event = existing?.copy(date = date, title = title, reminder = reminder)
+            ?: CalendarEvent(id, date, title, reminder = reminder)
+        if (existing != null && existing.date != date) prefs.edit().remove(reminderKey(id)).apply()
+        write(CalendarEvent.sorted(entries.filterNot { it.id == id } + event))
+    }
+
+    @Synchronized
+    fun remove(id: Long) {
+        write(_events.value.filterNot { it.id == id })
+        prefs.edit().remove(reminderKey(id)).apply()
+    }
+
+    fun wasNotified(id: Long, date: LocalDate): Boolean = prefs.getLong(reminderKey(id), Long.MIN_VALUE) == date.toEpochDay()
+
+    fun markNotified(id: Long, date: LocalDate) {
+        prefs.edit().putLong(reminderKey(id), date.toEpochDay()).apply()
+    }
+
+    private fun reminderKey(id: Long) = "notified_$id"
+
     private fun write(list: List<CalendarEvent>) {
-        _events.value = list
         persist(list)
+        _events.value = list
     }
 
     private fun read(): List<CalendarEvent> {
@@ -58,6 +64,7 @@ class EventRepository(context: Context) {
                 title = o.optString("t"),
                 startMinutes = start,
                 endMinutes = end,
+                reminder = CalendarReminder.entries.firstOrNull { it.name == o.optString("r") },
             )
         }
     }
@@ -71,7 +78,8 @@ class EventRepository(context: Context) {
                     .put("d", e.date.toString())
                     .put("t", e.title)
                     .put("s", e.startMinutes ?: -1)
-                    .put("e", e.endMinutes ?: -1),
+                    .put("e", e.endMinutes ?: -1)
+                    .put("r", e.reminder?.name),
             )
         }
         prefs.edit().putString(KEY, arr.toString()).apply()

@@ -1,16 +1,11 @@
 package com.htcsense.blackgold.data
 
 import java.time.LocalDate
+import java.time.MonthDay
 
-/**
- * One day entry as the calendar screen shows it.
- *
- * Deliberately narrower than a system CalendarContract row: the screen has to
- * print a day, a time or its absence, and a title. Anything an real backend
- * would add (recurrence, attendees, reminders, a remote id) is not modelled
- * here, because the screen cannot show it and modelling it would imply support
- * this stage does not claim.
- */
+enum class CalendarReminder { EVENT, BIRTHDAY }
+
+/** A local calendar entry. A birthday recurs every year from its saved date. */
 data class CalendarEvent(
     val id: Long,
     /** The day the event belongs to. Times are wall-clock, so a day needs no zone. */
@@ -19,11 +14,20 @@ data class CalendarEvent(
     /** Minutes from midnight, or null when the event covers the whole day. */
     val startMinutes: Int? = null,
     val endMinutes: Int? = null,
+    val reminder: CalendarReminder? = null,
 ) {
     val isAllDay: Boolean get() = startMinutes == null
 
     /** All-day entries lead a day's list, then the rest run in time order. */
     val sortKey: Int get() = startMinutes ?: -1
+
+    fun nextOccurrence(from: LocalDate): LocalDate? {
+        if (!date.isBefore(from)) return date
+        if (reminder != CalendarReminder.BIRTHDAY) return null
+        val anniversary = MonthDay.from(date)
+        val thisYear = anniversary.atYear(from.year)
+        return if (thisYear.isBefore(from)) anniversary.atYear(from.year + 1) else thisYear
+    }
 
     companion object {
         /**
