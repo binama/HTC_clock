@@ -224,7 +224,6 @@ private fun CurrentWeatherTile(m: Material, settings: Settings, weather: Weather
         Row(verticalAlignment = Alignment.CenterVertically) {
             WeatherArt(
                 artwork = style.artwork,
-                theme = settings.theme,
                 modifier = Modifier.size(68.dp),
                 animate = true,
             )
@@ -270,7 +269,6 @@ private fun WeatherHero(m: Material, settings: Settings, weather: Weather) {
     ) {
         WeatherArt(
             artwork = style.artwork,
-            theme = settings.theme,
             modifier = Modifier.size(94.dp),
             animate = true,
         )
@@ -445,7 +443,7 @@ private fun HourlyStrip(m: Material, settings: Settings, weather: Weather) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Image(
-                    painter = painterResource(id = style.artwork.drawable(settings.theme)),
+                    painter = painterResource(id = style.artwork.drawable()),
                     contentDescription = null,
                     modifier = Modifier.size(58.dp),
                 )
@@ -497,7 +495,7 @@ private fun DailyStrip(
                 )
                 Spacer(Modifier.height(6.dp))
                 Image(
-                    painter = painterResource(id = style.artwork.drawable(settings.theme)),
+                    painter = painterResource(id = style.artwork.drawable()),
                     contentDescription = null,
                     modifier = Modifier.size(70.dp),
                 )
@@ -603,7 +601,7 @@ private fun DailyForecastDialog(
                             )
                         }
                         Image(
-                            painter = painterResource(id = style.artwork.drawable(settings.theme)),
+                            painter = painterResource(id = style.artwork.drawable()),
                             contentDescription = null,
                             modifier = Modifier.size(68.dp),
                         )
@@ -785,7 +783,6 @@ private fun HourlyForecastRow(
         }
         WeatherArt(
             artwork = pointStyle.artwork,
-            theme = settings.theme,
             modifier = Modifier.size(if (isNow) 54.dp else 44.dp),
             animate = isNow,
         )

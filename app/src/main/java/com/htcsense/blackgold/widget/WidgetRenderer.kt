@@ -333,7 +333,7 @@ object WidgetRenderer {
             // is a small secondary line.
             views.setImageViewResource(
                 R.id.weather_icon,
-                WeatherArtwork.PARTLY_CLOUDY_DAY.drawable(s.theme),
+                WeatherArtwork.PARTLY_CLOUDY_DAY.drawable(),
             )
             views.setTextViewText(R.id.temp_text, context.getString(R.string.widget_placeholder_temp))
             views.setTextViewText(R.id.high_text, context.getString(R.string.widget_placeholder_high))
@@ -350,7 +350,7 @@ object WidgetRenderer {
         val style = WeatherCodeMapper.style(w.weatherCode, w.isDay)
         views.setImageViewResource(
             R.id.weather_icon,
-            style.artwork.drawable(s.theme, animate = ValueAnimator.areAnimatorsEnabled()),
+            style.artwork.drawable(animate = ValueAnimator.areAnimatorsEnabled()),
         )
         views.setTextViewText(R.id.temp_text, temperature(context, s, w.temperatureC))
 
@@ -401,7 +401,7 @@ object WidgetRenderer {
                     if (date == today) context.getString(R.string.widget_forecast_today)
                     else weekday.format(date),
                 )
-                views.setImageViewResource(icon[i], style.artwork.drawable(s.theme))
+                views.setImageViewResource(icon[i], style.artwork.drawable())
                 views.setTextViewText(temp[i], context.getString(R.string.widget_forecast_range, high, low))
                 views.setTextViewTextSize(temp[i], TypedValue.COMPLEX_UNIT_SP, 9f)
                 views.setContentDescription(
@@ -420,7 +420,7 @@ object WidgetRenderer {
             } else {
                 val hour = hours[i]
                 views.setTextViewText(time[i], DateTimeUtils.hourLabel(hour.at, s.use24Hour, locale))
-                views.setImageViewResource(icon[i], WeatherCodeMapper.style(hour.weatherCode, hour.isDay).artwork.drawable(s.theme))
+                views.setImageViewResource(icon[i], WeatherCodeMapper.style(hour.weatherCode, hour.isDay).artwork.drawable())
                 views.setTextViewText(temp[i], temperature(context, s, hour.temperatureC))
                 views.setTextViewTextSize(temp[i], TypedValue.COMPLEX_UNIT_SP, 11f)
                 views.setContentDescription(slot[i], null)

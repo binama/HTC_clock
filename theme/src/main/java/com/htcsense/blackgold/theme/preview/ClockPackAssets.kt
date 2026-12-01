@@ -79,7 +79,7 @@ class ClockPackAssets private constructor(
                     ?: return@withContext null
                 val hairline = bitmap("widget_hairline", HAIRLINE_W, HAIRLINE_H)
                     ?: return@withContext null
-                val weather = bitmap("ic_partly", WEATHER_SIZE, WEATHER_SIZE)
+                val weather = bitmap("wx_silver_partly_cloudy_day", WEATHER_SIZE, WEATHER_SIZE)
                     ?: return@withContext null
                 Base(housing, card, pivot, hairline, weather)
             } catch (e: Exception) {

@@ -550,7 +550,7 @@ private fun SelectedDayCard(
             if (day != null) {
                 Spacer(Modifier.width(6.dp))
                 Image(
-                    painter = painterResource(WeatherCodeMapper.style(day.weatherCode, isDay = true).artwork.drawable(settings.theme)),
+                    painter = painterResource(WeatherCodeMapper.style(day.weatherCode, isDay = true).artwork.drawable()),
                     contentDescription = null,
                     modifier = Modifier.size(width = 56.dp, height = 52.dp),
                 )

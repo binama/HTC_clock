@@ -226,7 +226,6 @@ fun WidgetPreview(
                     ?: WeatherArtwork.PARTLY_CLOUDY_DAY
                 WeatherArt(
                     artwork = artwork,
-                    theme = settings.theme,
                     animate = weather != null,
                     modifier = Modifier
                         .weight(1f)
@@ -317,7 +316,7 @@ fun WidgetPreview(
                             )
                             Image(
                                 painter = painterResource(
-                                    WeatherCodeMapper.style(day.weatherCode, isDay = true).artwork.drawable(settings.theme),
+                                    WeatherCodeMapper.style(day.weatherCode, isDay = true).artwork.drawable(),
                                 ),
                                 contentDescription = null,
                                 modifier = Modifier.size(28.dp),
@@ -352,7 +351,7 @@ fun WidgetPreview(
                             )
                             Image(
                                 painter = painterResource(
-                                    WeatherCodeMapper.style(point.weatherCode, point.isDay).artwork.drawable(settings.theme),
+                                    WeatherCodeMapper.style(point.weatherCode, point.isDay).artwork.drawable(),
                                 ),
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,

@@ -103,7 +103,9 @@ class AppSearchActivity : ComponentActivity() {
     }
 
     private fun searchWeb(query: String) {
-        val webSearch = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query)
+        val webSearch = Intent(Intent.ACTION_WEB_SEARCH)
+            .setPackage("com.google.android.googlequicksearchbox")
+            .putExtra(SearchManager.QUERY, query)
         val searchUrl = "https://www.google.com/search".toUri().buildUpon()
             .appendQueryParameter("q", query)
             .build()
@@ -194,7 +196,11 @@ private fun AppSearchScreen(
         if (result.resultCode == Activity.RESULT_OK) {
             result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
                 ?.firstOrNull { it.isNotBlank() }
-                ?.let { text = it.trim() }
+                ?.trim()
+                ?.let { recognized ->
+                    text = recognized
+                    onWebSearch(recognized)
+                }
         }
     }
     LaunchedEffect(Unit) {

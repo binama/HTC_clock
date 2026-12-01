@@ -23,7 +23,7 @@
         android:layout_marginEnd="2dp"
         android:scaleType="fitCenter"
         android:contentDescription="@string/cd_weather_icon"
-        android:src="@drawable/ic_partly" />
+        android:src="@drawable/wx_silver_partly_cloudy_day" />
 
     <LinearLayout
         android:layout_width="0dp"

@@ -241,7 +241,6 @@ private fun HeroWeather(
             WeatherArt(
                 artwork = weather?.let { WeatherCodeMapper.style(it.weatherCode, it.isDay).artwork }
                     ?: WeatherArtwork.CLEAR_NIGHT,
-                theme = settings.theme,
                 animate = weather != null,
                 modifier = Modifier.size(68.dp),
             )
@@ -383,7 +382,7 @@ private fun ForecastStrip(
                 )
                 Spacer(Modifier.height(8.dp))
                 Image(
-                    painter = painterResource(id = style.artwork.drawable(settings.theme)),
+                    painter = painterResource(id = style.artwork.drawable()),
                     contentDescription = null,
                     modifier = Modifier.size(50.dp),
                 )
