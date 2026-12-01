@@ -26,6 +26,7 @@ Thumbs.db
 
 # Generated APK output
 apk/*.apk
+/release/
 
 # Signing / secrets
 *.jks

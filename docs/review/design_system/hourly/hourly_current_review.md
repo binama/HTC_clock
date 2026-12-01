@@ -1,7 +1,7 @@
 # Hourly current-hour review (POCO X6 Pro, HyperOS 3.0.9.0 / Android 16)
 
 **Дата:** 2026-11-07  
-**Устройство:** `2311DRK48G` / `DEVICE_SERIAL`, пользователь 0, APK debug установлен (`:app:assembleDebug`).  
+**Устройство:** `2311DRK48G` / `DEVICE_SERIAL`, пользователь 0, APK debug установлен (`:app:assembleDebug`).
 **Фича:** почасовой прогноз в `DailyForecastDialog` (`WeatherScreen.kt`).  
 **Ограничения:** без коммита, без `design-system-rc2`, `design-system-rc1`/stable не трогались, `../hardening_wip.patch` сохранён.
 
