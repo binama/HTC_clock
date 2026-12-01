@@ -38,6 +38,8 @@ signing.properties
 # Environment / secrets
 .env
 *.env
+.env.*
+!.env.example
 
 checkpoints/*.apk
 proba.jpg
@@ -49,3 +51,20 @@ __pycache__/
 # quoting is copied to thermal_log_runN.csv / thermal_events_runN.txt first.
 docs/review/thermal/thermal_state
 docs/review/thermal/thermal_log.csv
+
+# Local reference material and device captures
+/etalon/
+/iter8_*.png
+/ometeo_*.png
+/preview_*.png
+/shot_*.png
+/theme_preview.png
+/widget_*.png
+/docs/review/**/*.png
+/docs/review/**/*.jpg
+/docs/review/**/*.gif
+/docs/review/**/*.mp4
+/docs/review/**/*.csv
+/docs/review/**/*.txt
+/docs/review/**/theme-profile_exported.json
+/docs/review/**/*uiautomator.xml

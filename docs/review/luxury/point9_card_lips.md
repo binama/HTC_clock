@@ -114,8 +114,8 @@ exact=true in 24s`.
 | право | 57…85 | 59.6 | 59.6 |
 | превью (верх/низ) | — | 59.6 | 178.2 / 160.9 |
 
-Кадры: [`../device/card_lips_before.png`](../device/card_lips_before.png),
-[`../device/card_lips_after.png`](../device/card_lips_after.png).
+Кадры: `../device/card_lips_before.png`,
+`../device/card_lips_after.png`.
 
 ## Что правка не доказывает
 
