@@ -88,6 +88,7 @@
     <string name="calendar_person_name">Имя</string>
     <string name="calendar_event_name">Название события</string>
     <string name="calendar_repeat_birthday">День рождения, ежегодно</string>
+    <string name="calendar_regular_event">Разовое событие</string>
     <string name="calendar_birthday">День рождения</string>
     <string name="calendar_save">Сохранить</string>
     <string name="calendar_delete">Удалить</string>

@@ -101,6 +101,7 @@
     <string name="calendar_person_name">Name</string>
     <string name="calendar_event_name">Event name</string>
     <string name="calendar_repeat_birthday">Birthday, repeats yearly</string>
+    <string name="calendar_regular_event">One-time event</string>
     <string name="calendar_birthday">Birthday</string>
     <string name="calendar_save">Save</string>
     <string name="calendar_delete">Delete</string>

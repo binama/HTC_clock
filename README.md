@@ -4,7 +4,7 @@
 
 **Перекидные часы, погода и поиск приложений на рабочем столе Android**
 
-[Скачать APK 1.2.7](https://github.com/binama/HTC_clock/releases/download/v1.2.7/HTC-Clock-1.2.7.apk) · [Все выпуски](https://github.com/binama/HTC_clock/releases) · [История изменений](CHANGELOG.md)
+[Скачать APK 1.2.8](https://github.com/binama/HTC_clock/releases/download/v1.2.8/HTC-Clock-1.2.8.apk) · [Все выпуски](https://github.com/binama/HTC_clock/releases) · [История изменений](CHANGELOG.md)
 
 Android 8.0+ · Один APK · Проверено на POCO X6 Pro с HyperOS
 
@@ -31,7 +31,7 @@ Android 8.0+ · Один APK · Проверено на POCO X6 Pro с HyperOS
 
 ## Установка
 
-1. Скачайте и откройте [HTC-Clock-1.2.7.apk](https://github.com/binama/HTC_clock/releases/download/v1.2.7/HTC-Clock-1.2.7.apk). Часы, поиск и оформление входят в этот файл.
+1. Скачайте и откройте [HTC-Clock-1.2.8.apk](https://github.com/binama/HTC_clock/releases/download/v1.2.8/HTC-Clock-1.2.8.apk). Часы, поиск и оформление входят в этот файл.
 2. Удерживайте свободное место на рабочем столе. В меню **Виджеты** откройте группу **HTC Sense Black & Gold** и добавьте часы и строку **Black & Gold Поиск**.
 3. В **Настройки → Погода** выберите город и модель прогноза. В **Настройки → Виджет и оформление** доступны темы, обои и иконки.
 
@@ -52,4 +52,4 @@ Android 8.0+ · Один APK · Проверено на POCO X6 Pro с HyperOS
 adb install -r apk/app-debug.apk
 ```
 
-[Описание версии 1.2.7](docs/releases/v1.2.7.md) · [Заметки по разработке](STATUS.md)
+[Описание версии 1.2.8](docs/releases/v1.2.8.md) · [Заметки по разработке](STATUS.md)

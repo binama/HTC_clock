@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -565,7 +566,7 @@ private fun DailyForecastDialog(
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { days.size })
     val zone = TimeZone.getTimeZone(weather.forecastZone)
-    val hourFormat = SimpleDateFormat("HH", locale).apply { timeZone = zone }
+    val hourFormat = SimpleDateFormat("HH:mm", locale).apply { timeZone = zone }
     val weekdayFormat = DateTimeFormatter.ofPattern("EEEE", locale)
     val dateFormat = DateTimeFormatter.ofPattern("d MMMM", locale)
     val tempFormat = if (settings.useFahrenheit) R.string.temp_value_f else R.string.temp_value
@@ -793,7 +794,7 @@ private fun HourlyForecastRow(
         )
 
     Row(modifier = rowModifier, verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.width(if (isNow) 64.dp else 40.dp)) {
+        Column(modifier = Modifier.widthIn(min = 56.dp).padding(end = 8.dp)) {
             Text(
                 text = hourFormat.format(Date(point.at)),
                 style = Ds.value.copy(
@@ -824,12 +825,11 @@ private fun HourlyForecastRow(
         Spacer(Modifier.width(if (isNow) 14.dp else 12.dp))
         Text(
             text = stringResource(pointStyle.descriptionRes),
-            style = Ds.secondary.copy(fontSize = if (isNow) 14.sp else Ds.secondary.fontSize),
-            color = if (isNow) m.textSecondary else m.textMuted,
+            style = Ds.secondary.copy(fontSize = if (isNow) 18.sp else 16.sp),
+            color = if (isNow) m.textPrimary else m.textSecondary,
             modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
+        Spacer(Modifier.width(8.dp))
         Text(
             text = "${settings.temperature(point.temperatureC)}°",
             style = Ds.value.copy(

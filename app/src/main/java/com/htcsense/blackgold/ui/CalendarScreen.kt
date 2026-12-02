@@ -11,19 +11,25 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -31,16 +37,15 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +84,7 @@ import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Calendar
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /** Monday-first, the order the widget's date row already implies. */
 private val WEEK = listOf(
@@ -92,9 +99,6 @@ private val WEEKEND_SELECTED_RED = Color(0xFF72151D)
 private val WEEKEND_SELECTED_DISC = Color(0xFFFFCECC)
 
 private fun DayOfWeek.isWeekend() = this == DayOfWeek.SATURDAY || this == DayOfWeek.SUNDAY
-
-/** Rows the Upcoming section may take before it stops being a summary. */
-private const val UPCOMING_LIMIT = 4
 
 /**
  * The month calendar, on the Design System Pass layout.
@@ -137,6 +141,8 @@ fun CalendarScreen(
     val today = LocalDate.now()
     val events by eventRepository.events.collectAsState()
     val context = LocalContext.current
+    val eventList = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) CalendarReminders.refresh(context)
@@ -153,6 +159,7 @@ fun CalendarScreen(
     val goTo: (YearMonth) -> Unit = { target ->
         onMonthChange(target)
         onSelect(target.atDay(selected.dayOfMonth.coerceAtMost(target.lengthOfMonth())))
+        scope.launch { eventList.scrollToItem(0) }
     }
 
     val night = settings.dayNight.isNight(
@@ -170,20 +177,14 @@ fun CalendarScreen(
     val selectedEvents = remember(events, selected) {
         CalendarEvent.sorted(events.filter { it.nextOccurrence(selected) == selected })
     }
-    val firstEvent = remember { BringIntoViewRequester() }
-    var eventFocusRequests by remember { mutableIntStateOf(0) }
-    LaunchedEffect(eventFocusRequests) {
-        if (eventFocusRequests > 0 && selectedEvents.isNotEmpty()) firstEvent.bringIntoView()
-    }
     val selectFromCalendar: (LocalDate) -> Unit = { date ->
         onSelect(date)
         onMonthChange(YearMonth.from(date))
-        if (events.any { it.nextOccurrence(date) == date }) eventFocusRequests++
+        scope.launch { eventList.scrollToItem(0) }
     }
 
     val upcoming = remember(events, today) {
         CalendarEvent.sorted(events.mapNotNull { event -> event.nextOccurrence(today)?.let { event.copy(date = it) } })
-            .take(UPCOMING_LIMIT)
     }
 
     Column(modifier = Modifier.fillMaxSize().dsScreen(m)) {
@@ -191,7 +192,6 @@ fun CalendarScreen(
             modifier = Modifier
                 .weight(1f)
                 .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp),
         ) {
             DsTopBar(
@@ -203,53 +203,46 @@ fun CalendarScreen(
             )
 
             Spacer(Modifier.height(12.dp))
-            Column(Modifier.fillMaxWidth().dsHero(m)) {
-                MonthHeader(
-                    material = m,
-                    month = month,
-                    locale = locale,
-                    onPrevious = { goTo(YearMonth.from(month).minusMonths(1)) },
-                    onNext = { goTo(YearMonth.from(month).plusMonths(1)) },
-                )
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val calendarMaxHeight = maxHeight * 0.68f
+                Column {
+                    // Give the event list room even in landscape or at a large font scale.
+                    Column(
+                        Modifier.fillMaxWidth().heightIn(max = calendarMaxHeight)
+                            .dsHero(m).verticalScroll(rememberScrollState()),
+                    ) {
+                        MonthHeader(
+                            material = m,
+                            month = month,
+                            locale = locale,
+                            onPrevious = { goTo(month.minusMonths(1)) },
+                            onNext = { goTo(month.plusMonths(1)) },
+                        )
+                        MonthPanel(m, month, today, selected, eventDays, locale, selectFromCalendar)
+                    }
 
-                MonthPanel(
-                    material = m,
-                    month = month,
-                    today = today,
-                    selected = selected,
-                    eventDays = eventDays,
-                    locale = locale,
-                    onSelect = selectFromCalendar,
-                )
+                    Spacer(Modifier.height(12.dp))
+                    LazyColumn(state = eventList, modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        item {
+                            SelectedDayCard(
+                                material = m,
+                                settings = settings,
+                                weather = weather,
+                                date = selected,
+                                today = today,
+                                events = selectedEvents,
+                                locale = locale,
+                                onAdd = { editingId = 0L },
+                                onEdit = { editingId = it.id },
+                            )
+                        }
+                        if (upcoming.isNotEmpty()) {
+                            upcomingEvents(m, settings, upcoming, locale, selectFromCalendar)
+                        }
+                        item { Spacer(Modifier.height(20.dp)) }
+                    }
+                }
             }
-
-            Spacer(Modifier.height(12.dp))
-
-            SelectedDayCard(
-                material = m,
-                settings = settings,
-                weather = weather,
-                date = selected,
-                today = today,
-                events = selectedEvents,
-                firstEvent = firstEvent,
-                locale = locale,
-                onAdd = { editingId = 0L },
-                onEdit = { editingId = it.id },
-            )
-
-            if (upcoming.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                UpcomingPanel(
-                    material = m,
-                    settings = settings,
-                    events = upcoming,
-                    locale = locale,
-                    onSelect = selectFromCalendar,
-                )
-            }
-
-            Spacer(Modifier.height(20.dp))
         }
 
         AppBottomBar(selected = RootTab.Calendar, material = m, onSelect = onNavigate, labelFontSize = 11.sp)
@@ -264,8 +257,7 @@ fun CalendarScreen(
             onSave = { date, title, reminder ->
                 eventRepository.save(eventToEdit, date, title, reminder)
                 editingId = null
-                onSelect(date)
-                onMonthChange(YearMonth.from(date))
+                selectFromCalendar(date)
                 CalendarReminders.refresh(context)
                 if (Build.VERSION.SDK_INT >= 33 &&
                     context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -292,7 +284,7 @@ private fun EventEditor(
 ) {
     val context = LocalContext.current
     var title by rememberSaveable(event?.id) { mutableStateOf(event?.title.orEmpty()) }
-    var birthday by rememberSaveable(event?.id) { mutableStateOf(event == null || event.reminder == CalendarReminder.BIRTHDAY) }
+    var birthday by rememberSaveable(event?.id) { mutableStateOf(event?.reminder == CalendarReminder.BIRTHDAY) }
     var dateValue by rememberSaveable(event?.id) { mutableStateOf((event?.date ?: selected).toEpochDay()) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val date = LocalDate.ofEpochDay(dateValue)
@@ -343,9 +335,22 @@ private fun EventEditor(
                         fontSize = 16.sp,
                     )
                 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.calendar_repeat_birthday), Modifier.weight(1f), fontSize = 17.sp)
-                    Switch(checked = birthday, onCheckedChange = { birthday = it })
+                Column(Modifier.selectableGroup()) {
+                    listOf(false to R.string.calendar_regular_event, true to R.string.calendar_repeat_birthday)
+                        .forEach { (isBirthday, label) ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+                                    selected = birthday == isBirthday,
+                                    role = Role.RadioButton,
+                                    onClick = { birthday = isBirthday },
+                                ),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(selected = birthday == isBirthday, onClick = null)
+                                Spacer(Modifier.width(12.dp))
+                                Text(stringResource(label), fontSize = 17.sp)
+                            }
+                        }
                 }
                 if (onDelete != null) TextButton(onClick = { confirmDelete = true }) {
                     Text(stringResource(R.string.calendar_delete), fontSize = 16.sp)
@@ -567,7 +572,6 @@ private fun SelectedDayCard(
     date: LocalDate,
     today: LocalDate,
     events: List<CalendarEvent>,
-    firstEvent: BringIntoViewRequester,
     locale: Locale,
     onAdd: () -> Unit,
     onEdit: (CalendarEvent) -> Unit,
@@ -643,8 +647,7 @@ private fun SelectedDayCard(
                         title = event.title,
                         first = index == 0,
                         expanded = true,
-                        modifier = (if (index == 0) Modifier.bringIntoViewRequester(firstEvent) else Modifier)
-                            .clickable { onEdit(event) },
+                        modifier = Modifier.clickable { onEdit(event) },
                     )
                 }
             }
@@ -655,33 +658,30 @@ private fun SelectedDayCard(
     }
 }
 
-/** The next few entries from today on. Tapping one moves the selection to its day. */
-@Composable
-private fun UpcomingPanel(
+/** Upcoming entries from today on. Tapping one opens its day in the same list. */
+private fun LazyListScope.upcomingEvents(
     material: Material,
     settings: Settings,
     events: List<CalendarEvent>,
     locale: Locale,
     onSelect: (LocalDate) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    item {
         Text(
             text = stringResource(R.string.calendar_upcoming).uppercase(locale),
             style = Ds.value.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
             color = material.textPrimary,
-            modifier = Modifier.padding(bottom = 8.dp, start = 4.dp),
+            modifier = Modifier.padding(top = 12.dp, bottom = 8.dp, start = 4.dp),
         )
-        Column(modifier = Modifier.fillMaxWidth().dsSunk(material)) {
-            events.forEachIndexed { index, event ->
-                EventRow(
-                    material = material,
-                    time = eventTime(event, settings, locale, withDay = true),
-                    title = event.title,
-                    first = index == 0,
-                    modifier = Modifier.clickable { onSelect(event.date) },
-                )
-            }
-        }
+    }
+    itemsIndexed(events, key = { _, event -> event.id }) { index, event ->
+        EventRow(
+            material = material,
+            time = eventTime(event, settings, locale, withDay = true),
+            title = event.title,
+            first = index == 0,
+            modifier = Modifier.background(material.panelSunk).clickable { onSelect(event.date) },
+        )
     }
 }
 
