@@ -13,11 +13,15 @@
     <string name="widget_placeholder_low">Н: --°</string>
     <string name="widget_no_weather">Нет данных</string>
     <string name="widget_weather_pending">Ожидание погоды</string>
-    <string name="widget_refresh">Обновить погоду</string>
+    <string name="widget_refreshing">Обновляем погоду…</string>
+    <string name="widget_refresh_failed">Не удалось обновить погоду</string>
+    <string name="widget_refresh_failed_with_data">Сбой обновления · данные на %1$s</string>
+    <string name="widget_weather_no_data">Нет данных о погоде</string>
     <string name="widget_refresh_with_status">Обновить погоду. %1$s</string>
     <string name="widget_updated_never">Ни разу не обновлялось</string>
     <string name="widget_updated_at">Обновлено %1$s</string>
-    <string name="widget_stale">Офлайн · последние данные</string>
+    <string name="widget_stale_at">Устарело · %1$s</string>
+    <string name="widget_reading_date_time">%1$s, %2$s</string>
     <string name="widget_city_unknown">ГОРОД</string>
     <string name="widget_date_format">%1$s, %2$d %3$s</string>
     <string name="widget_date_format_long">%1$s, %2$d %3$s</string>
@@ -167,6 +171,7 @@
     <string name="pref_forecast_hourly">По часам</string>
     <string name="pref_forecast_off">Скрыт</string>
     <string name="widget_forecast_today">Сегодня</string>
+    <string name="detail_selected_hour">Выбранный час %1$s, %2$s, %3$s</string>
     <string name="widget_forecast_range">%1$s / %2$s</string>
     <string name="widget_forecast_day_description">%1$s, %2$s. Максимум %3$s, минимум %4$s.</string>
     <string name="pref_show_battery">Показывать заряд батареи</string>
@@ -233,7 +238,6 @@
 
     <!-- A11y -->
     <string name="cd_widget_preview">Предпросмотр виджета</string>
-    <string name="cd_weather_icon">Погодные условия</string>
     <string name="cd_battery">Заряд батареи</string>
     <string name="cd_alarm">Следующий будильник</string>
 

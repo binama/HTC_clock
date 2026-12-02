@@ -2,6 +2,7 @@ package com.htcsense.blackgold.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.os.SystemClock
 import com.htcsense.blackgold.HTCApp
 import com.htcsense.blackgold.data.DeviceInfo
 import com.htcsense.blackgold.data.DeviceRepository
@@ -20,6 +21,19 @@ import kotlinx.coroutines.withContext
  * the tick receiver and the boot receiver.
  */
 object WidgetPusher {
+
+    internal enum class WeatherRefresh { IDLE, REFRESHING, FAILED }
+
+    private var weatherRefresh = WeatherRefresh.IDLE
+    private var refreshFailureExpiresAt = 0L
+
+    @Synchronized
+    internal fun setWeatherRefresh(status: WeatherRefresh) {
+        weatherRefresh = status
+        if (status == WeatherRefresh.FAILED) {
+            refreshFailureExpiresAt = SystemClock.elapsedRealtime() + 60_000L
+        }
+    }
 
     /**
      * Last state we actually painted, kept in memory only.
@@ -62,6 +76,9 @@ object WidgetPusher {
     private fun paint(appContext: Context, ids: IntArray, freshSnapshot: Snapshot? = null) {
         if (freshSnapshot != null) lastSnapshot = freshSnapshot
         val snapshot = lastSnapshot ?: Snapshot(Settings(), null, null)
+        if (weatherRefresh == WeatherRefresh.FAILED && SystemClock.elapsedRealtime() >= refreshFailureExpiresAt) {
+            weatherRefresh = WeatherRefresh.IDLE
+        }
         val manager = AppWidgetManager.getInstance(appContext)
         val renderContext = LocaleUtils.localized(appContext, snapshot.settings.languageTag)
         for (id in ids) {
@@ -77,7 +94,7 @@ object WidgetPusher {
                 device = snapshot.device,
                 isLuxury = ModeResolver.isLuxury(appContext, id, heightDp),
             )
-            manager.updateAppWidget(id, WidgetRenderer.render(renderContext, state, id))
+            manager.updateAppWidget(id, WidgetRenderer.render(renderContext, state, id, weatherRefresh))
         }
     }
 

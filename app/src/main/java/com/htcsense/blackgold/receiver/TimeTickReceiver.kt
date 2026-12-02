@@ -6,7 +6,9 @@ import android.content.Intent
 import android.util.Log
 import com.htcsense.blackgold.HTCApp
 import com.htcsense.blackgold.widget.WidgetPusher
+import com.htcsense.blackgold.widget.WidgetPusher.WeatherRefresh
 import com.htcsense.blackgold.widget.WidgetUpdater
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,14 +36,19 @@ class TimeTickReceiver : BroadcastReceiver() {
 
         // Re-arm first so a failure below can never stop the clock.
         WidgetUpdater.scheduleNextTick(appContext)
+        if (manualRefresh && !manualRefreshInFlight.compareAndSet(false, true)) return
 
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            var manualRefreshSucceeded = false
             // Resolving the graph used to sit outside this block, where a throw
             // skipped pendingResult.finish() and leaked the broadcast.
             try {
                 val graph = HTCApp.graph(appContext)
                 val settings = graph.settingsRepository.settings.first()
+                val repository = graph.weatherRepository
+                val previous = if (manualRefresh) repository.cached(settings) else null
+                if (manualRefresh) WidgetPusher.setWeatherRefresh(WeatherRefresh.REFRESHING)
 
                 // 1. the clock, from the cached weather reading only - no network.
                 WidgetPusher.pushAll(appContext, settings)
@@ -52,18 +59,33 @@ class TimeTickReceiver : BroadcastReceiver() {
                 val budgetMs = if (manualRefresh) MANUAL_REFRESH_BUDGET_MS else TICK_REFRESH_BUDGET_MS
                 val fresh = withTimeoutOrNull(budgetMs) {
                     if (manualRefresh) {
-                        graph.weatherRepository.refresh(settings, force = true)
+                        repository.refresh(settings, force = true)
                     } else {
-                        graph.weatherRepository.refreshIfStale(settings)
+                        repository.refreshIfStale(settings)
                     }
                 }
-                if (fresh != null && fresh.fetchedAt != WidgetPusher.lastWeather?.fetchedAt) {
+                if (manualRefresh) {
+                    // On failure the repository returns the cached reading, if one exists.
+                    manualRefreshSucceeded = fresh != null && fresh !== previous
+                } else if (fresh != null && fresh.fetchedAt != WidgetPusher.lastWeather?.fetchedAt) {
                     WidgetPusher.pushAllWithLatestSettings(appContext)
                 }
             } catch (t: Throwable) {
                 Log.w(TAG, "tick failed, keeping the last painted frame", t)
             } finally {
-                pendingResult.finish()
+                try {
+                    if (manualRefresh) {
+                        WidgetPusher.setWeatherRefresh(
+                            if (manualRefreshSucceeded) WeatherRefresh.IDLE else WeatherRefresh.FAILED,
+                        )
+                        WidgetPusher.pushAllWithLatestSettings(appContext)
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "could not repaint after manual weather refresh", e)
+                } finally {
+                    if (manualRefresh) manualRefreshInFlight.set(false)
+                    pendingResult.finish()
+                }
             }
         }
     }
@@ -73,6 +95,7 @@ class TimeTickReceiver : BroadcastReceiver() {
         const val ACTION_REFRESH_WEATHER = "com.htcsense.blackgold.action.REFRESH_WEATHER"
 
         private const val TAG = "TimeTickReceiver"
+        private val manualRefreshInFlight = AtomicBoolean()
 
         /** A minute tick may not spend long on the network; the user is waiting on digits. */
         private const val TICK_REFRESH_BUDGET_MS = 3_000L

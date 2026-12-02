@@ -61,6 +61,7 @@ class MainActivity : AppCompatActivity() {
     private val screen = mutableStateOf(Screen.Main)
     private var openedFromWidget = false
     private val forecastDay = mutableStateOf<Long?>(null)
+    private val forecastHour = mutableStateOf<Long?>(null)
     private val forecastLaunch = mutableIntStateOf(0)
 
     /**
@@ -137,6 +138,8 @@ class MainActivity : AppCompatActivity() {
                 ?: Screen.Main
             forecastDay.value = savedInstanceState.getLong(STATE_FORECAST_DAY, Long.MIN_VALUE)
                 .takeUnless { it == Long.MIN_VALUE }
+            forecastHour.value = savedInstanceState.getLong(STATE_FORECAST_HOUR, Long.MIN_VALUE)
+                .takeUnless { it == Long.MIN_VALUE }
         }
 
         setContent {
@@ -178,6 +181,7 @@ class MainActivity : AppCompatActivity() {
                     if (screen != destination) {
                         openedFromWidget = false
                         forecastDay.value = null
+                        forecastHour.value = null
                         screen = destination
                     }
                 }
@@ -225,6 +229,7 @@ class MainActivity : AppCompatActivity() {
                             settings = settings,
                             weather = weather,
                             selectedDay = forecastDay.value,
+                            selectedHour = forecastHour.value,
                             forecastLaunch = forecastLaunch.intValue,
                             onSelectDay = { forecastDay.value = it },
                             onBack = ::goBack,
@@ -386,6 +391,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         forecastDay.value = null
+        forecastHour.value = null
         screen.value = Screen.Main
         if (openedFromWidget) {
             openedFromWidget = false
@@ -412,13 +418,17 @@ class MainActivity : AppCompatActivity() {
             calendarDate.value = day
             calendarMonth.value = YearMonth.from(day)
         }
-        forecastDay.value = intent?.data
+        val forecastPath = intent?.data
             ?.takeIf {
                 action == WidgetRenderer.ACTION_OPEN_DETAILS &&
                     it.scheme == WidgetRenderer.FORECAST_SCHEME && it.host == WidgetRenderer.FORECAST_HOST
             }
-            ?.lastPathSegment?.toLongOrNull()
-        if (forecastDay.value != null) forecastLaunch.intValue++
+            ?.pathSegments.orEmpty()
+        forecastDay.value = forecastPath.singleOrNull()?.toLongOrNull()
+        forecastHour.value = if (forecastPath.size == 2 && forecastPath[0] == WidgetRenderer.FORECAST_HOUR_PATH) {
+            forecastPath[1].toLongOrNull()
+        } else null
+        if (forecastDay.value != null || forecastHour.value != null) forecastLaunch.intValue++
         if (widgetDestination != null) screen.value = widgetDestination
         else if (freshLaunch) screen.value = Screen.Main
     }
@@ -429,6 +439,7 @@ class MainActivity : AppCompatActivity() {
         outState.putString(STATE_SETTINGS_RETURN, settingsReturn.value.name)
         outState.putBoolean(STATE_WIDGET_ENTRY, openedFromWidget)
         forecastDay.value?.let { outState.putLong(STATE_FORECAST_DAY, it) }
+        forecastHour.value?.let { outState.putLong(STATE_FORECAST_HOUR, it) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -482,6 +493,7 @@ class MainActivity : AppCompatActivity() {
         private const val STATE_SETTINGS_RETURN = "settings_return"
         private const val STATE_WIDGET_ENTRY = "widget_entry"
         private const val STATE_FORECAST_DAY = "forecast_day"
+        private const val STATE_FORECAST_HOUR = "forecast_hour"
         /** Debug-only intent extras; see [debugCity]. */
         private const val EXTRA_DEBUG_CITY = "debug_city"
         private const val EXTRA_DEBUG_TEMP_C = "debug_temp_c"

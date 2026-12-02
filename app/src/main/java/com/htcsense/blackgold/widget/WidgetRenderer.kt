@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.text.format.DateFormat
+import android.text.format.DateUtils
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -22,7 +23,7 @@ import com.htcsense.blackgold.design.ThemeSkin
 import com.htcsense.blackgold.receiver.TimeTickReceiver
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
-import com.htcsense.blackgold.weather.WeatherArtwork
+import com.htcsense.blackgold.widget.WidgetPusher.WeatherRefresh
 import java.time.format.DateTimeFormatter
 
 /**
@@ -41,6 +42,7 @@ object WidgetRenderer {
     const val ACTION_OPEN_DETAILS = "com.htcsense.blackgold.action.OPEN_DETAILS"
     const val FORECAST_SCHEME = "htc-clock"
     const val FORECAST_HOST = "forecast"
+    const val FORECAST_HOUR_PATH = "hour"
 
     /**
      * Which flipper child each widget was last left showing, and the digit that
@@ -65,7 +67,12 @@ object WidgetRenderer {
         flipState.remove(widgetId)
     }
 
-    fun render(context: Context, state: WidgetState, widgetId: Int): RemoteViews {
+    internal fun render(
+        context: Context,
+        state: WidgetState,
+        widgetId: Int,
+        weatherRefresh: WeatherRefresh = WeatherRefresh.IDLE,
+    ): RemoteViews {
         val layout = when {
             state.isLuxury -> R.layout.widget_clock_luxury
             state.isWide -> R.layout.widget_clock_wide
@@ -73,7 +80,7 @@ object WidgetRenderer {
         }
         val views = RemoteViews(context.packageName, layout)
         try {
-            populate(context, views, state, widgetId, layout)
+            populate(context, views, state, widgetId, layout, weatherRefresh)
         } catch (t: Throwable) {
             // Never let one bad value (weather, settings, formatting) leave the
             // host with an unpopulated view tree: that is what makes HyperOS
@@ -93,6 +100,7 @@ object WidgetRenderer {
         state: WidgetState,
         widgetId: Int,
         layout: Int,
+        weatherRefresh: WeatherRefresh,
     ) {
         val s = state.settings
         val night = state.isNight
@@ -296,11 +304,18 @@ object WidgetRenderer {
         renderWeather(context, views, state)
         if (state.isLuxury) renderForecast(context, views, state)
         renderDevice(context, views, state)
-        val stamp = updatedLabel(context, state.weather)
+        val stamp = when (weatherRefresh) {
+            WeatherRefresh.IDLE -> updatedLabel(context, state.weather)
+            WeatherRefresh.REFRESHING -> context.getString(R.string.widget_refreshing)
+            WeatherRefresh.FAILED -> state.weather?.let {
+                context.getString(R.string.widget_refresh_failed_with_data, readingTime(context, it))
+            } ?: context.getString(R.string.widget_refresh_failed)
+        }
         views.setTextViewText(R.id.updated_text, stamp)
         views.setContentDescription(
             R.id.updated_text,
-            if (state.weather == null) stamp else context.getString(R.string.widget_refresh_with_status, stamp),
+            if (weatherRefresh == WeatherRefresh.REFRESHING) stamp
+            else context.getString(R.string.widget_refresh_with_status, stamp),
         )
         views.setViewVisibility(R.id.updated_text, View.VISIBLE)
 
@@ -325,33 +340,25 @@ object WidgetRenderer {
     private fun renderWeather(context: Context, views: RemoteViews, state: WidgetState) {
         val s = state.settings
         val w = state.weather
-        views.setContentDescription(R.id.weather_icon, context.getString(R.string.cd_weather_icon))
         if (w == null) {
-            // No data yet. Showing a large "Weather unavailable" made a healthy
-            // widget look broken, so the fallback keeps the row's shape: the city
-            // stays visible, the values are neutral placeholders and the reason
-            // is a small secondary line.
-            views.setImageViewResource(
-                R.id.weather_icon,
-                WeatherArtwork.PARTLY_CLOUDY_DAY.drawable(),
-            )
+            views.setImageViewResource(R.id.weather_icon, R.drawable.ic_weather_no_data)
+            views.setContentDescription(R.id.weather_icon, context.getString(R.string.widget_weather_no_data))
             views.setTextViewText(R.id.temp_text, context.getString(R.string.widget_placeholder_temp))
             views.setTextViewText(R.id.high_text, context.getString(R.string.widget_placeholder_high))
             views.setTextViewText(R.id.low_text, context.getString(R.string.widget_placeholder_low))
             applyHighLowVisibility(views, state.showHighLow, high = true, low = true)
-            // The "no data" line is the technical fallback the user asked to drop
-            // from the home screen: city plus neutral placeholders already say
-            // everything, and the extra line only made the widget look broken.
             views.setTextViewText(R.id.desc_text, "")
             views.setViewVisibility(R.id.desc_text, View.GONE)
             return
         }
 
         val style = WeatherCodeMapper.style(w.weatherCode, w.isDay)
+        val description = context.getString(style.descriptionRes)
         views.setImageViewResource(
             R.id.weather_icon,
             style.artwork.drawable(animate = ValueAnimator.areAnimatorsEnabled()),
         )
+        views.setContentDescription(R.id.weather_icon, description)
         views.setTextViewText(R.id.temp_text, temperature(context, s, w.temperatureC))
 
         val high = w.highC?.let { context.getString(R.string.high_value, temperature(context, s, it)) }
@@ -360,7 +367,7 @@ object WidgetRenderer {
         views.setTextViewText(R.id.low_text, low.orEmpty())
         applyHighLowVisibility(views, state.showHighLow, high != null, low != null)
 
-        views.setTextViewText(R.id.desc_text, context.getString(style.descriptionRes))
+        views.setTextViewText(R.id.desc_text, description)
         views.setViewVisibility(R.id.desc_text, if (state.showDescription) View.VISIBLE else View.GONE)
     }
 
@@ -424,7 +431,9 @@ object WidgetRenderer {
                 views.setTextViewText(temp[i], temperature(context, s, hour.temperatureC))
                 views.setTextViewTextSize(temp[i], TypedValue.COMPLEX_UNIT_SP, 11f)
                 views.setContentDescription(slot[i], null)
-                views.setOnClickPendingIntent(slot[i], activityIntent(context, ACTION_OPEN_DETAILS))
+                val route = Uri.Builder().scheme(FORECAST_SCHEME).authority(FORECAST_HOST)
+                    .appendPath(FORECAST_HOUR_PATH).appendPath(hour.at.toString()).build()
+                views.setOnClickPendingIntent(slot[i], activityIntent(context, ACTION_OPEN_DETAILS, route))
             }
             views.setTextColor(time[i], skin.textMuted)
             views.setTextColor(temp[i], skin.textPrimary)
@@ -555,10 +564,16 @@ object WidgetRenderer {
 
     /** The footer doubles as the manual refresh control, even before the first reading. */
     private fun updatedLabel(context: Context, weather: Weather?): String {
-        if (weather == null) return context.getString(R.string.widget_refresh)
-        if (weather.isStale) return context.getString(R.string.widget_stale)
+        if (weather == null) return context.getString(R.string.widget_weather_no_data)
+        val label = if (weather.isStale) R.string.widget_stale_at else R.string.widget_updated_at
+        return context.getString(label, readingTime(context, weather))
+    }
+
+    private fun readingTime(context: Context, weather: Weather): String {
         val time = DateFormat.getTimeFormat(context).format(weather.fetchedAt)
-        return context.getString(R.string.widget_updated_at, time)
+        if (DateUtils.isToday(weather.fetchedAt)) return time
+        val date = DateFormat.getDateFormat(context).format(weather.fetchedAt)
+        return context.getString(R.string.widget_reading_date_time, date, time)
     }
 
     fun widgetIds(context: Context): IntArray =

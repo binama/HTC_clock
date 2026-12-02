@@ -50,7 +50,6 @@ import com.htcsense.blackgold.design.ThemeSkin
 import com.htcsense.blackgold.util.DateTimeUtils
 import java.time.format.DateTimeFormatter
 import com.htcsense.blackgold.weather.WeatherCodeMapper
-import com.htcsense.blackgold.weather.WeatherArtwork
 import com.htcsense.blackgold.widget.WidgetState
 import java.util.Calendar
 import kotlin.math.roundToInt
@@ -222,16 +221,23 @@ fun WidgetPreview(
                     }
                 }
 
-                val artwork = weather?.let { WeatherCodeMapper.style(it.weatherCode, it.isDay).artwork }
-                    ?: WeatherArtwork.PARTLY_CLOUDY_DAY
-                WeatherArt(
-                    artwork = artwork,
-                    animate = weather != null,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(if (isShort) 48.dp else 78.dp)
-                        .padding(horizontal = 2.dp),
-                )
+                val weatherIcon = Modifier
+                    .weight(1f)
+                    .height(if (isShort) 48.dp else 78.dp)
+                    .padding(horizontal = 2.dp)
+                if (weather == null) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_weather_no_data),
+                        contentDescription = stringResource(R.string.widget_weather_no_data),
+                        modifier = weatherIcon,
+                    )
+                } else {
+                    WeatherArt(
+                        artwork = WeatherCodeMapper.style(weather.weatherCode, weather.isDay).artwork,
+                        animate = true,
+                        modifier = weatherIcon,
+                    )
+                }
 
                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                     if (weather != null) {

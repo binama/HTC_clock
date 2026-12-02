@@ -28,6 +28,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -52,10 +55,13 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,6 +78,7 @@ import com.htcsense.blackgold.data.HourPoint
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
 import com.htcsense.blackgold.data.WidgetTheme
+import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
 import java.text.SimpleDateFormat
 import java.time.format.DateTimeFormatter
@@ -102,6 +109,7 @@ fun WeatherScreen(
     settings: Settings,
     weather: Weather?,
     selectedDay: Long?,
+    selectedHour: Long?,
     forecastLaunch: Int,
     onSelectDay: (Long?) -> Unit,
     onBack: () -> Unit,
@@ -161,7 +169,7 @@ fun WeatherScreen(
                     Spacer(Modifier.height(16.dp))
                     SectionLabel(stringResource(R.string.detail_hourly), m)
                     Spacer(Modifier.height(8.dp))
-                    HourlyStrip(m = m, settings = settings, weather = weather)
+                    HourlyStrip(m, settings, weather, selectedHour, forecastLaunch)
                 }
 
                 if (weather.daily.isNotEmpty()) {
@@ -416,8 +424,19 @@ private fun SectionLabel(text: String, m: Material) {
 }
 
 @Composable
-private fun HourlyStrip(m: Material, settings: Settings, weather: Weather) {
-    val hourFormat = SimpleDateFormat("HH", Locale.getDefault())
+private fun HourlyStrip(
+    m: Material,
+    settings: Settings,
+    weather: Weather,
+    selectedHour: Long?,
+    forecastLaunch: Int,
+) {
+    val requester = remember(selectedHour) { BringIntoViewRequester() }
+    var selectedHourPlaced by remember(selectedHour) { mutableStateOf(false) }
+    LaunchedEffect(selectedHourPlaced, forecastLaunch, requester) {
+        if (selectedHourPlaced) requester.bringIntoView()
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -426,17 +445,33 @@ private fun HourlyStrip(m: Material, settings: Settings, weather: Weather) {
     ) {
         weather.hourly.forEach { point ->
             val style = WeatherCodeMapper.style(point.weatherCode, point.isDay)
+            val time = DateTimeUtils.timeLine(point.at, settings.use24Hour)
+            val temperature = "${settings.temperature(point.temperatureC)}°"
+            val highlight = if (point.at == selectedHour) {
+                val description = stringResource(
+                    R.string.detail_selected_hour,
+                    time,
+                    stringResource(style.descriptionRes),
+                    temperature,
+                )
+                Modifier
+                    .bringIntoViewRequester(requester)
+                    .onGloballyPositioned { selectedHourPlaced = true }
+                    .clearAndSetSemantics { contentDescription = description }
+                    .border(1.dp, m.accent, Ds.radiusTile)
+            } else Modifier
             Column(
                 modifier = Modifier
                     .width(92.dp)
                     .heightIn(min = 146.dp)
                     .dsSecondary(m, Ds.radiusTile)
+                    .then(highlight)
                     .padding(horizontal = 8.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = hourFormat.format(Date(point.at)),
+                    text = time,
                     style = Ds.value.copy(fontSize = 15.sp),
                     color = m.textCaption,
                     maxLines = 1,
@@ -449,7 +484,7 @@ private fun HourlyStrip(m: Material, settings: Settings, weather: Weather) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "${settings.temperature(point.temperatureC)}°",
+                    text = temperature,
                     style = Ds.value.copy(fontSize = 18.sp),
                     color = m.textPrimary,
                     maxLines = 1,

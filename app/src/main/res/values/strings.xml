@@ -20,11 +20,15 @@
     <string name="widget_battery_percent" translatable="false">%1$d%%</string>
     <string name="widget_no_weather">No data</string>
     <string name="widget_weather_pending">Weather pending</string>
-    <string name="widget_refresh">Refresh weather</string>
+    <string name="widget_refreshing">Updating weather…</string>
+    <string name="widget_refresh_failed">Couldn’t update weather</string>
+    <string name="widget_refresh_failed_with_data">Update failed · data from %1$s</string>
+    <string name="widget_weather_no_data">No weather data</string>
     <string name="widget_refresh_with_status">Refresh weather. %1$s</string>
     <string name="widget_updated_never">Never updated</string>
     <string name="widget_updated_at">Updated %1$s</string>
-    <string name="widget_stale">Offline · last known</string>
+    <string name="widget_stale_at">Out of date · %1$s</string>
+    <string name="widget_reading_date_time">%1$s, %2$s</string>
     <string name="widget_city_unknown">CITY</string>
     <string name="widget_date_format">%1$s, %2$d %3$s</string>
     <string name="widget_date_format_long">%1$s, %2$d %3$s</string>
@@ -180,6 +184,7 @@
     <string name="pref_forecast_hourly">By hour</string>
     <string name="pref_forecast_off">Hidden</string>
     <string name="widget_forecast_today">Today</string>
+    <string name="detail_selected_hour">Selected hour %1$s, %2$s, %3$s</string>
     <string name="widget_forecast_range">%1$s / %2$s</string>
     <string name="widget_forecast_day_description">%1$s, %2$s. High %3$s, low %4$s.</string>
     <string name="pref_show_battery">Show battery</string>
@@ -246,7 +251,6 @@
 
     <!-- A11y -->
     <string name="cd_widget_preview">Widget preview</string>
-    <string name="cd_weather_icon">Weather conditions</string>
     <string name="cd_battery">Battery</string>
     <string name="cd_alarm">Next alarm</string>
 

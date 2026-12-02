@@ -26,6 +26,8 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
@@ -197,6 +199,7 @@ fun CalendarScreen(
                 title = stringResource(R.string.calendar_title),
                 onBack = onBack,
                 onOpenSettings = onOpenSettings,
+                titleStyle = Ds.title.copy(fontSize = 24.sp),
             )
 
             Spacer(Modifier.height(12.dp))
@@ -249,7 +252,7 @@ fun CalendarScreen(
             Spacer(Modifier.height(20.dp))
         }
 
-        AppBottomBar(selected = RootTab.Calendar, material = m, onSelect = onNavigate)
+        AppBottomBar(selected = RootTab.Calendar, material = m, onSelect = onNavigate, labelFontSize = 11.sp)
     }
 
     val eventToEdit = events.firstOrNull { it.id == editingId }
@@ -296,21 +299,38 @@ private fun EventEditor(
     if (confirmDelete && onDelete != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.calendar_delete_confirm)) },
-            confirmButton = { TextButton(onClick = onDelete) { Text(stringResource(R.string.calendar_delete)) } },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(android.R.string.cancel)) } },
+            title = { Text(stringResource(R.string.calendar_delete_confirm), fontSize = 26.sp) },
+            confirmButton = {
+                TextButton(onClick = onDelete) { Text(stringResource(R.string.calendar_delete), fontSize = 16.sp) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) {
+                    Text(stringResource(android.R.string.cancel), fontSize = 16.sp)
+                }
+            },
         )
         return
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (event == null) R.string.calendar_add_event else R.string.calendar_edit_event)) },
+        title = {
+            Text(
+                stringResource(if (event == null) R.string.calendar_add_event else R.string.calendar_edit_event),
+                fontSize = 26.sp,
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it.take(120) },
-                    label = { Text(stringResource(if (birthday) R.string.calendar_person_name else R.string.calendar_event_name)) },
+                    label = {
+                        Text(
+                            stringResource(if (birthday) R.string.calendar_person_name else R.string.calendar_event_name),
+                            fontSize = 16.sp,
+                        )
+                    },
+                    textStyle = Ds.value.copy(fontSize = 18.sp),
                     singleLine = true,
                 )
                 TextButton(onClick = {
@@ -318,23 +338,28 @@ private fun EventEditor(
                         dateValue = LocalDate.of(year, month + 1, day).toEpochDay()
                     }, date.year, date.monthValue - 1, date.dayOfMonth).show()
                 }) {
-                    Text(date.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)))
+                    Text(
+                        date.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)),
+                        fontSize = 16.sp,
+                    )
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.calendar_repeat_birthday), Modifier.weight(1f))
+                    Text(stringResource(R.string.calendar_repeat_birthday), Modifier.weight(1f), fontSize = 17.sp)
                     Switch(checked = birthday, onCheckedChange = { birthday = it })
                 }
                 if (onDelete != null) TextButton(onClick = { confirmDelete = true }) {
-                    Text(stringResource(R.string.calendar_delete))
+                    Text(stringResource(R.string.calendar_delete), fontSize = 16.sp)
                 }
             }
         },
         confirmButton = {
             TextButton(enabled = title.isNotBlank(), onClick = {
                 onSave(date, title.trim(), if (birthday) CalendarReminder.BIRTHDAY else CalendarReminder.EVENT)
-            }) { Text(stringResource(R.string.calendar_save)) }
+            }) { Text(stringResource(R.string.calendar_save), fontSize = 16.sp) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel), fontSize = 16.sp) }
+        },
     )
 }
 
@@ -353,16 +378,16 @@ private fun MonthHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MonthChevron(material, glyph = "‹", description = stringResource(R.string.calendar_prev_month), onClick = onPrevious)
-        Text(
+        BasicText(
             text = monthTitle(month, locale) + " ${month.year}",
             style = Ds.title.copy(
-                fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 2.2.sp,
+                letterSpacing = 0.9.sp,
                 brush = material.heroMetal,
+                textAlign = TextAlign.Center,
             ),
-            color = material.textPrimary,
-            modifier = Modifier.padding(horizontal = 8.dp),
+            modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+            autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 23.sp, stepSize = 0.5.sp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -381,7 +406,7 @@ private fun MonthChevron(material: Material, glyph: String, description: String,
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(glyph, color = material.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(glyph, color = material.accent, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -403,18 +428,25 @@ private fun MonthPanel(
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             WEEK.forEach { day ->
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = day.getDisplayName(TextStyle.SHORT, locale),
-                        style = Ds.caption.copy(fontSize = 9.5.sp, letterSpacing = 0.8.sp),
-                        color = if (day.isWeekend()) WEEKEND_RED else material.textCaption,
-                        maxLines = 1,
-                    )
-                }
+                val fullName = day.getDisplayName(TextStyle.FULL, locale)
+                BasicText(
+                    text = day.getDisplayName(TextStyle.SHORT, locale).uppercase(locale),
+                    modifier = Modifier.weight(1f).padding(horizontal = 2.dp)
+                        .semantics { contentDescription = fullName },
+                    style = Ds.value.copy(
+                        color = if (day.isWeekend()) WEEKEND_RED else material.textPrimary,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.3.sp,
+                        textAlign = TextAlign.Center,
+                    ),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 18.sp, stepSize = 0.5.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
 
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -453,9 +485,7 @@ private fun DayCell(
     onClick: () -> Unit,
 ) {
     val weekend = date.dayOfWeek.isWeekend()
-    // Fixed, not a minimum: 44 dp holds a 14 sp digit at font scale 1.3 with room
-    // to spare, and heightIn here made fillMaxSize() resolve against an unbounded
-    // max, so the selected disc lost its size and stopped drawing at all.
+    // Keep a bounded cell so the selected disc resolves to the grid size.
     Box(
         modifier = modifier
             .height(44.dp)
@@ -498,14 +528,14 @@ private fun DayCell(
 
         Text(
             text = "${date.dayOfMonth}",
-            fontSize = 14.sp,
+            fontSize = 18.sp,
             fontWeight = if (isSelected || isToday) FontWeight.ExtraBold else FontWeight.SemiBold,
             color = when {
                 weekend && isSelected -> WEEKEND_SELECTED_RED
                 weekend -> WEEKEND_RED.copy(alpha = if (inMonth) 1f else 0.78f)
                 isSelected -> material.onControl
                 isToday -> material.accent
-                inMonth -> material.textSecondary
+                inMonth -> material.textPrimary
                 else -> material.textCaption
             },
             maxLines = 1,
@@ -554,8 +584,8 @@ private fun SelectedDayCard(
                         stringResource(
                             if (date == today) R.string.calendar_today else R.string.calendar_selected,
                         )).uppercase(locale),
-                    style = Ds.caption,
-                    color = material.textCaption,
+                    style = Ds.value.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                    color = material.textPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -563,9 +593,9 @@ private fun SelectedDayCard(
                     Spacer(Modifier.height(5.dp))
                     Text(
                         text = stringResource(WeatherCodeMapper.style(day.weatherCode, isDay = true).descriptionRes),
-                        style = Ds.value,
+                        style = Ds.value.copy(fontSize = 18.sp),
                         color = material.textSecondary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -580,9 +610,9 @@ private fun SelectedDayCard(
                 Text(
                     text = "${day.maxC.toInt()}°",
                     style = Ds.hero.copy(
-                        fontSize = 40.sp,
+                        fontSize = 44.sp,
                         letterSpacing = (-1).sp,
-                        lineHeight = 40.sp,
+                        lineHeight = 46.sp,
                         brush = material.heroMetal,
                     ),
                     modifier = Modifier.padding(start = 12.dp),
@@ -600,8 +630,8 @@ private fun SelectedDayCard(
             ) {
                 Text(
                     text = stringResource(R.string.calendar_no_events),
-                    style = Ds.secondary,
-                    color = material.textMuted,
+                    style = Ds.secondary.copy(fontSize = 16.sp),
+                    color = material.textSecondary,
                 )
             }
         } else {
@@ -619,7 +649,9 @@ private fun SelectedDayCard(
                 }
             }
         }
-        TextButton(onClick = onAdd) { Text(stringResource(R.string.calendar_add_event)) }
+        TextButton(onClick = onAdd) {
+            Text(stringResource(R.string.calendar_add_event), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
@@ -635,8 +667,8 @@ private fun UpcomingPanel(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(R.string.calendar_upcoming).uppercase(locale),
-            style = Ds.caption,
-            color = material.textCaption,
+            style = Ds.value.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+            color = material.textPrimary,
             modifier = Modifier.padding(bottom = 8.dp, start = 4.dp),
         )
         Column(modifier = Modifier.fillMaxWidth().dsSunk(material)) {
@@ -692,7 +724,7 @@ private fun EventRow(
             Text(
                 text = time,
                 style = Ds.secondary.copy(
-                    fontSize = if (expanded) 15.sp else 13.sp,
+                    fontSize = if (expanded) 17.sp else 15.sp,
                     fontWeight = FontWeight.Bold,
                 ),
                 color = material.accent,
@@ -702,10 +734,10 @@ private fun EventRow(
             Text(
                 text = title,
                 style = if (expanded) Ds.value.copy(
-                    fontSize = 20.sp,
-                    lineHeight = 27.sp,
+                    fontSize = 23.sp,
+                    lineHeight = 30.sp,
                     fontWeight = FontWeight.SemiBold,
-                ) else Ds.value.copy(fontSize = 14.sp),
+                ) else Ds.value.copy(fontSize = 17.sp, lineHeight = 22.sp),
                 color = material.textPrimary,
                 maxLines = if (expanded) Int.MAX_VALUE else 2,
                 overflow = TextOverflow.Ellipsis,

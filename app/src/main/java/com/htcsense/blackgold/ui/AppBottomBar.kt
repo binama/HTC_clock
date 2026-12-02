@@ -24,6 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.htcsense.blackgold.R
@@ -48,6 +49,7 @@ fun AppBottomBar(
     material: Material,
     onSelect: (RootTab) -> Unit,
     modifier: Modifier = Modifier,
+    labelFontSize: TextUnit = 9.5.sp,
 ) {
     Box(
         modifier = modifier
@@ -87,7 +89,7 @@ fun AppBottomBar(
                     Spacer(Modifier.height(5.dp))
                     Text(
                         text = stringResource(tab.labelRes),
-                        style = Ds.caption.copy(fontSize = 9.5.sp, letterSpacing = 0.6.sp),
+                        style = Ds.caption.copy(fontSize = labelFontSize, letterSpacing = 0.6.sp),
                         color = if (active) material.accent else material.textCaption,
                         textAlign = TextAlign.Center,
                         maxLines = 1,

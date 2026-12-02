@@ -321,6 +321,7 @@ fun DsTopBar(
     title: String,
     onBack: () -> Unit,
     onOpenSettings: (() -> Unit)? = null,
+    titleStyle: TextStyle = Ds.title,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -337,7 +338,7 @@ fun DsTopBar(
         }
         Text(
             text = title.uppercase(Locale.getDefault()),
-            style = Ds.title.copy(letterSpacing = 2.4.sp, fontWeight = FontWeight.Bold),
+            style = titleStyle.copy(letterSpacing = 2.4.sp, fontWeight = FontWeight.Bold),
             color = m.textPrimary,
             modifier = Modifier.weight(1f).padding(start = 12.dp),
             maxLines = 1,
