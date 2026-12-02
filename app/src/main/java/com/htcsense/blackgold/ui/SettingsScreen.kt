@@ -404,6 +404,8 @@ fun SettingsScreen(
                         )
                     }
 
+                    SettingsSection.Updates -> UpdateSection(material = m)
+
                     SettingsSection.About -> AboutSection(material = m)
                 }
                 Spacer(Modifier.height(24.dp))
@@ -511,6 +513,7 @@ private enum class SettingsSection(
     Alarms(R.string.alarm_title, R.drawable.ic_nav_alarm),
     Language(R.string.pref_language, R.drawable.ic_settings_language),
     Advanced(R.string.settings_menu_advanced, R.drawable.ic_settings_advanced),
+    Updates(R.string.update_title, R.drawable.ic_settings_update),
     About(R.string.settings_section_about, R.drawable.ic_settings_about),
 }
 

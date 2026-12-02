@@ -9,6 +9,7 @@ import com.htcsense.blackgold.data.HourPoint
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
 import com.htcsense.blackgold.widget.ClockWidgetProvider
+import com.htcsense.blackgold.widget.ModeResolver
 import com.htcsense.blackgold.widget.WidgetRenderer
 import com.htcsense.blackgold.widget.WidgetState
 import java.util.Calendar
@@ -33,37 +34,36 @@ import java.util.Calendar
 class SampleWeatherReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        val action = intent.action
+        val weather = when (action) {
+            ACTION_SAMPLE, ACTION_SAMPLE_12H -> DAY_SAMPLE
+            ACTION_SAMPLE_NIGHT -> NIGHT_SAMPLE
+            ACTION_CLEAR -> null
+            else -> return
+        }
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, ClockWidgetProvider::class.java))
-        if (ids.isEmpty()) return
-
-        val action = intent.action
-        val night = action == ACTION_SAMPLE_NIGHT
-        val twelveHour = action == ACTION_SAMPLE_12H
-        // Anything else, CLEAR_SAMPLE included, paints the empty state.
-        val filled = action == ACTION_SAMPLE || night || twelveHour
+        val settings = if (action == ACTION_SAMPLE_12H) TWELVE_HOUR_SETTINGS else Settings()
 
         for (id in ids) {
             val options = manager.getAppWidgetOptions(id)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
             val state = WidgetState(
-                settings = if (twelveHour) TWELVE_HOUR_SETTINGS else Settings(),
-                weather = when {
-                    night -> NIGHT_SAMPLE
-                    filled -> DAY_SAMPLE
-                    else -> null
-                },
+                settings = settings,
+                weather = weather,
                 calendar = Calendar.getInstance(),
-                minWidthPx = minWidth,
-                minHeightPx = minHeight,
-                isLuxury = minHeight >= 240,
+                minWidthDp = minWidth,
+                minHeightDp = minHeight,
+                fontScale = context.resources.configuration.fontScale,
+                isLuxury = ModeResolver.isLuxury(context, id, minHeight),
             )
-            manager.updateAppWidget(id, WidgetRenderer.render(context, state))
+            manager.updateAppWidget(id, WidgetRenderer.render(context, state, id))
         }
     }
 
     private companion object {
+        const val ACTION_CLEAR = "com.htcsense.blackgold.debug.CLEAR_SAMPLE"
         const val ACTION_SAMPLE = "com.htcsense.blackgold.debug.SAMPLE_WEATHER"
         const val ACTION_SAMPLE_NIGHT = "com.htcsense.blackgold.debug.SAMPLE_WEATHER_NIGHT"
         const val ACTION_SAMPLE_12H = "com.htcsense.blackgold.debug.SAMPLE_WEATHER_12H"

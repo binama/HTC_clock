@@ -259,4 +259,19 @@
     <string name="settings_add_search_widget">Добавить строку поиска</string>
     <string name="add_search_widget_instructions">Нажмите и удерживайте свободное место на рабочем столе, откройте «Виджеты» и выберите «Black &amp; Gold Поиск» в группе «HTC Sense Black &amp; Gold».</string>
     <string name="about_copyright">© Проект HTC Clock</string>
+    <string name="update_title">Обновление</string>
+    <string name="update_installed">Установлена версия %1$s</string>
+    <string name="update_available">Доступна версия %1$s</string>
+    <string name="update_check">Проверить обновления</string>
+    <string name="update_checking">Проверяем обновления на GitHub…</string>
+    <string name="update_current">У вас последняя версия</string>
+    <string name="update_check_error">Не удалось проверить обновления на GitHub. Попробуйте ещё раз.</string>
+    <string name="update_download">Скачать обновление</string>
+    <string name="update_downloading">Скачиваем и проверяем APK…</string>
+    <string name="update_download_error">Не удалось скачать обновление. Попробуйте ещё раз.</string>
+    <string name="update_invalid">Обновление не прошло проверку. Используйте проверенный выпуск.</string>
+    <string name="update_ready">Обновление готово к установке</string>
+    <string name="update_install">Установить обновление</string>
+    <string name="update_allow_install">Разрешите установку из этого источника, вернитесь и нажмите «Установить обновление».</string>
+    <string name="update_installer_error">Не удалось открыть системный установщик</string>
 </resources>

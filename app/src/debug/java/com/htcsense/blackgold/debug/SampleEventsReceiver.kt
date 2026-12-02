@@ -26,10 +26,12 @@ import java.time.LocalDate
 class SampleEventsReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        val store = HTCApp.graph(context).eventRepository
-        store.replaceAll(
-            if (intent.action == ACTION_CLEAR) emptyList() else sample(LocalDate.now()),
-        )
+        val entries = when (intent.action) {
+            ACTION_SAMPLE -> sample(LocalDate.now())
+            ACTION_CLEAR -> emptyList()
+            else -> return
+        }
+        HTCApp.graph(context).eventRepository.replaceAll(entries)
     }
 
     private companion object {

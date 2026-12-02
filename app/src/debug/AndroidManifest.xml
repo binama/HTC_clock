@@ -18,7 +18,8 @@
     <application>
         <receiver
             android:name=".debug.SampleWeatherReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="com.htcsense.blackgold.debug.SAMPLE_WEATHER" />
                 <action android:name="com.htcsense.blackgold.debug.SAMPLE_WEATHER_NIGHT" />
@@ -28,7 +29,8 @@
         </receiver>
         <receiver
             android:name=".debug.SampleEventsReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="com.htcsense.blackgold.debug.SAMPLE_EVENTS" />
                 <action android:name="com.htcsense.blackgold.debug.CLEAR_SAMPLE_EVENTS" />
@@ -36,7 +38,8 @@
         </receiver>
         <receiver
             android:name=".debug.SampleAlarmReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="com.htcsense.blackgold.debug.SEED_ALARM" />
                 <action android:name="com.htcsense.blackgold.debug.CLEAR_SEED_ALARMS" />

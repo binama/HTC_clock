@@ -276,4 +276,19 @@
     <string name="settings_add_search_widget">Add search widget</string>
     <string name="add_search_widget_instructions">Touch and hold the home screen, open Widgets, then choose Black &amp; Gold Search under HTC Sense Black &amp; Gold.</string>
     <string name="about_copyright">© HTC Clock project</string>
+    <string name="update_title">Updates</string>
+    <string name="update_installed">Installed version %1$s</string>
+    <string name="update_available">Version %1$s is available</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking GitHub Releases…</string>
+    <string name="update_current">You have the latest version</string>
+    <string name="update_check_error">Could not check GitHub Releases. Try again.</string>
+    <string name="update_download">Download update</string>
+    <string name="update_downloading">Downloading and verifying the APK…</string>
+    <string name="update_download_error">Could not download the update. Try again.</string>
+    <string name="update_invalid">The update failed verification. Try a verified release.</string>
+    <string name="update_ready">The update is ready to install</string>
+    <string name="update_install">Install update</string>
+    <string name="update_allow_install">Allow this app to install updates, then return and tap Install update.</string>
+    <string name="update_installer_error">Could not open the system installer</string>
 </resources>

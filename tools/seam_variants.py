@@ -109,8 +109,11 @@ VARIANTS = {
 }
 
 if __name__ == "__main__":
-    import os
-    os.makedirs("/tmp/seamv", exist_ok=True)
+    from pathlib import Path
+    from tempfile import mkdtemp
+
+    out_dir = Path(mkdtemp(prefix="htc-clock-seams-"))
     for name, kw in VARIANTS.items():
-        Image.fromarray(render(**kw)).save(f"/tmp/seamv/card_{name}.png")
-        print(name, "rendered")
+        output = out_dir / f"card_{name}.png"
+        Image.fromarray(render(**kw)).save(output)
+        print(output)

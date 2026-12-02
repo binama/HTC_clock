@@ -1,8 +1,10 @@
 """Render a contact sheet + a mock widget preview from the generated digit WebP assets."""
-import os
+from pathlib import Path
+from tempfile import mkdtemp
 from PIL import Image, ImageDraw, ImageFont
 
 D = "app/src/main/res/drawable-nodpi"
+out_dir = Path(mkdtemp(prefix="htc-clock-digits-"))
 FONT = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
 
 # ---- contact sheet: 0-9 for the luxury theme on black ----
@@ -12,8 +14,9 @@ for i, ch in enumerate("0123456789"):
     s = 180 / im.height
     im = im.resize((int(im.width * s), 180), Image.LANCZOS)
     sheet.paste(im, (i * 200 + 10, 60), im)
-sheet.save("/tmp/digits_sheet.png")
-print("sheet -> /tmp/digits_sheet.png", sheet.size)
+sheet_path = out_dir / "digits_sheet.png"
+sheet.save(sheet_path)
+print("sheet ->", sheet_path, sheet.size)
 
 # ---- mock widget: two flip cards, like the reference ----
 W, H = 941, 520
@@ -54,8 +57,9 @@ d.text((MARGIN, 400), "TUE, 16 APR", fill=(0xF1, 0xEC, 0xE1, 255), font=f)
 d.text((MARGIN, 440), "BISHKEK", fill=(0x9C, 0x7B, 0x4F, 255), font=f)
 f2 = ImageFont.truetype(FONT, 54)
 d.text((MARGIN + 560, 400), "24\u00b0", fill=(0xE8, 0xBE, 0x76, 255), font=f2)
-canvas.convert("RGB").save("/tmp/widget_preview.png")
-print("preview -> /tmp/widget_preview.png", canvas.size)
+preview_path = out_dir / "widget_preview.png"
+canvas.convert("RGB").save(preview_path)
+print("preview ->", preview_path, canvas.size)
 
 # ---- numeric check of the generated gradient ----
 im = Image.open(f"{D}/digit_8_luxury.webp").convert("RGBA")

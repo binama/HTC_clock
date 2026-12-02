@@ -44,6 +44,7 @@ fun AlarmRingingSurface(
     onStop: () -> Unit,
     onSnooze: () -> Unit,
     modifier: Modifier = Modifier,
+    showLabel: Boolean = true,
 ) {
     val m = material
     val locale = Locale.getDefault()
@@ -68,7 +69,7 @@ fun AlarmRingingSurface(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (payload.label.isNotBlank()) {
+        if (showLabel && payload.label.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
             Text(
                 text = payload.label,

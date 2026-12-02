@@ -16,7 +16,7 @@ import com.htcsense.blackgold.ui.materialFor
 import java.util.Calendar
 
 /**
- * The alarm shown over the lock screen: big time, label, and Dismiss / Snooze.
+ * The alarm shown over the lock screen: scheduled time and Dismiss / Snooze.
  * It does not own the sound — [AlarmService] does, so the melody starts the
  * instant the alarm fires rather than only when this screen appears. The
  * activity is the control surface; its buttons stop the service.
@@ -73,6 +73,7 @@ class AlarmRingingActivity : ComponentActivity() {
                 AlarmRingingSurface(
                     material = m,
                     payload = payload,
+                    showLabel = false,
                     use24Hour = settings.use24Hour,
                     onStop = { stop() },
                     onSnooze = { snooze(payload) },

@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,8 +33,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -80,6 +85,11 @@ private val WEEK = listOf(
 
 /** The selected disc's light, from the mockups' `0 0 14px`. */
 private val SELECTED_GLOW = 14.dp
+private val WEEKEND_RED = Color(0xFFFF8885)
+private val WEEKEND_SELECTED_RED = Color(0xFF72151D)
+private val WEEKEND_SELECTED_DISC = Color(0xFFFFCECC)
+
+private fun DayOfWeek.isWeekend() = this == DayOfWeek.SATURDAY || this == DayOfWeek.SUNDAY
 
 /** Rows the Upcoming section may take before it stops being a summary. */
 private const val UPCOMING_LIMIT = 4
@@ -158,6 +168,17 @@ fun CalendarScreen(
     val selectedEvents = remember(events, selected) {
         CalendarEvent.sorted(events.filter { it.nextOccurrence(selected) == selected })
     }
+    val firstEvent = remember { BringIntoViewRequester() }
+    var eventFocusRequests by remember { mutableIntStateOf(0) }
+    LaunchedEffect(eventFocusRequests) {
+        if (eventFocusRequests > 0 && selectedEvents.isNotEmpty()) firstEvent.bringIntoView()
+    }
+    val selectFromCalendar: (LocalDate) -> Unit = { date ->
+        onSelect(date)
+        onMonthChange(YearMonth.from(date))
+        if (events.any { it.nextOccurrence(date) == date }) eventFocusRequests++
+    }
+
     val upcoming = remember(events, today) {
         CalendarEvent.sorted(events.mapNotNull { event -> event.nextOccurrence(today)?.let { event.copy(date = it) } })
             .take(UPCOMING_LIMIT)
@@ -195,10 +216,7 @@ fun CalendarScreen(
                     selected = selected,
                     eventDays = eventDays,
                     locale = locale,
-                    onSelect = { date ->
-                        onSelect(date)
-                        onMonthChange(YearMonth.from(date))
-                    },
+                    onSelect = selectFromCalendar,
                 )
             }
 
@@ -211,6 +229,7 @@ fun CalendarScreen(
                 date = selected,
                 today = today,
                 events = selectedEvents,
+                firstEvent = firstEvent,
                 locale = locale,
                 onAdd = { editingId = 0L },
                 onEdit = { editingId = it.id },
@@ -223,10 +242,7 @@ fun CalendarScreen(
                     settings = settings,
                     events = upcoming,
                     locale = locale,
-                    onSelect = { date ->
-                        onSelect(date)
-                        onMonthChange(YearMonth.from(date))
-                    },
+                    onSelect = selectFromCalendar,
                 )
             }
 
@@ -391,7 +407,7 @@ private fun MonthPanel(
                     Text(
                         text = day.getDisplayName(TextStyle.SHORT, locale),
                         style = Ds.caption.copy(fontSize = 9.5.sp, letterSpacing = 0.8.sp),
-                        color = material.textCaption,
+                        color = if (day.isWeekend()) WEEKEND_RED else material.textCaption,
                         maxLines = 1,
                     )
                 }
@@ -436,6 +452,7 @@ private fun DayCell(
     hasEvent: Boolean,
     onClick: () -> Unit,
 ) {
+    val weekend = date.dayOfWeek.isWeekend()
     // Fixed, not a minimum: 44 dp holds a 14 sp digit at font scale 1.3 with room
     // to spare, and heightIn here made fillMaxSize() resolve against an unbounded
     // max, so the selected disc lost its size and stopped drawing at all.
@@ -457,7 +474,10 @@ private fun DayCell(
                         ambientColor = material.glow, spotColor = material.glow,
                     )
                     .clip(CircleShape)
-                    .background(material.controlMetal),
+                    .then(
+                        if (weekend) Modifier.background(WEEKEND_SELECTED_DISC)
+                        else Modifier.background(material.controlMetal),
+                    ),
             )
             if (isToday) {
                 Box(
@@ -481,6 +501,8 @@ private fun DayCell(
             fontSize = 14.sp,
             fontWeight = if (isSelected || isToday) FontWeight.ExtraBold else FontWeight.SemiBold,
             color = when {
+                weekend && isSelected -> WEEKEND_SELECTED_RED
+                weekend -> WEEKEND_RED.copy(alpha = if (inMonth) 1f else 0.78f)
                 isSelected -> material.onControl
                 isToday -> material.accent
                 inMonth -> material.textSecondary
@@ -515,6 +537,7 @@ private fun SelectedDayCard(
     date: LocalDate,
     today: LocalDate,
     events: List<CalendarEvent>,
+    firstEvent: BringIntoViewRequester,
     locale: Locale,
     onAdd: () -> Unit,
     onEdit: (CalendarEvent) -> Unit,
@@ -589,7 +612,9 @@ private fun SelectedDayCard(
                         time = eventTime(event, settings, locale, withDay = false),
                         title = event.title,
                         first = index == 0,
-                        modifier = Modifier.clickable { onEdit(event) },
+                        expanded = true,
+                        modifier = (if (index == 0) Modifier.bringIntoViewRequester(firstEvent) else Modifier)
+                            .clickable { onEdit(event) },
                     )
                 }
             }
@@ -641,6 +666,7 @@ private fun EventRow(
     title: String,
     first: Boolean,
     modifier: Modifier = Modifier,
+    expanded: Boolean = false,
 ) {
     Row(
         modifier = modifier
@@ -651,13 +677,13 @@ private fun EventRow(
                     drawLine(material.divider, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx())
                 },
             )
-            .padding(horizontal = 14.dp, vertical = 11.dp),
+            .padding(horizontal = 14.dp, vertical = if (expanded) 16.dp else 11.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Box(
             modifier = Modifier
                 .width(3.dp)
-                .height(30.dp)
+                .height(if (expanded) 44.dp else 30.dp)
                 .clip(RoundedCornerShape(2.dp))
                 .background(material.hairline),
         )
@@ -665,16 +691,23 @@ private fun EventRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = time,
-                style = Ds.secondary.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                style = Ds.secondary.copy(
+                    fontSize = if (expanded) 15.sp else 13.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
                 color = material.accent,
-                maxLines = 1,
+                maxLines = if (expanded) Int.MAX_VALUE else 1,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(if (expanded) 6.dp else 2.dp))
             Text(
                 text = title,
-                style = Ds.value.copy(fontSize = 14.sp),
+                style = if (expanded) Ds.value.copy(
+                    fontSize = 20.sp,
+                    lineHeight = 27.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ) else Ds.value.copy(fontSize = 14.sp),
                 color = material.textPrimary,
-                maxLines = 2,
+                maxLines = if (expanded) Int.MAX_VALUE else 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

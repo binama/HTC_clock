@@ -97,7 +97,7 @@ class AlarmService : Service() {
 
     /**
      * The alarm as the user sees it outside the app: a heads-up notification
-     * that carries the label, the scheduled time and both answers.
+     * that carries the scheduled time and both answers.
      *
      * The full-screen intent is offered only when the platform says this app may
      * use it. On Android 14+ that is a permission the user can withhold
@@ -116,7 +116,6 @@ class AlarmService : Service() {
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val title = payload.label.takeIf { it.isNotBlank() } ?: getString(R.string.alarm_notification_title)
         val time = String.format("%02d:%02d", payload.hour, payload.minute)
         // A snoozed signal keeps its own time in the first line — that is the
         // alarm the user set — and adds when it came back. Without the second
@@ -128,7 +127,7 @@ class AlarmService : Service() {
 
         val builder = NotificationCompat.Builder(this, AlarmFiredChannel.id)
             .setSmallIcon(R.drawable.ic_notification_alarm)
-            .setContentTitle(title)
+            .setContentTitle(getString(R.string.alarm_notification_title))
             .setContentText(time)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
