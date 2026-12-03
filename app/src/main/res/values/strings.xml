@@ -289,7 +289,10 @@
     <string name="update_current">You have the latest version</string>
     <string name="update_check_error">Could not check GitHub Releases. Try again.</string>
     <string name="update_download">Download update</string>
-    <string name="update_downloading">Downloading and verifying the APK…</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="update_verifying">Verifying update…</string>
+    <string name="update_download_percent">%1$d%%</string>
+    <string name="update_download_size">%1$s of %2$s · %3$s remaining</string>
     <string name="update_download_error">Could not download the update. Try again.</string>
     <string name="update_invalid">The update failed verification. Try a verified release.</string>
     <string name="update_ready">The update is ready to install</string>

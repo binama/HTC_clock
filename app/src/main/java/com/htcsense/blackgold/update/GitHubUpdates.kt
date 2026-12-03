@@ -89,7 +89,11 @@ internal object GitHubUpdates {
         }
     }
 
-    suspend fun download(context: Context, release: Release): Uri = downloads.withLock {
+    suspend fun download(
+        context: Context,
+        release: Release,
+        onProgress: (downloadedBytes: Long) -> Unit,
+    ): Uri = downloads.withLock {
         runInterruptible(Dispatchers.IO) {
             val directory = File(context.cacheDir, "updates")
             val ready = File(directory, "ready")
@@ -103,6 +107,7 @@ internal object GitHubUpdates {
                     val body = response.body ?: throw InvalidRelease()
                     val digest = MessageDigest.getInstance("SHA-256")
                     var total = 0L
+                    var nextReportAt = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(150)
                     body.byteStream().use { input ->
                         temporary.outputStream().buffered().use { output ->
                             val buffer = ByteArray(64 * 1024)
@@ -114,11 +119,18 @@ internal object GitHubUpdates {
                                 if (total > release.bytes) throw InvalidRelease()
                                 digest.update(buffer, 0, count)
                                 output.write(buffer, 0, count)
+                                val now = System.nanoTime()
+                                if (total < release.bytes && now - nextReportAt >= 0) {
+                                    onProgress(total)
+                                    nextReportAt = now + TimeUnit.MILLISECONDS.toNanos(150)
+                                }
                             }
                         }
                     }
+                    if (total != release.bytes) throw InvalidRelease()
+                    onProgress(total)
                     val checksum = digest.digest().joinToString("") { "%02x".format(it) }
-                    if (total != release.bytes || checksum != release.digest) throw InvalidRelease()
+                    if (checksum != release.digest) throw InvalidRelease()
                 }
 
                 verifyPackage(context, temporary, release.version)

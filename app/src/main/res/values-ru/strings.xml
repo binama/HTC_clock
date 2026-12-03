@@ -272,7 +272,9 @@
     <string name="update_current">У вас последняя версия</string>
     <string name="update_check_error">Не удалось проверить обновления на GitHub. Попробуйте ещё раз.</string>
     <string name="update_download">Скачать обновление</string>
-    <string name="update_downloading">Скачиваем и проверяем APK…</string>
+    <string name="update_downloading">Скачиваем обновление…</string>
+    <string name="update_verifying">Проверяем обновление…</string>
+    <string name="update_download_size">%1$s из %2$s · осталось %3$s</string>
     <string name="update_download_error">Не удалось скачать обновление. Попробуйте ещё раз.</string>
     <string name="update_invalid">Обновление не прошло проверку. Используйте проверенный выпуск.</string>
     <string name="update_ready">Обновление готово к установке</string>
