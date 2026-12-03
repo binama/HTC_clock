@@ -27,8 +27,8 @@ android {
         applicationId = "com.htcsense.blackgold"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.2.8"
+        versionCode = 13
+        versionName = "1.2.9"
 
         // Open-Meteo needs no API key.
         buildConfigField("String", "OPEN_METEO_BASE_URL", "\"https://api.open-meteo.com/\"")

@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -32,6 +34,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,6 +54,7 @@ import com.htcsense.blackgold.design.ThemeSkin
 import com.htcsense.blackgold.util.DateTimeUtils
 import java.time.format.DateTimeFormatter
 import com.htcsense.blackgold.weather.WeatherCodeMapper
+import com.htcsense.blackgold.widget.ModeResolver
 import com.htcsense.blackgold.widget.WidgetState
 import java.util.Calendar
 import kotlin.math.roundToInt
@@ -94,13 +99,23 @@ fun WidgetPreview(
             .widgetSurface(ThemeSkin.housing(settings.theme, settings.backgroundVariant, night))
             .padding(8.dp),
     ) {
-        val isShort = maxHeight < 120.dp
-        val isNarrow = maxWidth < 220.dp
+        val widthDp = (maxWidth + 16.dp).value.roundToInt()
+        val heightDp = (maxHeight + 16.dp).value.roundToInt()
+        val state = WidgetState(
+            settings = settings,
+            weather = weather,
+            calendar = calendar,
+            minWidthDp = widthDp,
+            minHeightDp = heightDp,
+            fontScale = LocalDensity.current.fontScale,
+            isLuxury = heightDp >= ModeResolver.LUXURY_ENTER_DP,
+            device = device,
+        )
         val date = DateTimeUtils.widgetDateLine(
             calendar,
             LocalContext.current.resources.configuration.locales[0],
-            maxWidth.value.toInt(),
-            LocalDensity.current.fontScale,
+            state.minWidthDp,
+            state.fontScale,
         )
 
         Column(modifier = Modifier.fillMaxSize()) {
@@ -125,11 +140,9 @@ fun WidgetPreview(
 
             // ---------- next hours ----------
             // Same cut and same all-or-nothing rule as WidgetState.hourlyPoints.
-            val forecast = WidgetState(settings, weather, calendar)
-            val hours = forecast.hourlyPoints
-            val showHours = settings.showHourlyForecast && !isShort && !isNarrow &&
-                hours.size == WidgetState.HOURLY_SLOTS
-            val days = if (!isShort && !isNarrow) forecast.dailyForecast() else emptyList()
+            val hours = state.hourlyPoints
+            val showHours = state.showHourly
+            val days = state.widgetDays()
 
             // ---------- weather strip ----------
             Row(
@@ -139,7 +152,7 @@ fun WidgetPreview(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f).alpha(textAlpha)) {
-                    if (settings.showDate) {
+                    if (state.showDate) {
                         TextGold(
                             text = date,
                             size = 13.sp,
@@ -149,7 +162,7 @@ fun WidgetPreview(
                     }
                     val city = cityOverride ?: weather?.cityName?.takeIf { it.isNotBlank() }
                         ?: settings.city?.shortName.orEmpty()
-                    if (settings.showCity && !isShort && city.isNotBlank()) {
+                    if (state.showCity && city.isNotBlank()) {
                         Spacer(Modifier.height(2.dp))
                         TextGold(
                             text = city,
@@ -160,7 +173,7 @@ fun WidgetPreview(
                     }
                     val sunrise = weather?.sunriseAt
                     val sunset = weather?.sunsetAt
-                    if (settings.showSunTimes && !isShort && sunrise != null && sunset != null) {
+                    if (state.showSunTimes && sunrise != null && sunset != null) {
                         Spacer(Modifier.height(2.dp))
                         TextGold(
                             text = stringResource(
@@ -176,10 +189,8 @@ fun WidgetPreview(
                     // ---------- charge and next alarm ----------
                     val batteryLevel = device?.batteryLevel ?: -1
                     val nextAlarmAt = device?.nextAlarmAt
-                    val showBattery = settings.showBattery && !isShort &&
-                        batteryLevel >= 0
-                    val showAlarm = settings.showNextAlarm && !isShort &&
-                        nextAlarmAt != null
+                    val showBattery = state.showBattery
+                    val showAlarm = state.showAlarm
                     if (showBattery || showAlarm) {
                         Spacer(Modifier.height(2.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -221,9 +232,13 @@ fun WidgetPreview(
                     }
                 }
 
+                val iconHeight = if (state.isLuxury) 78.dp else {
+                    val fraction = if (state.isWide) 0.39f else 0.35f
+                    ((heightDp - 30) * fraction).coerceIn(24f, 78f).dp
+                }
                 val weatherIcon = Modifier
                     .weight(1f)
-                    .height(if (isShort) 48.dp else 78.dp)
+                    .height(iconHeight)
                     .padding(horizontal = 2.dp)
                 if (weather == null) {
                     Image(
@@ -248,18 +263,19 @@ fun WidgetPreview(
                         val low = weather.lowC?.let {
                             stringResource(R.string.low_value, "${settings.temperature(it)}$unit")
                         }
-                        val showHighLow = settings.showHighLow && !isShort && !isNarrow &&
+                        val showHighLow = state.showHighLow &&
                             (!high.isNullOrEmpty() || !low.isNullOrEmpty())
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextGold(
+                            BasicText(
                                 text = stringResource(
                                     if (settings.useFahrenheit) R.string.temp_value_f else R.string.temp_value,
                                     settings.temperature(weather.temperatureC),
                                 ),
-                                size = if (isNarrow || settings.useFahrenheit) 24.sp else 32.sp,
-                                color = gold,
-                                fontWeight = FontWeight.Bold,
+                                style = Ds.value.copy(color = gold, fontWeight = FontWeight.Bold, textAlign = TextAlign.End),
+                                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 32.sp),
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
                             )
 
                             // Same block as widget_clock.xml: temperature, hairline,
@@ -290,7 +306,7 @@ fun WidgetPreview(
                             }
                         }
 
-                        if (settings.showWeatherDesc && !isShort) {
+                        if (state.showDescription) {
                             TextGold(
                                 stringResource(WeatherCodeMapper.style(weather.weatherCode, weather.isDay).descriptionRes),
                                 9.sp,
@@ -495,6 +511,7 @@ private fun TextGold(
         fontWeight = fontWeight,
         letterSpacing = letterSpacing,
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )
 }

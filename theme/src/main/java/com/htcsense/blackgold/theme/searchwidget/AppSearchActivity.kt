@@ -86,6 +86,7 @@ class AppSearchActivity : ComponentActivity() {
                 AppSearchScreen(
                     startVoice = intent.action == ACTION_VOICE_SEARCH,
                     onLaunch = ::launchApp,
+                    onLaunchSystem = ::launchSystemApp,
                     onWebSearch = ::searchWeb,
                 )
             }
@@ -100,6 +101,15 @@ class AppSearchActivity : ComponentActivity() {
         } else {
             Toast.makeText(this, R.string.app_search_launch_error, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun launchSystemApp(app: VoiceAppCommand.SystemApp) {
+        val intent = when (app) {
+            VoiceAppCommand.SystemApp.CALCULATOR -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALCULATOR)
+            VoiceAppCommand.SystemApp.SETTINGS -> Intent(android.provider.Settings.ACTION_SETTINGS)
+        }
+        if (tryStartActivity(intent)) finish()
+        else Toast.makeText(this, R.string.app_search_launch_error, Toast.LENGTH_SHORT).show()
     }
 
     private fun searchWeb(query: String) {
@@ -137,12 +147,7 @@ private data class LaunchableApp(
     val appLabel: String,
     val resolveInfo: ResolveInfo,
 ) {
-    fun matchRank(query: String): Int? = when {
-        label.equals(query, ignoreCase = true) || appLabel.equals(query, ignoreCase = true) -> 0
-        label.startsWith(query, ignoreCase = true) || appLabel.startsWith(query, ignoreCase = true) -> 1
-        label.contains(query, ignoreCase = true) || appLabel.contains(query, ignoreCase = true) -> 2
-        else -> null
-    }
+    fun matchRank(query: String): Int? = VoiceAppCommand.rank(query, label, appLabel, component.packageName)
 }
 
 private fun Context.loadLaunchableApps(): List<LaunchableApp> {
@@ -173,6 +178,7 @@ private fun Context.loadLaunchableApps(): List<LaunchableApp> {
 private fun AppSearchScreen(
     startVoice: Boolean,
     onLaunch: (ComponentName) -> Unit,
+    onLaunchSystem: (VoiceAppCommand.SystemApp) -> Unit,
     onWebSearch: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -180,6 +186,7 @@ private fun AppSearchScreen(
         value = withContext(Dispatchers.IO) { context.loadLaunchableApps() }
     }
     var text by rememberSaveable { mutableStateOf("") }
+    var pendingApp by rememberSaveable { mutableStateOf<String?>(null) }
     val query = text.trim()
     val matches = remember(apps, query) {
         val available = apps.orEmpty()
@@ -198,10 +205,25 @@ private fun AppSearchScreen(
                 ?.firstOrNull { it.isNotBlank() }
                 ?.trim()
                 ?.let { recognized ->
-                    text = recognized
-                    onWebSearch(recognized)
+                    val target = VoiceAppCommand.target(recognized)
+                    text = target ?: recognized
+                    pendingApp = target
+                    if (target == null) onWebSearch(recognized)
                 }
         }
+    }
+    LaunchedEffect(apps, pendingApp) {
+        val target = pendingApp ?: return@LaunchedEffect
+        val available = apps ?: return@LaunchedEffect
+        pendingApp = null
+        val candidates = available.mapNotNull { app -> app.matchRank(target)?.let { it to app } }
+        val best = candidates.minOfOrNull { it.first }
+        val match = if (best == 0 || (best == 1 && target.length >= 2)) {
+            candidates.filter { it.first == best }.map { it.second }
+                .distinctBy { it.component.packageName }.singleOrNull()
+        } else null
+        if (match != null) onLaunch(match.component)
+        else VoiceAppCommand.systemApp(target)?.let(onLaunchSystem)
     }
     LaunchedEffect(Unit) {
         if (!startVoice) {
@@ -227,7 +249,7 @@ private fun AppSearchScreen(
         Column(modifier = Modifier.safeDrawingPadding().imePadding().padding(horizontal = 16.dp)) {
             OutlinedTextField(
                 value = text,
-                onValueChange = { text = it },
+                onValueChange = { text = it; pendingApp = null },
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp).focusRequester(focusRequester),
                 label = { Text(stringResource(R.string.app_search_label)) },
                 singleLine = true,
@@ -235,6 +257,7 @@ private fun AppSearchScreen(
                     {
                         IconButton(onClick = {
                             text = ""
+                            pendingApp = null
                             focusRequester.requestFocus()
                             keyboard?.show()
                         }) {

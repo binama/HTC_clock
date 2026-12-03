@@ -222,16 +222,7 @@ object WidgetRenderer {
             R.id.city_text,
             city.ifBlank { context.getString(R.string.widget_city_unknown) },
         )
-        // Compact has room for two lines at the usual 4×2 size. Reserve more
-        // height at larger system font sizes so the city yields before clipping.
-        views.setViewVisibility(
-            R.id.city_text,
-            if (state.showCity && (state.isLuxury || state.isWide || state.compactCityFits || !state.showDate)) {
-                View.VISIBLE
-            } else {
-                View.GONE
-            },
-        )
+        views.setViewVisibility(R.id.city_text, if (state.showCity) View.VISIBLE else View.GONE)
 
         // Sunrise and sunset - clock.md §38, the first of the V3 rows. Hidden
         // unless the user asks and unless the reading carries both times, and
@@ -240,7 +231,6 @@ object WidgetRenderer {
         // reads the same in every language the widget speaks.
         val sunriseAt = state.weather?.sunriseAt
         val sunsetAt = state.weather?.sunsetAt
-        val showSun = state.showSunTimes && state.isLuxury && sunriseAt != null && sunsetAt != null
         if (sunriseAt != null && sunsetAt != null) {
             views.setTextViewText(
                 R.id.sun_text,
@@ -251,7 +241,7 @@ object WidgetRenderer {
                 ),
             )
         }
-        views.setViewVisibility(R.id.sun_text, if (showSun) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.sun_text, if (state.showSunTimes) View.VISIBLE else View.GONE)
 
         // Gold intensity and brightness reach the home screen here. Both sliders
         // multiply into one scale, applied to the gold texts; the digits
@@ -513,14 +503,16 @@ object WidgetRenderer {
         val alarm = activityIntent(context, ACTION_OPEN_ALARM)
         views.setOnClickPendingIntent(R.id.card_hours, alarm)
         views.setOnClickPendingIntent(R.id.card_minutes, alarm)
-        views.setOnClickPendingIntent(R.id.alarm_group, alarm)
+        val calendar = activityIntent(context, ACTION_OPEN_CALENDAR)
+        views.setOnClickPendingIntent(R.id.date_group, calendar)
+        // An existing launcher view may still have the old alarm shortcut here.
+        views.setOnClickPendingIntent(R.id.alarm_group, calendar)
 
-        views.setOnClickPendingIntent(R.id.date_group, activityIntent(context, ACTION_OPEN_CALENDAR))
-        // The date column handles its own tap. The rest of the strip, including
-        // the high/low values and caption, opens the weather details.
         val details = activityIntent(context, ACTION_OPEN_DETAILS)
-        views.setOnClickPendingIntent(R.id.weather_strip, details)
+        // Clear the previous catch-all click action on launcher views being reused.
+        views.setOnClickPendingIntent(R.id.weather_strip, null)
         views.setOnClickPendingIntent(R.id.weather_icon, details)
+        views.setOnClickPendingIntent(R.id.weather_values, details)
         views.setOnClickPendingIntent(R.id.temp_text, details)
         if (hasHourlyRow) views.setOnClickPendingIntent(R.id.hourly_row, details)
         views.setOnClickPendingIntent(

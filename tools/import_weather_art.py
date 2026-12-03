@@ -30,10 +30,10 @@ def brighter_art(image, exposure=1.0):
     return colors
 
 
-def make_motion_visible(frames, durations, alpha):
+def make_motion_visible(frames, durations, alpha, side_margin=0):
     left, top, right, bottom = alpha.point(lambda value: 255 if value >= 5 else 0).getbbox()
     width, height = alpha.size
-    distance_x = min(13, left, width - right)
+    distance_x = min(13, max(0, left - side_margin), max(0, width - right - side_margin))
     distance_y = min(5, top, height - bottom)
     elapsed = 0
     loop_duration = sum(durations)
@@ -50,6 +50,26 @@ def make_motion_visible(frames, durations, alpha):
     return result
 
 
+def soften_fog_edges(icon, frames, alpha):
+    # The source artwork has straight vertical seams inside its transparent canvas.
+    # Use the same envelope for the still and every frame, before adding motion.
+    left, _, right, _ = alpha.point(lambda value: 255 if value >= 5 else 0).getbbox()
+    fade = max(1, (right - left) * 0.14)
+    mask_row = []
+    for x in range(alpha.width):
+        position = max(0, min(1, min(x - left, right - 1 - x) / fade))
+        mask_row.append(round(255 * position * position * (3 - 2 * position)))
+    mask = Image.new("L", (alpha.width, 1))
+    mask.putdata(mask_row)
+
+    def apply(frame):
+        envelope = mask.resize(frame.size, Image.Resampling.BILINEAR)
+        frame.putalpha(ImageChops.multiply(frame.getchannel("A"), envelope))
+        return frame
+
+    return apply(icon), [apply(frame) for frame in frames]
+
+
 def import_images(icon, source, state, still_output, motion_output):
     if source.size != (2 * icon.width, 2 * icon.height):
         raise ValueError(f"Weather icon and animation canvases do not match: {still_output.name}")
@@ -63,8 +83,14 @@ def import_images(icon, source, state, still_output, motion_output):
         alpha = ImageChops.lighter(alpha, frame.getchannel("A"))
         durations.append(source.info.get("duration", 125))
 
+    if state == "fog":
+        icon, frames = soften_fog_edges(icon, frames, alpha)
+        alpha = icon.getchannel("A").resize(source.size, Image.Resampling.NEAREST)
+        for frame in frames:
+            alpha = ImageChops.lighter(alpha, frame.getchannel("A"))
+
     if state in QUIET_STATES:
-        frames = make_motion_visible(frames, durations, alpha)
+        frames = make_motion_visible(frames, durations, alpha, side_margin=8 if state == "fog" else 0)
         for frame in frames:
             alpha = ImageChops.lighter(alpha, frame.getchannel("A"))
     else:
@@ -72,12 +98,14 @@ def import_images(icon, source, state, still_output, motion_output):
 
     # Keep a fixed crop for the whole loop. Extra room preserves soft edges and
     # the outermost precipitation without making the icon jump between frames.
-    left, top, right, bottom = alpha.point(lambda value: 255 if value >= 5 else 0).getbbox()
+    cutoff = 1 if state == "fog" else 5
+    padding = 12 if state == "fog" else 6
+    left, top, right, bottom = alpha.point(lambda value: 255 if value >= cutoff else 0).getbbox()
     box = (
-        max(0, (left - 6) // 2 * 2),
-        max(0, (top - 6) // 2 * 2),
-        min(source.width, (right + 7) // 2 * 2),
-        min(source.height, (bottom + 7) // 2 * 2),
+        max(0, (left - padding) // 2 * 2),
+        max(0, (top - padding) // 2 * 2),
+        min(source.width, (right + padding + 1) // 2 * 2),
+        min(source.height, (bottom + padding + 1) // 2 * 2),
     )
     brighter_art(icon).crop(tuple(edge // 2 for edge in box)).save(still_output, optimize=True)
     width, height = box[2] - box[0], box[3] - box[1]

@@ -57,10 +57,19 @@ data class WidgetState(
             weather?.sunsetAt,
         )
 
-    val showHighLow: Boolean get() = settings.showHighLow && !isShort && !isNarrow
-    val showCity: Boolean get() = settings.showCity && !isShort
+    private val textScale: Float get() = fontScale.coerceAtLeast(1f)
+
+    /** The three weather columns share the space left below the digits. */
+    private val weatherDetailsFit: Boolean
+        get() = isLuxury ||
+            (minWidthDp == 0 || minWidthDp / textScale >= 285) &&
+            (minHeightDp == 0 || minHeightDp / textScale >= 155)
+
+    val showHighLow: Boolean get() = settings.showHighLow && !isShort && !isNarrow && weatherDetailsFit
+    val showCity: Boolean
+        get() = settings.showCity && !isShort &&
+            (!showDate || weatherDetailsFit && (isLuxury || isWide || minHeightDp / textScale >= 175))
     val showDate: Boolean get() = settings.showDate
-    val compactCityFits: Boolean get() = minHeightDp >= 175 * fontScale
 
     /**
      * Sunrise/sunset row: needs the setting, room for a third line and a reading
@@ -68,7 +77,7 @@ data class WidgetState(
      * fetched has neither, and half a row would look like a rendering fault.
      */
     val showSunTimes: Boolean
-        get() = settings.showSunTimes && !isShort &&
+        get() = settings.showSunTimes && isLuxury && !isShort &&
             weather?.let { it.sunriseAt != null && it.sunsetAt != null } == true
 
     /**
@@ -124,7 +133,7 @@ data class WidgetState(
     val showDeviceRow: Boolean get() = showBattery || showAlarm
 
     val showDescription: Boolean
-        get() = settings.showWeatherDesc && !isShort && (isLuxury || isWide)
+        get() = settings.showWeatherDesc && !isShort && weatherDetailsFit && (isLuxury || isWide)
 
     companion object {
         const val SHORT_HEIGHT_DP = 150
