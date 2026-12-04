@@ -2,11 +2,14 @@ package com.htcsense.blackgold.data
 
 import androidx.annotation.StringRes
 import com.htcsense.blackgold.R
+import java.time.DateTimeException
+import java.time.ZoneId
 
 enum class WeatherSource(val model: String, @StringRes val labelRes: Int) {
     AUTOMATIC("best_match", R.string.pref_provider_open_meteo),
     ECMWF("ecmwf_ifs025", R.string.pref_provider_ecmwf),
-    NOAA("gfs_seamless", R.string.pref_provider_noaa);
+    NOAA("gfs_seamless", R.string.pref_provider_noaa),
+    MET_NORWAY("met_norway", R.string.pref_provider_met_norway);
 
     companion object {
         fun fromModel(model: String?): WeatherSource = entries.firstOrNull { it.model == model } ?: AUTOMATIC
@@ -20,6 +23,8 @@ data class City(
     val admin: String = "",
     val latitude: Double,
     val longitude: Double,
+    val countryCode: String? = null,
+    val timeZoneId: String? = null,
 ) {
     val displayName: String
         get() = listOf(name, admin.takeIf { it.isNotBlank() }, country.takeIf { it.isNotBlank() })
@@ -68,6 +73,8 @@ data class Weather(
     val daily: List<DailyPoint> = emptyList(),
     val forecastOffsetSeconds: Int? = null,
     val location: WeatherLocation? = null,
+    val countryCode: String? = null,
+    val forecastTimeZoneId: String? = null,
 ) {
     fun matchesLocation(settings: Settings): Boolean = when (val place = location) {
         WeatherLocation.Automatic -> settings.useAutoLocation
@@ -77,9 +84,10 @@ data class Weather(
         null -> false
     }
 
-    val forecastZone: java.time.ZoneId
-        get() = forecastOffsetSeconds?.let { java.time.ZoneOffset.ofTotalSeconds(it) }
-            ?: java.time.ZoneId.systemDefault()
+    val forecastZone: ZoneId
+        get() = forecastTimeZoneId.toForecastZone()
+            ?: forecastOffsetSeconds?.let { java.time.ZoneOffset.ofTotalSeconds(it) }
+            ?: ZoneId.systemDefault()
 
     fun forecastDate(at: Long): java.time.LocalDate =
         java.time.Instant.ofEpochMilli(at).atZone(forecastZone).toLocalDate()
@@ -90,6 +98,12 @@ data class Weather(
     companion object {
         const val STALE_AFTER_MS = 3 * 60 * 60 * 1000L
     }
+}
+
+internal fun String?.toForecastZone(): ZoneId? = try {
+    this?.let(ZoneId::of)
+} catch (_: DateTimeException) {
+    null
 }
 
 sealed interface WeatherLocation {
@@ -182,6 +196,8 @@ data class GeocodingResponse(
 data class GeocodingResultDto(
     val name: String = "",
     val country: String? = null,
+    val country_code: String? = null,
+    val timezone: String? = null,
     val admin1: String? = null,
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,

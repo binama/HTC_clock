@@ -63,6 +63,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +83,7 @@ import com.htcsense.blackgold.data.DailyPoint
 import com.htcsense.blackgold.data.HourPoint
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
+import com.htcsense.blackgold.data.WeatherSource
 import com.htcsense.blackgold.data.WidgetTheme
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
@@ -182,6 +188,10 @@ fun WeatherScreen(
                     }
                 }
 
+                if (settings.weatherSource == WeatherSource.MET_NORWAY) {
+                    Spacer(Modifier.height(12.dp))
+                    MetNorwayCredit(m)
+                }
                 Spacer(Modifier.height(20.dp))
             }
         }
@@ -203,6 +213,24 @@ fun WeatherScreen(
             }
         }
     }
+}
+
+@Composable
+private fun MetNorwayCredit(material: Material) {
+    val provider = stringResource(R.string.weather_met_norway_credit)
+    val adapted = stringResource(R.string.weather_met_norway_adapted)
+    val links = TextLinkStyles(style = SpanStyle(color = material.accent))
+    Text(
+        text = buildAnnotatedString {
+            withLink(LinkAnnotation.Url("https://www.met.no/en", links)) { append(provider) }
+            append(" · ")
+            withLink(LinkAnnotation.Url("https://creativecommons.org/licenses/by/4.0/", links)) { append("CC BY 4.0") }
+            append(" · ")
+            append(adapted)
+        },
+        style = Ds.secondary,
+        color = material.textSecondary,
+    )
 }
 
 // ---------- hero ----------
@@ -432,6 +460,7 @@ private fun HourlyStrip(
     selectedHour: Long?,
     forecastLaunch: Int,
 ) {
+    val zone = TimeZone.getTimeZone(weather.forecastZone)
     val requester = remember(selectedHour) { BringIntoViewRequester() }
     var selectedHourPlaced by remember(selectedHour) { mutableStateOf(false) }
     LaunchedEffect(selectedHourPlaced, forecastLaunch, requester) {
@@ -446,7 +475,7 @@ private fun HourlyStrip(
     ) {
         weather.hourly.forEach { point ->
             val style = WeatherCodeMapper.style(point.weatherCode, point.isDay)
-            val time = DateTimeUtils.timeLine(point.at, settings.use24Hour)
+            val time = DateTimeUtils.timeLine(point.at, settings.use24Hour, zone = zone)
             val temperature = "${settings.temperature(point.temperatureC)}°"
             val highlight = if (point.at == selectedHour) {
                 val description = stringResource(

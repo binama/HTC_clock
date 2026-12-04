@@ -3,6 +3,7 @@ package com.htcsense.blackgold
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.htcsense.blackgold.data.WeatherSource
 import com.htcsense.blackgold.widget.WidgetPusher
 import kotlinx.coroutines.flow.first
 
@@ -21,6 +22,7 @@ class WeatherRefreshWorker(
     override suspend fun doWork(): Result {
         val app = applicationContext as HTCApp
         val settings = app.settingsRepository.settings.first()
+        if (settings.weatherSource == WeatherSource.MET_NORWAY) return Result.success()
         val before = app.weatherRepository.cached(settings)
 
         // refresh() keeps the old reading on failure, so compare timestamps to

@@ -59,7 +59,7 @@ class TimeTickReceiver : BroadcastReceiver() {
                 val budgetMs = if (manualRefresh) MANUAL_REFRESH_BUDGET_MS else TICK_REFRESH_BUDGET_MS
                 val fresh = withTimeoutOrNull(budgetMs) {
                     if (manualRefresh) {
-                        repository.refresh(settings, force = true)
+                        repository.refresh(settings, force = true, userActive = true)
                     } else {
                         repository.refreshIfStale(settings)
                     }

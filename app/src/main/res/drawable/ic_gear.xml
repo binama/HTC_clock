@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings entry shown in the Home brand zone. Outline, like the tab icons. -->
+<!-- Settings gear used on the home and detail screens. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
+        android:pathData="M10,1.5 H14 L14.5,4.2 L16.1,4.9 L18.4,3.4 L21.1,6.1 L19.6,8.4 L20.3,10 L22.5,10.5 V13.5 L20.3,14 L19.6,15.6 L21.1,17.9 L18.4,20.6 L16.1,19.1 L14.5,19.8 L14,22.5 H10 L9.5,19.8 L7.9,19.1 L5.6,20.6 L2.9,17.9 L4.4,15.6 L3.7,14 L1.5,13.5 V10.5 L3.7,10 L4.4,8.4 L2.9,6.1 L5.6,3.4 L7.9,4.9 L9.5,4.2 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent" />
+    <path
         android:pathData="M12,8.6 A3.4,3.4 0 1,1 12,15.4 A3.4,3.4 0 1,1 12,8.6 Z"
         android:strokeColor="#FFFFFF"
         android:strokeWidth="1.8"
-        android:fillColor="@android:color/transparent" />
-    <path
-        android:pathData="M12,2.8 L12,5.2 M12,18.8 L12,21.2 M4.6,7.4 L6.8,8.7 M17.2,15.3 L19.4,16.6 M4.6,16.6 L6.8,15.3 M17.2,8.7 L19.4,7.4"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
         android:fillColor="@android:color/transparent" />
 </vector>

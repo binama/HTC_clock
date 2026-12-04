@@ -25,6 +25,7 @@ import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
 import com.htcsense.blackgold.widget.WidgetPusher.WeatherRefresh
 import java.time.format.DateTimeFormatter
+import java.util.TimeZone
 
 /**
  * Turns a [WidgetState] into a RemoteViews tree.
@@ -375,6 +376,7 @@ object WidgetRenderer {
         val skin = ThemeSkin.palette(s.theme)
         val locale = context.resources.configuration.locales[0]
         val reading = state.weather ?: return
+        val forecastZone = TimeZone.getTimeZone(reading.forecastZone)
         val today = reading.forecastDate(state.calendar.timeInMillis)
         val weekday = DateTimeFormatter.ofPattern("EEE", locale)
         val fullDate = DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)
@@ -416,7 +418,7 @@ object WidgetRenderer {
                 views.setOnClickPendingIntent(slot[i], activityIntent(context, ACTION_OPEN_DETAILS, route))
             } else {
                 val hour = hours[i]
-                views.setTextViewText(time[i], DateTimeUtils.hourLabel(hour.at, s.use24Hour, locale))
+                views.setTextViewText(time[i], DateTimeUtils.hourLabel(hour.at, s.use24Hour, locale, forecastZone))
                 views.setImageViewResource(icon[i], WeatherCodeMapper.style(hour.weatherCode, hour.isDay).artwork.drawable())
                 views.setTextViewText(temp[i], temperature(context, s, hour.temperatureC))
                 views.setTextViewTextSize(temp[i], TypedValue.COMPLEX_UNIT_SP, 11f)

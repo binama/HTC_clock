@@ -148,7 +148,10 @@
     <string name="pref_provider_open_meteo">Auto (Open-Meteo)</string>
     <string name="pref_provider_ecmwf">ECMWF IFS</string>
     <string name="pref_provider_noaa">NOAA GFS</string>
-    <string name="pref_provider_summary">All options use Open-Meteo. Current conditions and forecasts use data from the selected model.</string>
+    <string name="pref_provider_met_norway">MET Norway (Yr)</string>
+    <string name="pref_provider_summary">Auto, ECMWF and NOAA use Open-Meteo. MET Norway updates when you open HTC Clock or refresh manually.</string>
+    <string name="weather_met_norway_credit">Forecast by MET Norway</string>
+    <string name="weather_met_norway_adapted">Adapted by HTC Clock</string>
     <string name="pref_update_interval">Update interval</string>
     <string name="settings_row_city">City</string>
     <string name="settings_section_style">STYLE</string>
@@ -231,6 +234,7 @@
     <string name="weather_rain">Rain</string>
     <string name="weather_heavy_rain">Heavy rain</string>
     <string name="weather_freezing_rain">Freezing rain</string>
+    <string name="weather_sleet">Sleet</string>
     <string name="weather_light_snow">Light snow</string>
     <string name="weather_snow">Snow</string>
     <string name="weather_heavy_snow">Heavy snow</string>
@@ -275,7 +279,7 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_build">Build %1$d</string>
     <string name="about_description">Clock, weather, alarms, and calendar in HTC Sense style.</string>
-    <string name="about_weather_source">Weather source: Open-Meteo</string>
+    <string name="about_weather_source">Weather sources: Open-Meteo and MET Norway</string>
     <string name="about_theme_pack">Wallpapers, icons and the search widget are included</string>
     <string name="settings_open_theme_pack">Wallpapers and icons</string>
     <string name="settings_add_search_widget">Add search widget</string>
@@ -299,4 +303,25 @@
     <string name="update_install">Install update</string>
     <string name="update_allow_install">Allow this app to install updates, then return and tap Install update.</string>
     <string name="update_installer_error">Could not open the system installer</string>
+    <string name="pref_national_holidays">Show national holidays</string>
+    <string name="pref_national_holidays_hint">Uses the weather location for Kyrgyzstan and Russia.</string>
+    <string name="calendar_national_holiday">National holiday</string>
+    <string name="holiday_new_year">New Year’s Day</string>
+    <string name="holiday_new_year_break">New Year holidays</string>
+    <string name="holiday_christmas">Orthodox Christmas</string>
+    <string name="holiday_defender">Defender of the Fatherland Day</string>
+    <string name="holiday_womens_day">International Women’s Day</string>
+    <string name="holiday_labour">Labour Day</string>
+    <string name="holiday_spring_labour">Spring and Labour Day</string>
+    <string name="holiday_victory">Victory Day</string>
+    <string name="holiday_nooruz">Nooruz</string>
+    <string name="holiday_april_revolution">People’s April Revolution Day</string>
+    <string name="holiday_kg_constitution">Constitution Day of Kyrgyzstan</string>
+    <string name="holiday_may_break">May holidays</string>
+    <string name="holiday_kg_independence">Independence Day of Kyrgyzstan</string>
+    <string name="holiday_ancestors">Days of History and Remembrance of Ancestors</string>
+    <string name="holiday_orozo_ait">Orozo Ait</string>
+    <string name="holiday_kurman_ait">Kurman Ait</string>
+    <string name="holiday_russia_day">Russia Day</string>
+    <string name="holiday_unity">National Unity Day</string>
 </resources>

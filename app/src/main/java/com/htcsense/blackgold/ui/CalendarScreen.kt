@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,6 +56,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -70,13 +72,15 @@ import com.htcsense.blackgold.R
 import com.htcsense.blackgold.data.CalendarEvent
 import com.htcsense.blackgold.data.CalendarReminder
 import com.htcsense.blackgold.data.EventRepository
+import com.htcsense.blackgold.data.NationalHolidays
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.Weather
+import com.htcsense.blackgold.data.WeatherLocation
 import com.htcsense.blackgold.receiver.CalendarReminders
 import com.htcsense.blackgold.util.DateTimeUtils
+import com.htcsense.blackgold.util.LocationUtils
 import com.htcsense.blackgold.weather.WeatherCodeMapper
 import java.time.DayOfWeek
-import java.time.Instant
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
@@ -97,6 +101,7 @@ private val SELECTED_GLOW = 14.dp
 private val WEEKEND_RED = Color(0xFFFF8885)
 private val WEEKEND_SELECTED_RED = Color(0xFF72151D)
 private val WEEKEND_SELECTED_DISC = Color(0xFFFFCECC)
+private val HOLIDAY_GOLD = Color(0xFFE6B951)
 
 private fun DayOfWeek.isWeekend() = this == DayOfWeek.SATURDAY || this == DayOfWeek.SUNDAY
 
@@ -168,6 +173,17 @@ fun CalendarScreen(
         sunsetAt = weather?.sunsetAt,
     )
     val m = remember(settings.theme, night) { materialFor(settings.theme, night) }
+    val needsCountryLookup = settings.showNationalHolidays && settings.useAutoLocation &&
+        (weather?.location != WeatherLocation.Automatic || weather.countryCode == null)
+    val detectedCountry = if (needsCountryLookup) {
+        val country by produceState<String?>(null, context, locale) {
+            val fix = LocationUtils.lastKnownLocation(context)
+            value = fix?.let { LocationUtils.addressAt(context, it, locale)?.countryCode }
+        }
+        country
+    } else null
+    val holidays = NationalHolidays.forLocation(settings, weather, detectedCountry)
+    val selectedHoliday = holidays?.nameOn(selected)?.let { stringResource(it) }
 
     val eventDays = remember(events, month) {
         val start = month.atDay(1).minusDays(6)
@@ -218,7 +234,7 @@ fun CalendarScreen(
                             onPrevious = { goTo(month.minusMonths(1)) },
                             onNext = { goTo(month.plusMonths(1)) },
                         )
-                        MonthPanel(m, month, today, selected, eventDays, locale, selectFromCalendar)
+                        MonthPanel(m, month, today, selected, eventDays, holidays, locale, selectFromCalendar)
                     }
 
                     Spacer(Modifier.height(12.dp))
@@ -231,6 +247,7 @@ fun CalendarScreen(
                                 date = selected,
                                 today = today,
                                 events = selectedEvents,
+                                holidayName = selectedHoliday,
                                 locale = locale,
                                 onAdd = { editingId = 0L },
                                 onEdit = { editingId = it.id },
@@ -423,6 +440,7 @@ private fun MonthPanel(
     today: LocalDate,
     selected: LocalDate,
     eventDays: Set<LocalDate>,
+    holidays: NationalHolidays?,
     locale: Locale,
     onSelect: (LocalDate) -> Unit,
 ) {
@@ -469,6 +487,7 @@ private fun MonthPanel(
                             isToday = date == today,
                             isSelected = date == selected,
                             hasEvent = date in eventDays,
+                            holidayName = holidays?.nameOn(date)?.let { stringResource(it) },
                             onClick = { onSelect(date) },
                         )
                     }
@@ -487,6 +506,7 @@ private fun DayCell(
     isToday: Boolean,
     isSelected: Boolean,
     hasEvent: Boolean,
+    holidayName: String?,
     onClick: () -> Unit,
 ) {
     val weekend = date.dayOfWeek.isWeekend()
@@ -495,7 +515,17 @@ private fun DayCell(
         modifier = modifier
             .height(44.dp)
             .padding(1.dp)
-            .semantics { contentDescription = date.toString() }
+            .drawBehind {
+                if (holidayName != null) {
+                    val width = 2.dp.toPx()
+                    drawCircle(
+                        color = HOLIDAY_GOLD,
+                        radius = ((size.minDimension - width) / 2f).coerceAtLeast(0f),
+                        style = Stroke(width),
+                    )
+                }
+            }
+            .semantics { contentDescription = if (holidayName == null) date.toString() else "$date, $holidayName" }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -572,12 +602,13 @@ private fun SelectedDayCard(
     date: LocalDate,
     today: LocalDate,
     events: List<CalendarEvent>,
+    holidayName: String?,
     locale: Locale,
     onAdd: () -> Unit,
     onEdit: (CalendarEvent) -> Unit,
 ) {
-    val day = weather?.daily?.firstOrNull {
-        Instant.ofEpochMilli(it.dateMillis).atZone(ZoneId.systemDefault()).toLocalDate() == date
+    val day = weather?.let { forecast ->
+        forecast.daily.firstOrNull { forecast.forecastDate(it.dateMillis) == date }
     }
 
     Column(modifier = Modifier.fillMaxWidth().dsPrimary(material).padding(16.dp)) {
@@ -627,7 +658,17 @@ private fun SelectedDayCard(
 
         Spacer(Modifier.height(12.dp))
 
-        if (events.isEmpty()) {
+        if (holidayName != null) {
+            Column(
+                modifier = Modifier.fillMaxWidth().dsSunk(material).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(stringResource(R.string.calendar_national_holiday), style = Ds.secondary, color = material.textSecondary)
+                Text(holidayName, style = Ds.title, color = material.textPrimary)
+            }
+            if (events.isNotEmpty()) Spacer(Modifier.height(8.dp))
+        }
+        if (events.isEmpty() && holidayName == null) {
             Box(
                 modifier = Modifier.fillMaxWidth().dsSunk(material).padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center,
@@ -638,7 +679,7 @@ private fun SelectedDayCard(
                     color = material.textSecondary,
                 )
             }
-        } else {
+        } else if (events.isNotEmpty()) {
             Column(modifier = Modifier.fillMaxWidth().dsSunk(material)) {
                 events.forEachIndexed { index, event ->
                     EventRow(

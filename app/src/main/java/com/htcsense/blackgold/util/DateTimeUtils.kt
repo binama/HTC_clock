@@ -5,6 +5,7 @@ import java.text.DateFormatSymbols
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Single place where the clock's text is produced, shared by the widget and the
@@ -106,8 +107,13 @@ object DateTimeUtils {
      * No AM/PM marker: sunrise and sunset are the two moments that cannot be
      * confused, and a marker would cost half the width of the row they live in.
      */
-    fun timeLine(millis: Long, use24Hour: Boolean, locale: Locale = Locale.getDefault()): String {
-        val cal = Calendar.getInstance().apply { timeInMillis = millis }
+    fun timeLine(
+        millis: Long,
+        use24Hour: Boolean,
+        locale: Locale = Locale.getDefault(),
+        zone: TimeZone = TimeZone.getDefault(),
+    ): String {
+        val cal = Calendar.getInstance(zone).apply { timeInMillis = millis }
         val raw = cal.get(Calendar.HOUR_OF_DAY)
         val hours = if (use24Hour) raw else ((raw + 11) % 12) + 1
         val pattern = if (use24Hour) "%02d:%02d" else "%d:%02d"
@@ -121,8 +127,13 @@ object DateTimeUtils {
      * says which half of the day it is, and a marker would cost a third of the
      * width of a slot.
      */
-    fun hourLabel(millis: Long, use24Hour: Boolean, locale: Locale = Locale.getDefault()): String {
-        val cal = Calendar.getInstance().apply { timeInMillis = millis }
+    fun hourLabel(
+        millis: Long,
+        use24Hour: Boolean,
+        locale: Locale = Locale.getDefault(),
+        zone: TimeZone = TimeZone.getDefault(),
+    ): String {
+        val cal = Calendar.getInstance(zone).apply { timeInMillis = millis }
         val raw = cal.get(Calendar.HOUR_OF_DAY)
         val hours = if (use24Hour) raw else ((raw + 11) % 12) + 1
         return String.format(locale, if (use24Hour) "%02d" else "%d", hours)

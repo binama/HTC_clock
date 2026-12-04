@@ -79,4 +79,8 @@ object WeatherApiFactory {
     val geocoding: GeocodingApi by lazy {
         retrofit(BuildConfig.OPEN_METEO_GEO_BASE_URL).create(GeocodingApi::class.java)
     }
+
+    internal val metNorway: MetNorwayApi by lazy {
+        retrofit("https://api.met.no/").create(MetNorwayApi::class.java)
+    }
 }

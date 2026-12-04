@@ -29,6 +29,7 @@ import com.htcsense.blackgold.alarms.AlarmRinging
 import com.htcsense.blackgold.alarms.AlarmService
 import com.htcsense.blackgold.data.Settings
 import com.htcsense.blackgold.data.SettingsRepository
+import com.htcsense.blackgold.data.WeatherSource
 import com.htcsense.blackgold.receiver.CalendarReminders
 import com.htcsense.blackgold.theme.ui.MainActivity as ThemePackActivity
 import com.htcsense.blackgold.ui.BlackGoldTheme
@@ -363,7 +364,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val settings = settingsRepository.settings.first()
             if (repaintBeforeFetch) WidgetPusher.pushAll(this@MainActivity, settings)
-            (application as HTCApp).weatherRepository.refresh(settings, force = force)
+            (application as HTCApp).weatherRepository.refresh(settings, force = force, userActive = true)
             WidgetPusher.pushAllWithLatestSettings(this@MainActivity)
         }
     }
@@ -452,6 +453,16 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         CalendarReminders.refresh(this)
+        lifecycleScope.launch {
+            val settings = settingsRepository.settings.first()
+            if (settings.weatherSource == WeatherSource.MET_NORWAY) {
+                val repository = (application as HTCApp).weatherRepository
+                val previous = repository.cached(settings)
+                if (repository.refreshIfStale(settings, userActive = true) !== previous) {
+                    WidgetPusher.pushAllWithLatestSettings(this@MainActivity)
+                }
+            }
+        }
     }
 
     /**

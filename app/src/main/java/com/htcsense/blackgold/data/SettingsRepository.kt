@@ -56,6 +56,7 @@ data class Settings(
     val dayNight: DayNightMode = DayNightMode.DAY,
     val city: City? = null,
     val useAutoLocation: Boolean = false,
+    val showNationalHolidays: Boolean = false,
     val backgroundAlphaPct: Int = 100,
     val goldIntensity: Float = 1.0f,
     val brightness: Float = 1.0f,
@@ -156,10 +157,13 @@ class SettingsRepository(private val context: Context) {
         val DAY_NIGHT = stringPreferencesKey("day_night")
         val CITY_NAME = stringPreferencesKey("city_name")
         val CITY_COUNTRY = stringPreferencesKey("city_country")
+        val CITY_COUNTRY_CODE = stringPreferencesKey("city_country_code")
+        val CITY_TIME_ZONE = stringPreferencesKey("city_time_zone")
         val CITY_ADMIN = stringPreferencesKey("city_admin")
         val CITY_LAT = stringPreferencesKey("city_lat")
         val CITY_LON = stringPreferencesKey("city_lon")
         val AUTO_LOCATION = booleanPreferencesKey("auto_location")
+        val SHOW_NATIONAL_HOLIDAYS = booleanPreferencesKey("show_national_holidays")
         val BG_ALPHA = intPreferencesKey("bg_alpha")
         val GOLD_INTENSITY = floatPreferencesKey("gold_intensity")
         val BRIGHTNESS = floatPreferencesKey("brightness")
@@ -188,11 +192,20 @@ class SettingsRepository(private val context: Context) {
             theme = WidgetTheme.fromKey(p[Keys.THEME]),
             dayNight = DayNightMode.fromKey(p[Keys.DAY_NIGHT]),
             city = if (name != null && lat != null && lon != null) {
-                City(name, p[Keys.CITY_COUNTRY].orEmpty(), p[Keys.CITY_ADMIN].orEmpty(), lat, lon)
+                City(
+                    name = name,
+                    country = p[Keys.CITY_COUNTRY].orEmpty(),
+                    admin = p[Keys.CITY_ADMIN].orEmpty(),
+                    latitude = lat,
+                    longitude = lon,
+                    countryCode = p[Keys.CITY_COUNTRY_CODE],
+                    timeZoneId = p[Keys.CITY_TIME_ZONE],
+                )
             } else {
                 null
             },
             useAutoLocation = p[Keys.AUTO_LOCATION] ?: false,
+            showNationalHolidays = p[Keys.SHOW_NATIONAL_HOLIDAYS] ?: false,
             backgroundAlphaPct = p[Keys.BG_ALPHA] ?: 100,
             goldIntensity = p[Keys.GOLD_INTENSITY] ?: 1.0f,
             brightness = p[Keys.BRIGHTNESS] ?: 1.0f,
@@ -229,6 +242,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setBrightness(v: Float) = put { it[Keys.BRIGHTNESS] = v.coerceIn(0.4f, 1.4f) }
     suspend fun setShowDate(v: Boolean) = put { it[Keys.SHOW_DATE] = v }
     suspend fun setShowCity(v: Boolean) = put { it[Keys.SHOW_CITY] = v }
+    suspend fun setShowNationalHolidays(show: Boolean) = put { it[Keys.SHOW_NATIONAL_HOLIDAYS] = show }
     suspend fun setShowHighLow(v: Boolean) = put { it[Keys.SHOW_HIGH_LOW] = v }
     suspend fun setShowWeatherDesc(v: Boolean) = put { it[Keys.SHOW_DESC] = v }
     suspend fun setShowSunTimes(v: Boolean) = put { it[Keys.SHOW_SUN] = v }
@@ -243,6 +257,10 @@ class SettingsRepository(private val context: Context) {
     suspend fun setCity(city: City) = put {
         it[Keys.CITY_NAME] = city.name
         it[Keys.CITY_COUNTRY] = city.country
+        val code = city.countryCode
+        if (code == null) it.remove(Keys.CITY_COUNTRY_CODE) else it[Keys.CITY_COUNTRY_CODE] = code
+        val timeZone = city.timeZoneId
+        if (timeZone == null) it.remove(Keys.CITY_TIME_ZONE) else it[Keys.CITY_TIME_ZONE] = timeZone
         it[Keys.CITY_ADMIN] = city.admin
         it[Keys.CITY_LAT] = city.latitude.toString()
         it[Keys.CITY_LON] = city.longitude.toString()

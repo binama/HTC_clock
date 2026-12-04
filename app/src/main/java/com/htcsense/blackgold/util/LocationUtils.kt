@@ -3,6 +3,7 @@ package com.htcsense.blackgold.util
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Address
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
@@ -45,14 +46,14 @@ object LocationUtils {
     }
 
     /** Reverse-geocode the same fix that is sent to the forecast API. */
-    suspend fun cityNameAt(context: Context, location: Location, locale: Locale): String? =
+    suspend fun addressAt(context: Context, location: Location, locale: Locale): Address? =
         withTimeoutOrNull(LOOKUP_TIMEOUT_MS) {
             try {
                 runInterruptible(Dispatchers.IO) {
                     @Suppress("DEPRECATION")
                     val geocoder = Geocoder(context, locale)
                     val names = geocoder.getFromLocation(location.latitude, location.longitude, 1)
-                    names?.firstOrNull()?.locality ?: names?.firstOrNull()?.subAdminArea
+                    names?.firstOrNull()
                 }
             } catch (e: java.io.IOException) {
                 null

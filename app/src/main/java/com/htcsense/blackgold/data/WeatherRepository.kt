@@ -1,6 +1,7 @@
 package com.htcsense.blackgold.data
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import com.htcsense.blackgold.R
 import com.htcsense.blackgold.util.LocaleUtils
@@ -16,6 +17,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import retrofit2.HttpException
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.Calendar
 
 /**
@@ -35,6 +40,7 @@ class WeatherRepository(context: Context) {
     private val api = WeatherApiFactory.forecast
     private val geocoding = WeatherApiFactory.geocoding
     private val mutex = Mutex()
+    private var metRetryAt = 0L
 
     /**
      * The current reading as observable state.
@@ -67,45 +73,29 @@ class WeatherRepository(context: Context) {
      *
      * @return the fresh reading on success, otherwise the cached one, otherwise null.
      */
-    suspend fun refresh(settings: Settings, force: Boolean = false): Weather? = withContext(Dispatchers.IO) {
+    suspend fun refresh(
+        settings: Settings,
+        force: Boolean = false,
+        userActive: Boolean = false,
+    ): Weather? = withContext(Dispatchers.IO) {
         val source = settings.weatherSource
+        if (source == WeatherSource.MET_NORWAY && !userActive) return@withContext cached(settings)
         if (!force && mutex.isLocked) return@withContext cached(settings)
         mutex.withLock {
             try {
                 val place = resolvePlace(settings) ?: return@withLock cached(settings)
-                val response = api.forecast(
-                    latitude = place.latitude,
-                    longitude = place.longitude,
-                    model = source.model,
-                )
-                val current = response.current
-                val temp = current?.temperature_2m
-                if (temp == null) {
+                val forecast = when (source) {
+                    WeatherSource.MET_NORWAY -> metNorwayForecast(place)
+                    else -> openMeteoForecast(place, source)
+                }
+                if (forecast == null) {
                     Log.w(TAG, "forecast returned no current temperature")
                     return@withLock cached(settings)
                 }
-                val offset = response.utc_offset_seconds?.takeIf { it in -64800..64800 }
-                val zone = offset?.let(java.time.ZoneOffset::ofTotalSeconds) ?: java.time.ZoneId.systemDefault()
-                val reading = Weather(
-                    temperatureC = temp,
-                    weatherCode = current.weather_code ?: -1,
-                    isDay = (current.is_day ?: 1) == 1,
-                    highC = response.daily?.temperature_2m_max?.firstOrNull(),
-                    lowC = response.daily?.temperature_2m_min?.firstOrNull(),
+                val reading = forecast.copy(
                     cityName = place.name,
-                    fetchedAt = System.currentTimeMillis(),
-                    sunriseAt = todayAt(response.daily?.sunrise),
-                    sunsetAt = todayAt(response.daily?.sunset),
-                    hourly = hourlyPoints(response.hourly),
-                    feelsLikeC = current.apparent_temperature,
-                    humidityPct = current.relative_humidity_2m?.roundToIntOrNull(),
-                    windKmh = current.wind_speed_10m,
-                    pressureHpa = current.pressure_msl,
-                    uvIndex = currentHourValue(response.hourly) { it.uv_index },
-                    visibilityM = currentHourValue(response.hourly) { it.visibility },
-                    daily = dailyPoints(response.daily, response.hourly, zone),
-                    forecastOffsetSeconds = offset,
                     location = place.location,
+                    countryCode = place.countryCode,
                 )
                 persist(source, reading)
                 reading
@@ -119,6 +109,62 @@ class WeatherRepository(context: Context) {
         }
     }
 
+    private suspend fun openMeteoForecast(place: ForecastPlace, source: WeatherSource): Weather? {
+        val response = api.forecast(place.latitude, place.longitude, source.model)
+        val current = response.current ?: return null
+        val temperature = current.temperature_2m ?: return null
+        val offset = response.utc_offset_seconds?.takeIf { it in -64800..64800 }
+        val zoneId = response.timezone.toForecastZone()
+        val zone = zoneId ?: offset?.let(ZoneOffset::ofTotalSeconds) ?: ZoneId.systemDefault()
+        return Weather(
+            temperatureC = temperature,
+            weatherCode = current.weather_code ?: -1,
+            isDay = (current.is_day ?: 1) == 1,
+            highC = response.daily?.temperature_2m_max?.firstOrNull(),
+            lowC = response.daily?.temperature_2m_min?.firstOrNull(),
+            cityName = place.name,
+            fetchedAt = System.currentTimeMillis(),
+            sunriseAt = todayAt(response.daily?.sunrise),
+            sunsetAt = todayAt(response.daily?.sunset),
+            hourly = hourlyPoints(response.hourly),
+            feelsLikeC = current.apparent_temperature,
+            humidityPct = current.relative_humidity_2m?.roundToIntOrNull(),
+            windKmh = current.wind_speed_10m,
+            pressureHpa = current.pressure_msl,
+            uvIndex = currentHourValue(response.hourly) { it.uv_index },
+            visibilityM = currentHourValue(response.hourly) { it.visibility },
+            daily = dailyPoints(response.daily, response.hourly, zone),
+            forecastOffsetSeconds = offset,
+            forecastTimeZoneId = zoneId?.id,
+        )
+    }
+
+    private suspend fun metNorwayForecast(place: ForecastPlace): Weather? {
+        if (SystemClock.elapsedRealtime() < metRetryAt) throw java.io.IOException("MET Norway rate limit")
+        // MET Norway asks clients to truncate to four decimal places for caching.
+        val lat = ((place.latitude * 10_000).toInt() / 10_000.0).toString()
+        val lon = ((place.longitude * 10_000).toInt() / 10_000.0).toString()
+        val zone = if (place.location == WeatherLocation.Automatic) {
+            ZoneId.systemDefault()
+        } else {
+            val previous = readings.value.values.filter { it.location == place.location }
+            place.timeZoneId.toForecastZone()
+                ?: previous.firstNotNullOfOrNull { it.forecastTimeZoneId.toForecastZone() }
+                ?: previous.firstNotNullOfOrNull { it.forecastOffsetSeconds?.let(ZoneOffset::ofTotalSeconds) }
+                ?: ZoneId.systemDefault()
+        }
+        val forecast = try {
+            WeatherApiFactory.metNorway.forecast(lat, lon)
+        } catch (error: HttpException) {
+            if (error.code() == 429) {
+                val retrySeconds = error.response()?.headers()?.get("Retry-After")?.toLongOrNull() ?: 60L
+                metRetryAt = SystemClock.elapsedRealtime() + retrySeconds.coerceIn(60, 86_400) * 1_000L
+            }
+            throw error
+        }
+        return forecast.reading(zone, Instant.now())
+    }
+
     /**
      * Refresh only when the cached reading is older than [intervalMs].
      *
@@ -128,10 +174,11 @@ class WeatherRepository(context: Context) {
     suspend fun refreshIfStale(
         settings: Settings,
         intervalMs: Long = DEFAULT_INTERVAL_MS,
+        userActive: Boolean = false,
     ): Weather? {
         val cached = cached(settings)
         val age = System.currentTimeMillis() - (cached?.fetchedAt ?: 0L)
-        return if (cached == null || age > intervalMs) refresh(settings) else cached
+        return if (cached == null || age > intervalMs) refresh(settings, userActive = userActive) else cached
     }
 
     suspend fun searchCity(query: String): List<City> = withContext(Dispatchers.IO) {
@@ -143,6 +190,8 @@ class WeatherRepository(context: Context) {
                     admin = it.admin1.orEmpty(),
                     latitude = it.latitude,
                     longitude = it.longitude,
+                    countryCode = it.country_code,
+                    timeZoneId = it.timezone,
                 )
             }
         }.getOrDefault(emptyList())
@@ -153,6 +202,8 @@ class WeatherRepository(context: Context) {
         val latitude: Double,
         val longitude: Double,
         val location: WeatherLocation = WeatherLocation.Manual(latitude, longitude),
+        val countryCode: String? = null,
+        val timeZoneId: String? = null,
     )
 
     private suspend fun resolvePlace(settings: Settings): ForecastPlace? {
@@ -161,18 +212,26 @@ class WeatherRepository(context: Context) {
             if (fix != null) {
                 val context = LocaleUtils.localized(appContext, settings.languageTag)
                 val locale = context.resources.configuration.locales[0]
-                val name = LocationUtils.cityNameAt(context, fix, locale)
+                val address = LocationUtils.addressAt(context, fix, locale)
+                val name = address?.locality ?: address?.subAdminArea
                     ?: context.getString(R.string.weather_current_location)
-                return ForecastPlace(name.uppercase(locale), fix.latitude, fix.longitude, WeatherLocation.Automatic)
+                return ForecastPlace(
+                    name.uppercase(locale), fix.latitude, fix.longitude,
+                    WeatherLocation.Automatic, address?.countryCode,
+                )
             }
         }
         val city = settings.city ?: return null
-        return ForecastPlace(city.shortName, city.latitude, city.longitude)
+        return ForecastPlace(
+            city.shortName, city.latitude, city.longitude,
+            countryCode = city.countryCode, timeZoneId = city.timeZoneId,
+        )
     }
 
     private fun persist(source: WeatherSource, weather: Weather) {
         val json = JSONObject().apply {
             put("t", weather.temperatureC)
+            weather.countryCode?.let { put("country", it) }
             put("c", weather.weatherCode)
             put("d", if (weather.isDay) 1 else 0)
             weather.highC?.let { put("hi", it) }
@@ -212,6 +271,7 @@ class WeatherRepository(context: Context) {
                 null -> Unit
             }
             weather.forecastOffsetSeconds?.let { put("tz", it) }
+            weather.forecastTimeZoneId?.let { put("zone", it) }
             if (weather.daily.isNotEmpty()) {
                 put("dy", JSONArray().apply {
                     weather.daily.forEach { d ->
@@ -392,6 +452,8 @@ class WeatherRepository(context: Context) {
             daily = parseDaily(json.optJSONArray("dy")),
             forecastOffsetSeconds = json.optInt("tz", Int.MIN_VALUE).takeIf { it in -64800..64800 },
             location = location,
+            countryCode = json.optString("country").takeIf(String::isNotBlank),
+            forecastTimeZoneId = json.optString("zone").takeIf(String::isNotBlank),
         )
     }
 

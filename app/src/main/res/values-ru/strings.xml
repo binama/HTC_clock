@@ -135,7 +135,10 @@
     <string name="pref_provider_open_meteo">Авто (Open-Meteo)</string>
     <string name="pref_provider_ecmwf">ECMWF IFS</string>
     <string name="pref_provider_noaa">NOAA GFS</string>
-    <string name="pref_provider_summary">Все варианты загружаются через Open-Meteo. Текущая погода и прогноз рассчитываются по данным выбранной модели.</string>
+    <string name="pref_provider_met_norway">MET Norway (Yr)</string>
+    <string name="pref_provider_summary">Автовыбор, ECMWF и NOAA используют Open-Meteo. MET Norway обновляется при открытии HTC Clock или вручную.</string>
+    <string name="weather_met_norway_credit">Прогноз MET Norway</string>
+    <string name="weather_met_norway_adapted">Адаптировано в HTC Clock</string>
     <string name="pref_update_interval">Интервал обновления</string>
     <string name="settings_row_city">Город</string>
     <string name="settings_section_style">СТИЛЬ</string>
@@ -218,6 +221,7 @@
     <string name="weather_rain">Дождь</string>
     <string name="weather_heavy_rain">Сильный дождь</string>
     <string name="weather_freezing_rain">Ледяной дождь</string>
+    <string name="weather_sleet">Дождь со снегом</string>
     <string name="weather_light_snow">Небольшой снег</string>
     <string name="weather_snow">Снег</string>
     <string name="weather_heavy_snow">Сильный снег</string>
@@ -258,7 +262,7 @@
     <string name="about_version">Версия %1$s</string>
     <string name="about_build">Сборка %1$d</string>
     <string name="about_description">Часы, погода, будильники и календарь в стиле HTC Sense.</string>
-    <string name="about_weather_source">Источник погоды: Open-Meteo</string>
+    <string name="about_weather_source">Источники погоды: Open-Meteo и MET Norway</string>
     <string name="about_theme_pack">Обои, иконки и поисковый виджет входят в приложение</string>
     <string name="settings_open_theme_pack">Обои и иконки</string>
     <string name="settings_add_search_widget">Добавить строку поиска</string>
@@ -281,4 +285,25 @@
     <string name="update_install">Установить обновление</string>
     <string name="update_allow_install">Разрешите установку из этого источника, вернитесь и нажмите «Установить обновление».</string>
     <string name="update_installer_error">Не удалось открыть системный установщик</string>
+    <string name="pref_national_holidays">Показывать национальные праздники</string>
+    <string name="pref_national_holidays_hint">Страна определяется по городу погоды. Поддерживаются Кыргызстан и Россия.</string>
+    <string name="calendar_national_holiday">Национальный праздник</string>
+    <string name="holiday_new_year">Новый год</string>
+    <string name="holiday_new_year_break">Новогодние каникулы</string>
+    <string name="holiday_christmas">Рождество Христово</string>
+    <string name="holiday_defender">День защитника Отечества</string>
+    <string name="holiday_womens_day">Международный женский день</string>
+    <string name="holiday_labour">Праздник труда</string>
+    <string name="holiday_spring_labour">Праздник Весны и Труда</string>
+    <string name="holiday_victory">День Победы</string>
+    <string name="holiday_nooruz">Нооруз</string>
+    <string name="holiday_april_revolution">День народной Апрельской революции</string>
+    <string name="holiday_kg_constitution">День Конституции Кыргызской Республики</string>
+    <string name="holiday_may_break">Майские каникулы</string>
+    <string name="holiday_kg_independence">День независимости Кыргызской Республики</string>
+    <string name="holiday_ancestors">Дни истории и памяти предков</string>
+    <string name="holiday_orozo_ait">Орозо айт</string>
+    <string name="holiday_kurman_ait">Курман айт</string>
+    <string name="holiday_russia_day">День России</string>
+    <string name="holiday_unity">День народного единства</string>
 </resources>

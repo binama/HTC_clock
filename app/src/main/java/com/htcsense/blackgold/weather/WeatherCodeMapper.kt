@@ -43,6 +43,7 @@ object WeatherCodeMapper {
         63 -> Style(WeatherArtwork.RAIN, R.string.weather_rain)
         65 -> Style(WeatherArtwork.HEAVY_RAIN, R.string.weather_heavy_rain)
         66, 67 -> Style(WeatherArtwork.SLEET, R.string.weather_freezing_rain)
+        68 -> Style(WeatherArtwork.SLEET, R.string.weather_sleet)
 
         71 -> Style(WeatherArtwork.SNOW, R.string.weather_light_snow)
         73 -> Style(WeatherArtwork.SNOW, R.string.weather_snow)

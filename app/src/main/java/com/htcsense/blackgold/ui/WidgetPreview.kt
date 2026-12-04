@@ -57,6 +57,7 @@ import com.htcsense.blackgold.weather.WeatherCodeMapper
 import com.htcsense.blackgold.widget.ModeResolver
 import com.htcsense.blackgold.widget.WidgetState
 import java.util.Calendar
+import java.util.TimeZone
 import kotlin.math.roundToInt
 
 /**
@@ -355,7 +356,8 @@ fun WidgetPreview(
                         }
                     }
                 }
-            } else if (showHours) {
+            } else if (showHours && weather != null) {
+                val zone = TimeZone.getTimeZone(weather.forecastZone)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -367,7 +369,7 @@ fun WidgetPreview(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             TextGold(
-                                DateTimeUtils.hourLabel(point.at, settings.use24Hour),
+                                DateTimeUtils.hourLabel(point.at, settings.use24Hour, zone = zone),
                                 6.sp,
                                 Color(skin.textMuted),
                             )

@@ -321,6 +321,17 @@ fun SettingsScreen(
 
                     SettingsSection.Weather -> {
                         Panel(m) { weatherRows() }
+                        Spacer(Modifier.height(12.dp))
+                        Panel(m) {
+                            SwitchRow(
+                                material = m,
+                                label = stringResource(R.string.pref_national_holidays),
+                                checked = settings.showNationalHolidays,
+                                hint = stringResource(R.string.pref_national_holidays_hint),
+                                last = true,
+                                onChange = { scope.launch { repository.setShowNationalHolidays(it) } },
+                            )
+                        }
                         Spacer(Modifier.height(16.dp))
                         SectionHead(m = m, label = stringResource(R.string.settings_section_what_to_show))
                         Spacer(Modifier.height(8.dp))
