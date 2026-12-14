@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/expanded_date"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/weekday_text"
+        android:layout_width="match_parent"
+        android:layout_height="17dp"
+        android:paddingStart="@dimen/widget_weekday_start_inset"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="8sp"
+        android:autoSizeMaxTextSize="13sp"
+        android:autoSizeStepGranularity="1sp"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textStyle="bold"
+        android:maxLines="1" />
+
+    <TextView
+        android:id="@+id/day_number"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="14sp"
+        android:autoSizeMaxTextSize="@dimen/widget_large_number"
+        android:autoSizeStepGranularity="1sp"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textStyle="bold"
+        android:maxLines="1" />
+
+    <TextView
+        android:id="@+id/month_text"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/widget_caption_height"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="9sp"
+        android:autoSizeMaxTextSize="@dimen/widget_caption_text"
+        android:autoSizeStepGranularity="1sp"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textStyle="bold"
+        android:maxLines="1" />
+
+    <TextView
+        android:id="@+id/expanded_city_text"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/widget_caption_height"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="9sp"
+        android:autoSizeMaxTextSize="@dimen/widget_caption_text"
+        android:autoSizeStepGranularity="1sp"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:ellipsize="end"
+        android:maxLines="1" />
+</LinearLayout>

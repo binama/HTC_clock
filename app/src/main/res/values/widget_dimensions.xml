@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="widget_large_number">44sp</dimen>
+    <dimen name="widget_tall_weather_band">100dp</dimen>
+    <dimen name="widget_weekday_start_inset">20dp</dimen>
+    <dimen name="widget_caption_height">17dp</dimen>
+    <dimen name="widget_caption_text">15sp</dimen>
+    <dimen name="widget_caption_bottom_inset">2dp</dimen>
+</resources>

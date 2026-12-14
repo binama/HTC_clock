@@ -70,6 +70,10 @@ data class WidgetState(
         get() = settings.showCity && !isShort &&
             (!showDate || weatherDetailsFit && (isLuxury || isWide || minHeightDp / textScale >= 175))
     val showDate: Boolean get() = settings.showDate
+    val showExpandedDate: Boolean
+        get() = showDate && !settings.showSunTimes &&
+            (minWidthDp == 0 || minWidthDp / textScale >= 220) &&
+            (isLuxury || minHeightDp == 0 || minHeightDp >= EXPANDED_DATE_HEIGHT_DP)
 
     /**
      * Sunrise/sunset row: needs the setting, room for a third line and a reading
@@ -138,6 +142,7 @@ data class WidgetState(
     companion object {
         const val SHORT_HEIGHT_DP = 150
         const val NARROW_WIDTH_DP = 250
+        private const val EXPANDED_DATE_HEIGHT_DP = 225
 
         /** Hours the forecast row shows; the Luxury layout has exactly this many slots. */
         const val HOURLY_SLOTS = 5

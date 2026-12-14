@@ -40,6 +40,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.dimensionResource
 import androidx.core.content.ContextCompat
 import com.htcsense.blackgold.R
 import com.htcsense.blackgold.data.City
@@ -54,6 +55,7 @@ import com.htcsense.blackgold.design.ThemeSkin
 import com.htcsense.blackgold.util.DateTimeUtils
 import java.time.format.DateTimeFormatter
 import com.htcsense.blackgold.weather.WeatherCodeMapper
+import com.htcsense.blackgold.weather.WeatherArtwork
 import com.htcsense.blackgold.widget.ModeResolver
 import com.htcsense.blackgold.widget.WidgetState
 import java.util.Calendar
@@ -112,12 +114,15 @@ fun WidgetPreview(
             isLuxury = heightDp >= ModeResolver.LUXURY_ENTER_DP,
             device = device,
         )
-        val date = DateTimeUtils.widgetDateLine(
-            calendar,
-            LocalContext.current.resources.configuration.locales[0],
-            state.minWidthDp,
-            state.fontScale,
-        )
+        val locale = LocalContext.current.resources.configuration.locales[0]
+        val date = DateTimeUtils.widgetDateLine(calendar, locale, state.minWidthDp, state.fontScale)
+        val numberDimension = dimensionResource(R.dimen.widget_large_number)
+        val largeNumberSize = with(LocalDensity.current) { numberDimension.toSp() }
+        val weekdayInset = dimensionResource(R.dimen.widget_weekday_start_inset)
+        val captionHeight = dimensionResource(R.dimen.widget_caption_height)
+        val captionBottomInset = dimensionResource(R.dimen.widget_caption_bottom_inset)
+        val captionDimension = dimensionResource(R.dimen.widget_caption_text)
+        val captionSize = with(LocalDensity.current) { captionDimension.toSp() }
 
         Column(modifier = Modifier.fillMaxSize()) {
             // ---------- flip cards ----------
@@ -146,14 +151,64 @@ fun WidgetPreview(
             val days = state.widgetDays()
 
             // ---------- weather strip ----------
+            val tallBandHeight = dimensionResource(R.dimen.widget_tall_weather_band)
+            val bandHeight = if (state.isLuxury) tallBandHeight else {
+                val fraction = if (state.isWide) 0.39f else 0.35f
+                ((heightDp - 30) * fraction).coerceIn(24f, tallBandHeight.value).dp
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp),
+                    .padding(top = 6.dp)
+                    .height(bandHeight),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f).alpha(textAlpha)) {
-                    if (state.showDate) {
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                        .padding(start = 3.dp, end = 3.dp, bottom = captionBottomInset).alpha(textAlpha),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    val city = (cityOverride ?: weather?.cityName?.takeIf { it.isNotBlank() }
+                        ?: settings.city?.shortName.orEmpty())
+                        .ifBlank { stringResource(R.string.widget_city_unknown) }
+                    if (state.showExpandedDate) {
+                        val parts = DateTimeUtils.widgetDateParts(calendar, locale)
+                        val primary = Color(skin.textPrimary)
+                        BasicText(
+                            text = parts.weekday,
+                            style = Ds.value.copy(color = primary, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 13.sp),
+                            modifier = Modifier.fillMaxWidth().height(17.dp).padding(start = weekdayInset),
+                            maxLines = 1,
+                        )
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            BasicText(
+                                text = parts.day,
+                                style = Ds.value.copy(color = gold, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = largeNumberSize),
+                                modifier = Modifier.fillMaxWidth(),
+                                maxLines = 1,
+                            )
+                        }
+                        BasicText(
+                            text = parts.month,
+                            style = Ds.value.copy(color = primary, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = captionSize),
+                            modifier = Modifier.fillMaxWidth().height(captionHeight),
+                            maxLines = 1,
+                        )
+                        if (settings.showCity) {
+                            BasicText(
+                                text = city,
+                                style = Ds.secondary.copy(color = Color(skin.textMuted), textAlign = TextAlign.Center),
+                                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = captionSize),
+                                modifier = Modifier.fillMaxWidth().height(captionHeight),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    } else if (state.showDate) {
                         TextGold(
                             text = date,
                             size = 13.sp,
@@ -161,9 +216,7 @@ fun WidgetPreview(
                             fontWeight = FontWeight.Bold,
                         )
                     }
-                    val city = cityOverride ?: weather?.cityName?.takeIf { it.isNotBlank() }
-                        ?: settings.city?.shortName.orEmpty()
-                    if (state.showCity && city.isNotBlank()) {
+                    if (!state.showExpandedDate && state.showCity) {
                         Spacer(Modifier.height(2.dp))
                         TextGold(
                             text = city,
@@ -233,15 +286,15 @@ fun WidgetPreview(
                     }
                 }
 
-                val iconHeight = if (state.isLuxury) 78.dp else {
-                    val fraction = if (state.isWide) 0.39f else 0.35f
-                    ((heightDp - 30) * fraction).coerceIn(24f, 78f).dp
-                }
+                val weatherStyle = weather?.let { WeatherCodeMapper.style(it.weatherCode, it.isDay) }
+                val fullSun = weatherStyle?.artwork == WeatherArtwork.CLEAR_DAY
+                val sideInset = if (fullSun) 0.dp else 2.dp
+                val verticalInset = if (!fullSun && state.isLuxury) 6.dp else sideInset
                 val weatherIcon = Modifier
                     .weight(1f)
-                    .height(iconHeight)
-                    .padding(horizontal = 2.dp)
-                if (weather == null) {
+                    .fillMaxHeight()
+                    .padding(horizontal = sideInset, vertical = verticalInset)
+                if (weatherStyle == null) {
                     Image(
                         painter = painterResource(R.drawable.ic_weather_no_data),
                         contentDescription = stringResource(R.string.widget_weather_no_data),
@@ -249,14 +302,19 @@ fun WidgetPreview(
                     )
                 } else {
                     WeatherArt(
-                        artwork = WeatherCodeMapper.style(weather.weatherCode, weather.isDay).artwork,
+                        artwork = weatherStyle.artwork,
                         animate = true,
                         modifier = weatherIcon,
                     )
                 }
 
-                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                    if (weather != null) {
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                        .padding(start = 3.dp, end = 3.dp, top = 2.dp, bottom = captionBottomInset),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    if (weather != null && weatherStyle != null) {
                         val unit = if (settings.useFahrenheit) "°F" else "°"
                         val high = weather.highC?.let {
                             stringResource(R.string.high_value, "${settings.temperature(it)}$unit")
@@ -267,52 +325,42 @@ fun WidgetPreview(
                         val showHighLow = state.showHighLow &&
                             (!high.isNullOrEmpty() || !low.isNullOrEmpty())
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                             BasicText(
                                 text = stringResource(
                                     if (settings.useFahrenheit) R.string.temp_value_f else R.string.temp_value,
                                     settings.temperature(weather.temperatureC),
                                 ),
-                                style = Ds.value.copy(color = gold, fontWeight = FontWeight.Bold, textAlign = TextAlign.End),
-                                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 32.sp),
-                                modifier = Modifier.weight(1f),
+                                style = Ds.value.copy(color = gold, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = largeNumberSize),
+                                modifier = Modifier.fillMaxWidth(),
                                 maxLines = 1,
                             )
-
-                            // Same block as widget_clock.xml: temperature, hairline,
-                            // then the two extremes stacked. Joining them into one line
-                            // clipped "В: 29°   Н: 17°" as soon as both were two-digit.
-                            if (showHighLow) {
-                                Box(
-                                    Modifier
-                                        .padding(start = 5.dp, end = 6.dp)
-                                        .width(1.dp)
-                                        .height(20.dp)
-                                        .background(Color(skin.divider)),
-                                )
-                                Column(horizontalAlignment = Alignment.End) {
-                                    high?.let {
-                                        TextGold(
-                                            it, 7.5.sp, Color(skin.textPrimary),
-                                            modifier = Modifier.alpha(textAlpha),
-                                        )
-                                    }
-                                    low?.let {
-                                        TextGold(
-                                            it, 7.5.sp, Color(skin.textPrimary),
-                                            modifier = Modifier.alpha(textAlpha),
-                                        )
-                                    }
+                        }
+                        if (showHighLow) {
+                            Row(
+                                modifier = Modifier.height(14.dp).alpha(textAlpha),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                listOfNotNull(high, low).forEach {
+                                    TextGold(it, 9.sp, Color(skin.textPrimary))
                                 }
                             }
                         }
 
                         if (state.showDescription) {
-                            TextGold(
-                                stringResource(WeatherCodeMapper.style(weather.weatherCode, weather.isDay).descriptionRes),
-                                9.sp,
-                                Color(skin.textPrimary),
-                                modifier = Modifier.alpha(textAlpha),
+                            BasicText(
+                                text = stringResource(weatherStyle.descriptionRes),
+                                style = Ds.value.copy(
+                                    color = Color(skin.textPrimary),
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                ),
+                                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = captionSize),
+                                modifier = Modifier.fillMaxWidth().height(captionHeight).alpha(textAlpha),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     } else {

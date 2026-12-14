@@ -33,6 +33,20 @@ object DateTimeUtils {
         )
     }
 
+    data class DateParts(val weekday: String, val month: String, val day: String)
+
+    fun widgetDateParts(calendar: Calendar, locale: Locale): DateParts {
+        val symbols = DateFormatSymbols.getInstance(locale)
+        val weekday = symbols.weekdays[calendar.get(Calendar.DAY_OF_WEEK)]
+        val month = calendar.getDisplayName(Calendar.MONTH, Calendar.LONG_STANDALONE, locale)
+            ?: symbols.months[calendar.get(Calendar.MONTH)]
+        return DateParts(
+            weekday.uppercase(locale),
+            month.uppercase(locale),
+            String.format(locale, "%d", calendar.get(Calendar.DAY_OF_MONTH)),
+        )
+    }
+
     /** Use the locale's numeric date when an abbreviated month would no longer fit. */
     fun widgetDateLine(calendar: Calendar, locale: Locale, widthDp: Int, fontScale: Float): String {
         val effectiveWidth = (widthDp.takeIf { it > 0 } ?: 350) / fontScale.coerceAtLeast(1f)

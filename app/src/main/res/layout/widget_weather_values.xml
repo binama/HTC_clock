@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/weather_values"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:paddingStart="3dp"
+    android:paddingEnd="3dp"
+    android:paddingTop="2dp"
+    android:paddingBottom="@dimen/widget_caption_bottom_inset">
+
+    <TextView
+        android:id="@+id/temp_text"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="14sp"
+        android:autoSizeMaxTextSize="@dimen/widget_large_number"
+        android:autoSizeStepGranularity="1sp"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:text="@string/widget_placeholder_temp"
+        android:textColor="@color/gold_light"
+        android:textStyle="bold"
+        android:maxLines="1" />
+
+    <LinearLayout
+        android:id="@+id/highlow_group"
+        android:layout_width="match_parent"
+        android:layout_height="14dp"
+        android:gravity="center"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/high_text"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:includeFontPadding="false"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="7sp"
+            android:autoSizeMaxTextSize="11sp"
+            android:autoSizeStepGranularity="1sp"
+            android:text="@string/widget_placeholder_high"
+            android:textColor="@color/text_primary"
+            android:maxLines="1" />
+
+        <TextView
+            android:id="@+id/low_text"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_marginStart="5dp"
+            android:gravity="center_vertical"
+            android:includeFontPadding="false"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="7sp"
+            android:autoSizeMaxTextSize="11sp"
+            android:autoSizeStepGranularity="1sp"
+            android:text="@string/widget_placeholder_low"
+            android:textColor="@color/text_primary"
+            android:maxLines="1" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/desc_text"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/widget_caption_height"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="9sp"
+        android:autoSizeMaxTextSize="@dimen/widget_caption_text"
+        android:autoSizeStepGranularity="1sp"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:ellipsize="end"
+        android:text="@string/widget_placeholder_desc"
+        android:textColor="@color/text_primary"
+        android:textStyle="bold"
+        android:maxLines="1" />
+</LinearLayout>

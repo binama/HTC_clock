@@ -4,9 +4,17 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:gravity="center_vertical"
+    android:gravity="center"
+    android:paddingStart="3dp"
+    android:paddingEnd="3dp"
     android:paddingTop="2dp"
-    android:paddingBottom="2dp">
+    android:paddingBottom="@dimen/widget_caption_bottom_inset">
+
+    <include
+        layout="@layout/widget_date_expanded"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 
     <TextView
         android:id="@+id/date_text"

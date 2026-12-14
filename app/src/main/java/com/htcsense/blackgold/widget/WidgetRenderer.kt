@@ -22,10 +22,12 @@ import com.htcsense.blackgold.design.GoldPalette
 import com.htcsense.blackgold.design.ThemeSkin
 import com.htcsense.blackgold.receiver.TimeTickReceiver
 import com.htcsense.blackgold.util.DateTimeUtils
+import com.htcsense.blackgold.weather.WeatherArtwork
 import com.htcsense.blackgold.weather.WeatherCodeMapper
 import com.htcsense.blackgold.widget.WidgetPusher.WeatherRefresh
 import java.time.format.DateTimeFormatter
 import java.util.TimeZone
+import kotlin.math.roundToInt
 
 /**
  * Turns a [WidgetState] into a RemoteViews tree.
@@ -183,7 +185,15 @@ object WidgetRenderer {
         val fullDate = DateTimeUtils.dateLine(state.calendar, locale)
         views.setTextViewText(R.id.date_text, date)
         views.setContentDescription(R.id.date_text, fullDate.takeIf { it != date })
-        views.setViewVisibility(R.id.date_text, if (state.showDate) View.VISIBLE else View.GONE)
+        val expandedDate = state.showExpandedDate
+        views.setViewVisibility(R.id.date_text, if (state.showDate && !expandedDate) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.expanded_date, if (expandedDate) View.VISIBLE else View.GONE)
+        if (expandedDate) {
+            val parts = DateTimeUtils.widgetDateParts(state.calendar, locale)
+            views.setTextViewText(R.id.weekday_text, parts.weekday)
+            views.setTextViewText(R.id.month_text, parts.month)
+            views.setTextViewText(R.id.day_number, parts.day)
+        }
 
         // 12-hour mode has to say which half of the day it means. The flag was
         // computed in DateTimeUtils and read by nobody, so the widget printed
@@ -197,11 +207,11 @@ object WidgetRenderer {
 
         val city = state.weather?.cityName?.takeIf { it.isNotBlank() }
             ?: s.city?.shortName.orEmpty()
-        views.setTextViewText(
-            R.id.city_text,
-            city.ifBlank { context.getString(R.string.widget_city_unknown) },
-        )
-        views.setViewVisibility(R.id.city_text, if (state.showCity) View.VISIBLE else View.GONE)
+        val cityLabel = city.ifBlank { context.getString(R.string.widget_city_unknown) }
+        views.setTextViewText(R.id.city_text, cityLabel)
+        views.setTextViewText(R.id.expanded_city_text, cityLabel)
+        views.setViewVisibility(R.id.city_text, if (state.showCity && !expandedDate) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.expanded_city_text, if (s.showCity && expandedDate) View.VISIBLE else View.GONE)
 
         // Sunrise and sunset - clock.md §38, the first of the V3 rows. Hidden
         // unless the user asks and unless the reading carries both times, and
@@ -243,6 +253,7 @@ object WidgetRenderer {
         val skin = ThemeSkin.palette(s.theme)
         val accent = GoldPalette.scaleBrightness(skin.accent, goldFactor)
         views.setTextColor(R.id.temp_text, accent)
+        views.setTextColor(R.id.day_number, accent)
         views.setTextColor(R.id.ampm_text, accent)
 
         // The rest of the typography follows the theme too. On the silver rows of
@@ -251,11 +262,10 @@ object WidgetRenderer {
         // themes in place made the platinum clock look like a gold widget with
         // borrowed digits. The ids below all exist in both layouts; the hourly
         // ids are luxury-only and are coloured in renderHourly instead.
-        intArrayOf(R.id.date_text, R.id.high_text, R.id.low_text, R.id.desc_text)
+        intArrayOf(R.id.date_text, R.id.weekday_text, R.id.month_text, R.id.high_text, R.id.low_text, R.id.desc_text)
             .forEach { views.setTextColor(it, skin.textPrimary) }
-        intArrayOf(R.id.city_text, R.id.sun_text, R.id.battery_text, R.id.alarm_text, R.id.updated_text)
+        intArrayOf(R.id.city_text, R.id.expanded_city_text, R.id.sun_text, R.id.battery_text, R.id.alarm_text, R.id.updated_text)
             .forEach { views.setTextColor(it, skin.textMuted) }
-        views.setInt(R.id.highlow_divider, "setBackgroundColor", skin.divider)
 
         // Night dims the secondary rows as groups rather than text by text: one
         // action per row, and the icons inside those rows follow the same
@@ -309,7 +319,14 @@ object WidgetRenderer {
     private fun renderWeather(context: Context, views: RemoteViews, state: WidgetState) {
         val s = state.settings
         val w = state.weather
-        if (w == null) {
+        val style = w?.let { WeatherCodeMapper.style(it.weatherCode, it.isDay) }
+        val fullSun = style?.artwork == WeatherArtwork.CLEAR_DAY
+        val density = context.resources.displayMetrics.density
+        val sideInset = if (fullSun) 0 else (2 * density).roundToInt()
+        val verticalInset = if (!fullSun && state.isLuxury) (6 * density).roundToInt() else sideInset
+        views.setViewPadding(R.id.weather_icon, sideInset, verticalInset, sideInset, verticalInset)
+
+        if (w == null || style == null) {
             views.setImageViewResource(R.id.weather_icon, R.drawable.ic_weather_no_data)
             views.setContentDescription(R.id.weather_icon, context.getString(R.string.widget_weather_no_data))
             views.setTextViewText(R.id.temp_text, context.getString(R.string.widget_placeholder_temp))
@@ -321,7 +338,6 @@ object WidgetRenderer {
             return
         }
 
-        val style = WeatherCodeMapper.style(w.weatherCode, w.isDay)
         val description = context.getString(style.descriptionRes)
         views.setImageViewResource(
             R.id.weather_icon,
@@ -471,7 +487,7 @@ object WidgetRenderer {
         views.setViewVisibility(R.id.high_text, if (enabled && high) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.low_text, if (enabled && low) View.VISIBLE else View.GONE)
         views.setViewVisibility(
-            R.id.highlow_divider,
+            R.id.highlow_group,
             if (enabled && (high || low)) View.VISIBLE else View.GONE,
         )
     }

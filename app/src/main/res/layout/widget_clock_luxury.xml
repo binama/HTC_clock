@@ -376,10 +376,17 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:orientation="vertical"
-                android:gravity="center_vertical"
-                android:paddingStart="10dp"
+                android:gravity="center"
+                android:paddingStart="3dp"
+                android:paddingEnd="3dp"
                 android:paddingTop="4dp"
-                android:paddingBottom="4dp">
+                android:paddingBottom="@dimen/widget_caption_bottom_inset">
+
+                <include
+                    layout="@layout/widget_date_expanded"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
 
                 <TextView
                     android:id="@+id/date_text"
@@ -509,101 +516,21 @@
             <ImageView
                 android:id="@+id/weather_icon"
                 android:layout_width="0dp"
-                android:layout_height="92dp"
+                android:layout_height="@dimen/widget_tall_weather_band"
                 android:layout_weight="1"
                 android:paddingStart="2dp"
                 android:paddingEnd="2dp"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
                 android:scaleType="fitCenter"
                 android:contentDescription="@string/widget_weather_no_data"
                 android:src="@drawable/ic_weather_no_data" />
 
-            <LinearLayout
-                android:id="@+id/weather_values"
+            <include
+                layout="@layout/widget_weather_values"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:gravity="end|center_vertical"
-                android:paddingEnd="10dp"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <TextView
-                        android:id="@+id/temp_text"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_weight="1"
-                        android:text="@string/widget_placeholder_temp"
-                        android:textColor="@color/gold_light"
-                        android:textSize="38sp"
-                        android:textStyle="bold"
-                        android:autoSizeTextType="uniform"
-                        android:autoSizeMinTextSize="18sp"
-                        android:autoSizeMaxTextSize="38sp"
-                        android:autoSizeStepGranularity="1sp"
-                        android:gravity="end|center_vertical"
-                        android:includeFontPadding="false"
-                        android:ellipsize="end"
-                        android:maxLines="1" />
-
-                    <!-- Same hairline as the compact layout, scaled with the
-                         type. See widget_clock.xml for why it is 1px and grey. -->
-                    <LinearLayout
-                        android:id="@+id/highlow_divider"
-                        android:layout_width="1px"
-                        android:layout_height="34dp"
-                        android:layout_marginLeft="5dp"
-                        android:layout_marginRight="6dp"
-                        android:background="@color/hl_divider"
-                        android:orientation="vertical" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/high_text"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/widget_placeholder_high"
-                            android:textColor="@color/text_primary"
-                            android:textSize="12sp"
-                            android:ellipsize="end"
-                            android:maxLines="1" />
-
-                        <TextView
-                            android:id="@+id/low_text"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/widget_placeholder_low"
-                            android:textColor="@color/text_primary"
-                            android:textSize="12sp"
-                            android:ellipsize="end"
-                            android:maxLines="1" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/desc_text"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/widget_placeholder_desc"
-                    android:textColor="@color/text_primary"
-                    android:textSize="10sp"
-                    android:gravity="end"
-                    android:includeFontPadding="false"
-                    android:ellipsize="end"
-                    android:maxLines="2" />
-            </LinearLayout>
+                android:layout_weight="1" />
         </LinearLayout>
 
         <!-- The optional five-hour row takes its own height below the weather strip. -->
