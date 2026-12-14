@@ -306,4 +306,10 @@
     <string name="holiday_kurman_ait">Курман айт</string>
     <string name="holiday_russia_day">День России</string>
     <string name="holiday_unity">День народного единства</string>
+    <string name="calendar_pick_date">Выберите дату, чтобы увидеть подробности</string>
+    <string name="alarm_recent_sounds">Недавние мелодии</string>
+    <string name="alarm_browse_sounds">Выбрать другую мелодию</string>
+    <string name="alarm_play_preview">Послушать</string>
+    <string name="alarm_stop_preview">Остановить</string>
+    <string name="alarm_sound_unavailable">Мелодия недоступна</string>
 </resources>

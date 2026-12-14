@@ -24,13 +24,8 @@ import kotlinx.coroutines.launch
  * [WidgetUpdater.chainGapMs] and re-arms plus repaints when the digits have
  * been lying for longer than a minute and a half.
  *
- * TIME_TICK and SCREEN_ON are not among those sources: the platform restricts
- * both to dynamically registered receivers, confirmed on the POCO X6 Pro by a
- * screen toggle that delivered nothing. The minute itself is the alarm's job;
- * this class is the recovery path, not the clock.
- *
- * A wake-up with a healthy chain does nothing at all, so an unlock costs one
- * preference read rather than a widget redraw.
+ * SCREEN_ON is registered by the live application. It and USER_PRESENT send
+ * a complete cached frame even if the minute chain is healthy.
  */
 class SystemEventReceiver : BroadcastReceiver() {
 
@@ -49,16 +44,16 @@ class SystemEventReceiver : BroadcastReceiver() {
         // moves the next boundary, and a boot or an update dropped the old one.
         WidgetUpdater.scheduleNextTick(appContext)
 
-        // The same is true for the user's own alarms — a reboot or a clock change
-        // cancels the pending wake-ups, so re-arm them from the stored list.
-        runCatching {
-            HTCApp.graph(appContext).alarmRepository.restoreSchedule(
-                dropOverdueSnoozes = intent.action == Intent.ACTION_BOOT_COMPLETED ||
-                    intent.action == Intent.ACTION_MY_PACKAGE_REPLACED,
-            )
-        }.onFailure { Log.w(TAG, "alarm reschedule failed", it) }
-
-        CalendarReminders.refresh(appContext)
+        val screenWake = intent.action == Intent.ACTION_SCREEN_ON || intent.action == Intent.ACTION_USER_PRESENT
+        if (!screenWake) {
+            runCatching {
+                HTCApp.graph(appContext).alarmRepository.restoreSchedule(
+                    dropOverdueSnoozes = intent.action == Intent.ACTION_BOOT_COMPLETED ||
+                        intent.action == Intent.ACTION_MY_PACKAGE_REPLACED,
+                )
+            }.onFailure { Log.w(TAG, "alarm reschedule failed", it) }
+            CalendarReminders.refresh(appContext)
+        }
 
         val digitsAreWrong = when (intent.action) {
             // ACTION_TIME_CHANGED is the constant for the "android.intent.action.TIME_SET"
@@ -71,7 +66,7 @@ class SystemEventReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED,
             -> true
 
-            else -> gapMs > WidgetUpdater.STALE_MS
+            else -> screenWake || gapMs > WidgetUpdater.STALE_MS
         }
         if (!digitsAreWrong) return
 

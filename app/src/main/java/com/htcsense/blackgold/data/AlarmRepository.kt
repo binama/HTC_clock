@@ -1,6 +1,8 @@
 package com.htcsense.blackgold.data
 
 import android.content.Context
+import android.media.RingtoneManager
+import android.net.Uri
 import com.htcsense.blackgold.alarms.AlarmScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +28,8 @@ class AlarmRepository(context: Context) {
     val alarms: StateFlow<List<Alarm>> = _alarms.asStateFlow()
     private val _snoozes = MutableStateFlow(readSnoozes())
     val snoozes: StateFlow<List<SnoozedAlarm>> = _snoozes.asStateFlow()
+    private val _recentSounds = MutableStateFlow(readRecentSounds())
+    val recentSounds: StateFlow<List<String>> = _recentSounds.asStateFlow()
 
     fun current(): List<Alarm> = _alarms.value
 
@@ -39,21 +43,24 @@ class AlarmRepository(context: Context) {
             repeatDays = repeatDays,
             soundUri = soundUri,
         )
-        write(_alarms.value + alarm)
+        write(_alarms.value + alarm, soundUri)
         return alarm
     }
 
-    fun update(alarm: Alarm) = write(_alarms.value.map { if (it.id == alarm.id) alarm else it })
+    fun update(alarm: Alarm) {
+        if (_alarms.value.none { it.id == alarm.id }) return
+        write(_alarms.value.map { if (it.id == alarm.id) alarm else it }, alarm.soundUri)
+    }
 
     fun toggle(id: Long, enabled: Boolean) =
         write(_alarms.value.map { if (it.id == id) it.copy(enabled = enabled) else it })
 
     fun remove(id: Long) = write(_alarms.value.filterNot { it.id == id })
 
-    /** Drop a one-shot alarm after it fires; re-arming repeats stay listed. */
-    fun consumeIfOneShot(id: Long) {
+    /** Finish the regular occurrence while keeping the alarm editable and reusable. */
+    fun disableIfOneShot(id: Long) {
         val alarm = _alarms.value.firstOrNull { it.id == id } ?: return
-        if (alarm.repeatDays.isEmpty()) remove(id)
+        if (alarm.enabled && alarm.repeatDays.isEmpty()) toggle(id, false)
     }
 
     fun addSnooze(alarm: Alarm, resumeAt: Long, previousAt: Long) {
@@ -89,7 +96,7 @@ class AlarmRepository(context: Context) {
         }
     }
 
-    private fun write(list: List<Alarm>) {
+    private fun write(list: List<Alarm>, usedSound: String? = null) {
         val incoming = list.associateBy { it.id }
         val replaced = _alarms.value.filter { old -> incoming[old.id] != old }
         val replacedIds = replaced.map { it.id }.toSet()
@@ -97,14 +104,36 @@ class AlarmRepository(context: Context) {
         val records = JSONArray().apply { list.forEach { put(encode(it)) } }
         // Editing an alarm and removing its old snooze must survive together.
         val edit = prefs.edit().putString(KEY, records.toString())
+        val currentSounds = _recentSounds.value
+        val recentSounds = if (usedSound.isCustomSound()) {
+            (listOfNotNull(usedSound) + currentSounds).distinct().take(RECENT_SOUND_LIMIT)
+        } else currentSounds
+        if (recentSounds != currentSounds || !prefs.contains(RECENT_SOUND_KEY)) {
+            edit.putString(RECENT_SOUND_KEY, JSONArray(recentSounds).toString())
+        }
         if (remainingSnoozes != _snoozes.value) {
             edit.putString(SNOOZE_KEY, encodeSnoozes(remainingSnoozes))
         }
         edit.apply()
         _alarms.value = list
         _snoozes.value = remainingSnoozes
+        _recentSounds.value = recentSounds
         AlarmScheduler.rescheduleAll(appContext, list, replaced)
     }
+
+    private fun readRecentSounds(): List<String> {
+        val raw = prefs.getString(RECENT_SOUND_KEY, null)
+        val saved = raw?.let { runCatching { JSONArray(it) }.getOrNull() }
+        val sounds = if (saved != null) {
+            (0 until saved.length()).map { saved.optString(it) }
+        } else {
+            _alarms.value.sortedByDescending(Alarm::id).mapNotNull(Alarm::soundUri)
+        }
+        return sounds.filter { it.isCustomSound() }.distinct().take(RECENT_SOUND_LIMIT)
+    }
+
+    private fun String?.isCustomSound(): Boolean =
+        !isNullOrBlank() && this != Alarm.SOUND_SILENT && !RingtoneManager.isDefault(Uri.parse(this))
 
     private fun writeSnoozes(list: List<SnoozedAlarm>) {
         val sorted = list.sortedBy { it.resumeAt }
@@ -165,6 +194,8 @@ class AlarmRepository(context: Context) {
         private const val PREFS = "alarms"
         private const val KEY = "list"
         private const val SNOOZE_KEY = "snoozes"
+        private const val RECENT_SOUND_KEY = "recent_sounds"
+        private const val RECENT_SOUND_LIMIT = 5
 
         /**
          * The next epoch millis this alarm should fire, or null when it can

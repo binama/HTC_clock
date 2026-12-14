@@ -17,9 +17,7 @@ import com.htcsense.blackgold.data.AlarmRepository
  * melody only started after the user tapped the notification. A service started
  * here begins looping the alarm immediately, before any UI is shown.
  *
- * Order matters. The snapshot travels with the hand-off first and the one-shot
- * is consumed only afterwards: [AlarmFirePayload] exists precisely so that
- * deleting the record cannot take the label and the scheduled time down with it.
+ * The alarm's snapshot travels with the hand-off before a one-shot is disabled.
  */
 class AlarmFiredReceiver : BroadcastReceiver() {
 
@@ -34,9 +32,12 @@ class AlarmFiredReceiver : BroadcastReceiver() {
             val alarm = app.alarmRepository.current().firstOrNull { it.id == id } ?: return
             AlarmFirePayload.of(alarm, System.currentTimeMillis())
         }
-        if (intent.getBooleanExtra(AlarmScheduler.EXTRA_STORED_SNOOZE, false) &&
-            !app.alarmRepository.consumeSnooze(payload.alarmId, payload.scheduledAt)
-        ) return
+        val storedSnooze = intent.getBooleanExtra(AlarmScheduler.EXTRA_STORED_SNOOZE, false)
+        if (storedSnooze) {
+            if (!app.alarmRepository.consumeSnooze(payload.alarmId, payload.scheduledAt)) return
+        } else if (app.alarmRepository.current().none { it.id == payload.alarmId && it.enabled }) {
+            return
+        }
 
         Log.i(TAG, "signal ${payload.alarmId} due ${payload.timeLabel(true)} " +
             "reached the receiver (snooze=${payload.snoozedFrom != null}, " +
@@ -67,7 +68,7 @@ class AlarmFiredReceiver : BroadcastReceiver() {
             if (alarm?.repeatDays?.isNotEmpty() == true) {
                 AlarmRepository.nextFireMillis(alarm)?.let { AlarmScheduler.scheduleAt(context, alarm, it) }
             } else {
-                app.alarmRepository.consumeIfOneShot(payload.alarmId)
+                app.alarmRepository.disableIfOneShot(payload.alarmId)
             }
         }
     }

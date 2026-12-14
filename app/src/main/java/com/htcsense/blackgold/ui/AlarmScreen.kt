@@ -5,9 +5,12 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.Ringtone
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -27,7 +31,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +51,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.htcsense.blackgold.R
 import com.htcsense.blackgold.alarms.AlarmFirePayload
 import com.htcsense.blackgold.data.Alarm
@@ -59,6 +69,7 @@ import java.time.format.TextStyle
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.max
+import kotlinx.coroutines.delay
 
 private val DAY_ORDER = listOf(
     DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY,
@@ -90,6 +101,7 @@ fun AlarmScreen(
     val context = LocalContext.current
     val alarms by repository.alarms.collectAsState()
     val snoozes by repository.snoozes.collectAsState()
+    val recentSounds by repository.recentSounds.collectAsState()
     var editing by remember { mutableStateOf<Alarm?>(null) }
     var creating by remember { mutableStateOf(false) }
 
@@ -255,6 +267,7 @@ fun AlarmScreen(
         AlarmEditor(
             m = m,
             initial = null,
+            recentSounds = recentSounds,
             onDismiss = { creating = false },
             onSave = { hour, minute, label, days, sound ->
                 repository.add(hour, minute, label, days, sound)
@@ -267,6 +280,7 @@ fun AlarmScreen(
         AlarmEditor(
             m = m,
             initial = alarm,
+            recentSounds = recentSounds,
             onDismiss = { editing = null },
             onSave = { hour, minute, label, days, sound ->
                 repository.update(
@@ -430,22 +444,16 @@ private fun AlarmCard(
             DsSwitch(m = m, checked = alarm.enabled, onCheckedChange = onToggle)
         }
         Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            DayChips(
-                m = m,
-                days = alarm.repeatDays,
-                onToggle = null,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                soundTitle(context, alarm.soundUri).uppercase(Locale.getDefault()),
-                style = Ds.caption,
-                color = m.textCaption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        DayChips(m = m, days = alarm.repeatDays, onToggle = null)
+        Spacer(Modifier.height(5.dp))
+        Text(
+            soundTitle(context, alarm.soundUri),
+            modifier = Modifier.fillMaxWidth(),
+            style = Ds.secondary,
+            color = m.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -471,6 +479,8 @@ private fun DayChips(
             style = Ds.caption,
             color = m.textCaption,
             modifier = modifier,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         return
     }
@@ -500,6 +510,7 @@ private fun DayChips(
 private fun AlarmEditor(
     m: Material,
     initial: Alarm?,
+    recentSounds: List<String>,
     onDismiss: () -> Unit,
     onSave: (hour: Int, minute: Int, label: String, days: Set<DayOfWeek>, soundUri: String?) -> Unit,
     onDelete: (() -> Unit)?,
@@ -510,14 +521,21 @@ private fun AlarmEditor(
     var label by remember { mutableStateOf(initial?.label ?: "") }
     var days by remember { mutableStateOf(initial?.repeatDays ?: emptySet<DayOfWeek>()) }
     // null => system default alarm sound; SOUND_SILENT => no sound; else a URI.
-    var soundUri by remember { mutableStateOf(initial?.soundUri) }
+    var soundUri by remember {
+        mutableStateOf(if (initial == null) recentSounds.firstOrNull() else initial.soundUri)
+    }
+    var choosingSound by remember { mutableStateOf(false) }
 
     val ringtonePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             val picked = result.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-            soundUri = picked?.toString() ?: Alarm.SOUND_SILENT
+            soundUri = when {
+                picked == null -> Alarm.SOUND_SILENT
+                RingtoneManager.isDefault(picked) -> null
+                else -> picked.toString()
+            }
         }
     }
     fun openRingtonePicker() {
@@ -532,7 +550,8 @@ private fun AlarmEditor(
             putExtra(
                 RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
                 when (soundUri) {
-                    null, Alarm.SOUND_SILENT -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                    null -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                    Alarm.SOUND_SILENT -> null
                     else -> Uri.parse(soundUri)
                 },
             )
@@ -545,6 +564,7 @@ private fun AlarmEditor(
             modifier = Modifier
                 .fillMaxWidth()
                 .dsPrimary(m)
+                .verticalScroll(rememberScrollState())
                 .padding(20.dp),
         ) {
             // Two stepper rows instead of one cramped line: the first version
@@ -573,7 +593,7 @@ private fun AlarmEditor(
                 modifier = Modifier
                     .fillMaxWidth()
                     .dsSunk(m)
-                    .clickable { openRingtonePicker() }
+                    .clickable { if (recentSounds.isEmpty()) openRingtonePicker() else choosingSound = true }
                     .padding(horizontal = 16.dp, vertical = 13.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -589,7 +609,8 @@ private fun AlarmEditor(
                     color = m.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 10.dp),
+                    modifier = Modifier.weight(1f).padding(start = 10.dp),
+                    textAlign = TextAlign.End,
                 )
             }
 
@@ -644,6 +665,112 @@ private fun AlarmEditor(
             }
         }
     }
+
+    if (choosingSound) {
+        RecentAlarmSounds(
+            material = m,
+            sounds = recentSounds,
+            onDismiss = { choosingSound = false },
+            onSelect = {
+                soundUri = it
+                choosingSound = false
+            },
+            onBrowse = {
+                choosingSound = false
+                openRingtonePicker()
+            },
+        )
+    }
+}
+
+@Composable
+private fun RecentAlarmSounds(
+    material: Material,
+    sounds: List<String>,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit,
+    onBrowse: () -> Unit,
+) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val unavailable = stringResource(R.string.alarm_sound_unavailable)
+    var preview by remember { mutableStateOf<Ringtone?>(null) }
+    var playing by remember { mutableStateOf<String?>(null) }
+
+    fun stopPreview() {
+        runCatching { preview?.stop() }
+        preview = null
+        playing = null
+    }
+
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) stopPreview()
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            stopPreview()
+        }
+    }
+    LaunchedEffect(playing) {
+        if (playing != null) {
+            delay(10_000)
+            stopPreview()
+        }
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().dsPrimary(material).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(R.string.alarm_recent_sounds), style = Ds.title, color = material.textPrimary)
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                sounds.forEach { uri ->
+                    Row(
+                        Modifier.fillMaxWidth().dsSunk(material),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            soundTitle(context, uri),
+                            modifier = Modifier.weight(1f).clickable { onSelect(uri) }.padding(12.dp),
+                            style = Ds.value,
+                            color = material.textPrimary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        TextButton(onClick = {
+                            val wasPlaying = playing == uri
+                            stopPreview()
+                            if (!wasPlaying) {
+                                runCatching {
+                                    val ringtone = checkNotNull(RingtoneManager.getRingtone(context, Uri.parse(uri)))
+                                    preview = ringtone
+                                    ringtone.audioAttributes = AudioAttributes.Builder()
+                                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                                        .build()
+                                    ringtone.play()
+                                    playing = uri
+                                }.onFailure {
+                                    stopPreview()
+                                    Toast.makeText(context, unavailable, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }) {
+                            Text(stringResource(if (playing == uri) R.string.alarm_stop_preview else R.string.alarm_play_preview))
+                        }
+                    }
+                }
+            }
+            TextButton(onClick = onBrowse) { Text(stringResource(R.string.alarm_browse_sounds)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.alarm_cancel)) }
+        }
+    }
 }
 
 @Composable
@@ -690,10 +817,11 @@ private fun Stepper(m: Material, symbol: String, onClick: () -> Unit) {
 @Composable
 private fun soundTitle(context: Context, soundUri: String?): String = when {
     soundUri == null -> stringResource(R.string.alarm_sound_default)
+    RingtoneManager.isDefault(Uri.parse(soundUri)) -> stringResource(R.string.alarm_sound_default)
     soundUri == Alarm.SOUND_SILENT -> stringResource(R.string.alarm_sound_silent)
-    else -> runCatching {
-        RingtoneManager.getRingtone(context, Uri.parse(soundUri))?.getTitle(context)
-    }.getOrNull() ?: stringResource(R.string.alarm_sound_default)
+    else -> remember(context, soundUri) {
+        runCatching { RingtoneManager.getRingtone(context, Uri.parse(soundUri))?.getTitle(context) }.getOrNull()
+    } ?: stringResource(R.string.alarm_sound_unavailable)
 }
 
 @Composable

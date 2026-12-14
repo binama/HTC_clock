@@ -23,57 +23,85 @@
             android:orientation="horizontal"
             android:gravity="center">
 
-            <ViewFlipper
-                android:id="@+id/digit_h_tens"
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:paddingLeft="9dp"
-                android:inAnimation="@anim/flip_seam_in"
-                android:outAnimation="@anim/flip_seam_out">
+                android:paddingLeft="9dp">
 
                 <ImageView
-                    android:id="@+id/digit_h_tens_a"
+                    android:id="@+id/digit_h_tens_static"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:scaleType="fitCenter"
                     android:contentDescription="@null"
                     android:src="@drawable/digit_0_luxury" />
 
-                <ImageView
-                    android:id="@+id/digit_h_tens_b"
+                <ViewFlipper
+                    android:id="@+id/digit_h_tens"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:scaleType="fitCenter"
-                    android:contentDescription="@null"
-                    android:src="@drawable/digit_0_luxury" />
-            </ViewFlipper>
+                    android:visibility="gone"
+                    android:inAnimation="@anim/flip_seam_in"
+                    android:outAnimation="@anim/flip_seam_out">
 
-            <ViewFlipper
-                android:id="@+id/digit_h_ones"
+                    <ImageView
+                        android:id="@+id/digit_h_tens_a"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+
+                    <ImageView
+                        android:id="@+id/digit_h_tens_b"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+                </ViewFlipper>
+            </FrameLayout>
+
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:paddingRight="9dp"
-                android:inAnimation="@anim/flip_seam_in"
-                android:outAnimation="@anim/flip_seam_out">
+                android:paddingRight="9dp">
 
                 <ImageView
-                    android:id="@+id/digit_h_ones_a"
+                    android:id="@+id/digit_h_ones_static"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:scaleType="fitCenter"
                     android:contentDescription="@null"
                     android:src="@drawable/digit_0_luxury" />
 
-                <ImageView
-                    android:id="@+id/digit_h_ones_b"
+                <ViewFlipper
+                    android:id="@+id/digit_h_ones"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:scaleType="fitCenter"
-                    android:contentDescription="@null"
-                    android:src="@drawable/digit_0_luxury" />
-            </ViewFlipper>
+                    android:visibility="gone"
+                    android:inAnimation="@anim/flip_seam_in"
+                    android:outAnimation="@anim/flip_seam_out">
+
+                    <ImageView
+                        android:id="@+id/digit_h_ones_a"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+
+                    <ImageView
+                        android:id="@+id/digit_h_ones_b"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+                </ViewFlipper>
+            </FrameLayout>
         </LinearLayout>
 
         <!-- hinge barrels at both edges, on the seam; 5x30 dp, the same
@@ -130,57 +158,85 @@
             android:orientation="horizontal"
             android:gravity="center">
 
-            <ViewFlipper
-                android:id="@+id/digit_m_tens"
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:paddingLeft="9dp"
-                android:inAnimation="@anim/flip_seam_in"
-                android:outAnimation="@anim/flip_seam_out">
+                android:paddingLeft="9dp">
 
                 <ImageView
-                    android:id="@+id/digit_m_tens_a"
+                    android:id="@+id/digit_m_tens_static"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:scaleType="fitCenter"
                     android:contentDescription="@null"
                     android:src="@drawable/digit_0_luxury" />
 
-                <ImageView
-                    android:id="@+id/digit_m_tens_b"
+                <ViewFlipper
+                    android:id="@+id/digit_m_tens"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:scaleType="fitCenter"
-                    android:contentDescription="@null"
-                    android:src="@drawable/digit_0_luxury" />
-            </ViewFlipper>
+                    android:visibility="gone"
+                    android:inAnimation="@anim/flip_seam_in"
+                    android:outAnimation="@anim/flip_seam_out">
 
-            <ViewFlipper
-                android:id="@+id/digit_m_ones"
+                    <ImageView
+                        android:id="@+id/digit_m_tens_a"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+
+                    <ImageView
+                        android:id="@+id/digit_m_tens_b"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+                </ViewFlipper>
+            </FrameLayout>
+
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:paddingRight="9dp"
-                android:inAnimation="@anim/flip_seam_in"
-                android:outAnimation="@anim/flip_seam_out">
+                android:paddingRight="9dp">
 
                 <ImageView
-                    android:id="@+id/digit_m_ones_a"
+                    android:id="@+id/digit_m_ones_static"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:scaleType="fitCenter"
                     android:contentDescription="@null"
                     android:src="@drawable/digit_0_luxury" />
 
-                <ImageView
-                    android:id="@+id/digit_m_ones_b"
+                <ViewFlipper
+                    android:id="@+id/digit_m_ones"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:scaleType="fitCenter"
-                    android:contentDescription="@null"
-                    android:src="@drawable/digit_0_luxury" />
-            </ViewFlipper>
+                    android:visibility="gone"
+                    android:inAnimation="@anim/flip_seam_in"
+                    android:outAnimation="@anim/flip_seam_out">
+
+                    <ImageView
+                        android:id="@+id/digit_m_ones_a"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+
+                    <ImageView
+                        android:id="@+id/digit_m_ones_b"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@null"
+                        android:src="@drawable/digit_0_luxury" />
+                </ViewFlipper>
+            </FrameLayout>
         </LinearLayout>
 
         <ImageView

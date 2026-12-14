@@ -153,17 +153,8 @@ fun CalendarScreen(
         if (granted) CalendarReminders.refresh(context)
     }
 
-    /**
-     * Paging months takes the selection along.
-     *
-     * The card under the grid always describes the selected day, so a selection
-     * left behind in another month would print "5 Nov" over a September grid —
-     * the exact disagreement the review rejected. The day number carries across
-     * where the new month has one, and clamps to its last day where it does not.
-     */
     val goTo: (YearMonth) -> Unit = { target ->
         onMonthChange(target)
-        onSelect(target.atDay(selected.dayOfMonth.coerceAtMost(target.lengthOfMonth())))
         scope.launch { eventList.scrollToItem(0) }
     }
 
@@ -239,7 +230,7 @@ fun CalendarScreen(
 
                     Spacer(Modifier.height(12.dp))
                     LazyColumn(state = eventList, modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        item {
+                        if (YearMonth.from(selected) == month) item {
                             SelectedDayCard(
                                 material = m,
                                 settings = settings,
@@ -251,6 +242,13 @@ fun CalendarScreen(
                                 locale = locale,
                                 onAdd = { editingId = 0L },
                                 onEdit = { editingId = it.id },
+                            )
+                        } else item {
+                            Text(
+                                stringResource(R.string.calendar_pick_date),
+                                style = Ds.value,
+                                color = m.textSecondary,
+                                modifier = Modifier.fillMaxWidth().dsPrimary(m).padding(16.dp),
                             )
                         }
                         if (upcoming.isNotEmpty()) {
@@ -484,8 +482,8 @@ private fun MonthPanel(
                             material = material,
                             date = date,
                             inMonth = YearMonth.from(date) == month,
-                            isToday = date == today,
-                            isSelected = date == selected,
+                            isToday = date == today && YearMonth.from(date) == month,
+                            isSelected = date == selected && YearMonth.from(date) == month,
                             hasEvent = date in eventDays,
                             holidayName = holidays?.nameOn(date)?.let { stringResource(it) },
                             onClick = { onSelect(date) },

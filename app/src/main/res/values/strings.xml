@@ -324,4 +324,10 @@
     <string name="holiday_kurman_ait">Kurman Ait</string>
     <string name="holiday_russia_day">Russia Day</string>
     <string name="holiday_unity">National Unity Day</string>
+    <string name="calendar_pick_date">Select a date to see its details</string>
+    <string name="alarm_recent_sounds">Recent alarm sounds</string>
+    <string name="alarm_browse_sounds">Choose another sound</string>
+    <string name="alarm_play_preview">Play</string>
+    <string name="alarm_stop_preview">Stop</string>
+    <string name="alarm_sound_unavailable">Sound unavailable</string>
 </resources>

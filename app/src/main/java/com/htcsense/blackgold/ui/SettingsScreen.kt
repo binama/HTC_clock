@@ -321,17 +321,6 @@ fun SettingsScreen(
 
                     SettingsSection.Weather -> {
                         Panel(m) { weatherRows() }
-                        Spacer(Modifier.height(12.dp))
-                        Panel(m) {
-                            SwitchRow(
-                                material = m,
-                                label = stringResource(R.string.pref_national_holidays),
-                                checked = settings.showNationalHolidays,
-                                hint = stringResource(R.string.pref_national_holidays_hint),
-                                last = true,
-                                onChange = { scope.launch { repository.setShowNationalHolidays(it) } },
-                            )
-                        }
                         Spacer(Modifier.height(16.dp))
                         SectionHead(m = m, label = stringResource(R.string.settings_section_what_to_show))
                         Spacer(Modifier.height(8.dp))
@@ -339,6 +328,17 @@ fun SettingsScreen(
                             FlagRows(m, settings, WEATHER_FLAGS, withTrailingRow = true, onChange = changeFlag)
                             forecastRow(true)
                         }
+                    }
+
+                    SettingsSection.Calendar -> Panel(m) {
+                        SwitchRow(
+                            material = m,
+                            label = stringResource(R.string.pref_national_holidays),
+                            checked = settings.showNationalHolidays,
+                            hint = stringResource(R.string.pref_national_holidays_hint),
+                            last = true,
+                            onChange = { scope.launch { repository.setShowNationalHolidays(it) } },
+                        )
                     }
 
                     SettingsSection.Advanced -> {
@@ -521,6 +521,7 @@ private enum class SettingsSection(
     General(R.string.settings_menu_general, R.drawable.ic_gear),
     Widget(R.string.settings_menu_widget, R.drawable.ic_settings_widget),
     Weather(R.string.details_title, R.drawable.ic_nav_weather),
+    Calendar(R.string.calendar_title, R.drawable.ic_nav_calendar),
     Alarms(R.string.alarm_title, R.drawable.ic_nav_alarm),
     Language(R.string.pref_language, R.drawable.ic_settings_language),
     Advanced(R.string.settings_menu_advanced, R.drawable.ic_settings_advanced),

@@ -73,6 +73,7 @@ object WidgetRenderer {
         state: WidgetState,
         widgetId: Int,
         weatherRefresh: WeatherRefresh = WeatherRefresh.IDLE,
+        animateDigits: Boolean = false,
     ): RemoteViews {
         val layout = when {
             state.isLuxury -> R.layout.widget_clock_luxury
@@ -81,7 +82,7 @@ object WidgetRenderer {
         }
         val views = RemoteViews(context.packageName, layout)
         try {
-            populate(context, views, state, widgetId, layout, weatherRefresh)
+            populate(context, views, state, widgetId, layout, weatherRefresh, animateDigits)
         } catch (t: Throwable) {
             // Never let one bad value (weather, settings, formatting) leave the
             // host with an unpopulated view tree: that is what makes HyperOS
@@ -102,6 +103,7 @@ object WidgetRenderer {
         widgetId: Int,
         layout: Int,
         weatherRefresh: WeatherRefresh,
+        animateDigits: Boolean,
     ) {
         val s = state.settings
         val night = state.isNight
@@ -140,24 +142,12 @@ object WidgetRenderer {
         val bright = s.useBrightDigits
         val alpha = s.digitAlpha * if (night) WidgetState.NIGHT_DIGIT_ALPHA else 1f
 
-        // Each digit is a ViewFlipper holding two copies of the ImageView. The
-        // new metal goes into the copy nobody can see, and only then does the
-        // flipper turn to it, so the child being left behind still holds the
-        // digit that is going - that is the whole trick, and the reason there
-        // are two children rather than one.
-        //
-        // Which copy is visible is tracked per digit, not as one parity for all
-        // four, because a board only moves the wheels that changed. With a
-        // shared parity every card folded and unfolded once a minute: the frame
-        // captured mid-transition at 02:19 shows 02 going out and 02 coming back
-        // on both hour cards, for a digit that never moved.
-        //
-        // With the transition off, nothing is ever switched: every digit is
-        // repainted in the child already showing, so the default setting costs
-        // what it cost before the flippers existed.
+        // The ordinary ImageViews provide a complete frame even when the host
+        // preserves a half-finished ViewFlipper animation across sleep.
         val flipper = intArrayOf(R.id.digit_h_tens, R.id.digit_h_ones, R.id.digit_m_tens, R.id.digit_m_ones)
         val childA = intArrayOf(R.id.digit_h_tens_a, R.id.digit_h_ones_a, R.id.digit_m_tens_a, R.id.digit_m_ones_a)
         val childB = intArrayOf(R.id.digit_h_tens_b, R.id.digit_h_ones_b, R.id.digit_m_tens_b, R.id.digit_m_ones_b)
+        val steady = intArrayOf(R.id.digit_h_tens_static, R.id.digit_h_ones_static, R.id.digit_m_tens_static, R.id.digit_m_ones_static)
         val glyph = intArrayOf(digits.hourTens, digits.hourOnes, digits.minuteTens, digits.minuteOnes)
         val metal = IntArray(4) { ClockAssets.digit(s.theme, glyph[it], bright) }
 
@@ -168,32 +158,20 @@ object WidgetRenderer {
         val next = IntArray(8)
         for (i in 0 until 4) {
             val shownChild = if (last == null) 0 else last[i]
-            val turn = s.flipAnimation && last != null && last[4 + i] != glyph[i]
+            val turn = animateDigits && last != null && last[4 + i] != glyph[i]
+            views.setImageViewResource(steady[i], metal[i])
+            views.setFloat(steady[i], "setAlpha", alpha)
+            views.setViewVisibility(steady[i], if (turn) View.GONE else View.VISIBLE)
+            views.setViewVisibility(flipper[i], if (turn) View.VISIBLE else View.GONE)
             if (turn) {
+                val previous = ClockAssets.digit(s.theme, last[4 + i], bright)
+                views.setImageViewResource(if (shownChild == 0) childA[i] else childB[i], previous)
                 views.setImageViewResource(if (shownChild == 0) childB[i] else childA[i], metal[i])
+                views.setFloat(flipper[i], "setAlpha", alpha)
                 views.setInt(flipper[i], "setDisplayedChild", 1 - shownChild)
-                next[i] = 1 - shownChild
-            } else {
-                // Both copies, always. The host owns this view tree between
-                // paints and this map dies with the process, so the copy the
-                // flipper is showing is not something a fresh process can know.
-                // Painting only the assumed copy left the digits frozen on the
-                // home screen after every restart - the clock kept ticking, the
-                // rest of the widget kept updating, and the wheels stood still
-                // until the host re-inflated the layout.
-                views.setImageViewResource(childA[i], metal[i])
-                views.setImageViewResource(childB[i], metal[i])
-                next[i] = shownChild
             }
+            next[i] = if (turn) 1 - shownChild else shownChild
             next[4 + i] = glyph[i]
-            views.setFloat(flipper[i], "setAlpha", alpha)
-            if (s.flipAnimation && last == null) {
-                // With the transition on, the child index has to be true for the
-                // next turn to point at the right copy. Park the flipper on the
-                // copy this map will assume; both copies already carry the same
-                // digit, so the single fold replays no change.
-                views.setInt(flipper[i], "setDisplayedChild", 0)
-            }
         }
         flipState[widgetId] = FlipFrame(layout, next)
 

@@ -2,7 +2,10 @@ package com.htcsense.blackgold
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -12,6 +15,7 @@ import com.htcsense.blackgold.data.AlarmRepository
 import com.htcsense.blackgold.data.EventRepository
 import com.htcsense.blackgold.data.SettingsRepository
 import com.htcsense.blackgold.data.WeatherRepository
+import com.htcsense.blackgold.receiver.SystemEventReceiver
 import com.htcsense.blackgold.util.NetworkModule
 import java.util.concurrent.TimeUnit
 
@@ -47,6 +51,10 @@ class HTCApp : Application() {
         weatherRepository = WeatherRepository(this)
         alarmRepository = AlarmRepository(this)
         eventRepository = EventRepository(this)
+        ContextCompat.registerReceiver(
+            this, SystemEventReceiver(), IntentFilter(Intent.ACTION_SCREEN_ON),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         runCatching { scheduleWeatherWorker() }
             .onFailure { Log.w(TAG, "weather worker not scheduled", it) }
     }

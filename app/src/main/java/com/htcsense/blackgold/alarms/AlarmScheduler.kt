@@ -22,9 +22,8 @@ import com.htcsense.blackgold.widget.WidgetRenderer
  * than dropping the alarm entirely — a slightly late alarm beats a silent one.
  *
  * The wake-up intent carries an [AlarmFirePayload] snapshot of the alarm as it
- * is at schedule time, not just an id. A one-shot deletes itself when it fires,
- * so by the time the ringing UI runs the record is gone; and a snoozed one-shot
- * has to ring again from a record that no longer exists. Editing an alarm
+ * is at schedule time, so a snoozed occurrence keeps the details of
+ * the original signal. Editing an alarm
  * re-arms it through this same path, so the snapshot in the pending intent is
  * never older than the schedule it belongs to.
  */
@@ -37,9 +36,8 @@ object AlarmScheduler {
     fun rescheduleAll(context: Context, alarms: List<Alarm>, replaced: List<Alarm> = emptyList()) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         (replaced + alarms).distinctBy { it.id }.forEach { am.cancel(pending(context, it, 0L)) }
-        (replaced + alarms.filterNot { it.enabled }).distinctBy { it.id }.forEach {
-            cancelSnooze(context, it)
-        }
+        // A disabled one-shot can still have its own pending snooze.
+        replaced.distinctBy { it.id }.forEach { cancelSnooze(context, it) }
         alarms.filter { it.enabled }.forEach { alarm ->
             val at = AlarmRepository.nextFireMillis(alarm) ?: return@forEach
             scheduleAt(context, alarm, at)

@@ -1,7 +1,10 @@
 package com.htcsense.blackgold.widget
 
+import android.animation.ValueAnimator
+import android.app.KeyguardManager
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.os.PowerManager
 import android.os.SystemClock
 import com.htcsense.blackgold.HTCApp
 import com.htcsense.blackgold.data.DeviceInfo
@@ -11,6 +14,7 @@ import com.htcsense.blackgold.data.Weather
 import com.htcsense.blackgold.util.DateTimeUtils
 import com.htcsense.blackgold.util.LocaleUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
@@ -56,7 +60,7 @@ object WidgetPusher {
         paint(context.applicationContext, ids)
     }
 
-    suspend fun pushAll(context: Context, settings: Settings) {
+    suspend fun pushAll(context: Context, settings: Settings, animateMinute: Boolean = false) {
         val appContext = context.applicationContext
         val ids = WidgetRenderer.widgetIds(appContext)
         if (ids.isEmpty()) return
@@ -66,14 +70,27 @@ object WidgetPusher {
         // are cheap, but this path also runs from the activity on Dispatchers.Main,
         // and a binder round trip does not belong there.
         val device = withContext(Dispatchers.Default) { DeviceRepository.read(appContext) }
-        paint(appContext, ids, Snapshot(settings, weather, device))
+        val animate = animateMinute && settings.flipAnimation && ValueAnimator.areAnimatorsEnabled() &&
+            appContext.getSystemService(PowerManager::class.java)?.isInteractive == true &&
+            appContext.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == false
+        paint(appContext, ids, Snapshot(settings, weather, device), animateDigits = animate)
         // Mark only a full push so an instant frame cannot hide a dead tick chain.
         WidgetUpdater.markTick(appContext)
+        if (animate) {
+            delay(320L)
+            // Use the latest snapshot if a weather or settings update arrived in the meantime.
+            paint(appContext, ids)
+        }
     }
 
     // Keep the per-widget flipper state and its host update in the same order.
     @Synchronized
-    private fun paint(appContext: Context, ids: IntArray, freshSnapshot: Snapshot? = null) {
+    private fun paint(
+        appContext: Context,
+        ids: IntArray,
+        freshSnapshot: Snapshot? = null,
+        animateDigits: Boolean = false,
+    ) {
         if (freshSnapshot != null) lastSnapshot = freshSnapshot
         val snapshot = lastSnapshot ?: Snapshot(Settings(), null, null)
         if (weatherRefresh == WeatherRefresh.FAILED && SystemClock.elapsedRealtime() >= refreshFailureExpiresAt) {
@@ -94,7 +111,7 @@ object WidgetPusher {
                 device = snapshot.device,
                 isLuxury = ModeResolver.isLuxury(appContext, id, heightDp),
             )
-            manager.updateAppWidget(id, WidgetRenderer.render(renderContext, state, id, weatherRefresh))
+            manager.updateAppWidget(id, WidgetRenderer.render(renderContext, state, id, weatherRefresh, animateDigits))
         }
     }
 

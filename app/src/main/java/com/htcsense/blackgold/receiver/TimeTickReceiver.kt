@@ -51,7 +51,7 @@ class TimeTickReceiver : BroadcastReceiver() {
                 if (manualRefresh) WidgetPusher.setWeatherRefresh(WeatherRefresh.REFRESHING)
 
                 // 1. the clock, from the cached weather reading only - no network.
-                WidgetPusher.pushAll(appContext, settings)
+                WidgetPusher.pushAll(appContext, settings, animateMinute = !manualRefresh)
 
                 // 2. then, and only then, an opportunistic refresh. Bounded, so a
                 //    hanging request cannot hold the broadcast past the window in
